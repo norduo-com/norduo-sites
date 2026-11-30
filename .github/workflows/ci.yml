@@ -156,7 +156,7 @@ jobs:
       # narrowed, every preview goes public; a request without a token must be sent to login.
       - name: Check the preview is behind Access
         run: |
-          read -r code location < <(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "$URL/")
+          read -r code location < <(curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "$URL/")
           case "$code $location" in
             "302 https://"*".cloudflareaccess.com/"*) echo "Preview redirects to Access login" ;;
             *) echo "::error::Preview is not behind Access: got $code ${location:-(no redirect)}"; exit 1 ;;
