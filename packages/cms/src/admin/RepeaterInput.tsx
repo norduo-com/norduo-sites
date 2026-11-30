@@ -55,7 +55,12 @@ export function RepeaterInput({
     const focus = pending.current
     if (focus === null) return
     pending.current = null
-    root.current?.querySelector<HTMLElement>(`[data-focus="${focus}"]`)?.focus()
+    const target = root.current?.querySelector<HTMLElement>(`[data-focus="${focus}"]`)
+    // A new item: start in its first field, so editors can type straight away.
+    const field = target?.matches('section')
+      ? target.querySelector<HTMLElement>('input:not([type=hidden]), textarea, select')
+      : null
+    ;(field ?? target)?.focus()
   })
 
   const update = (next: Item[], nextKeys: string[], focus?: string) => {

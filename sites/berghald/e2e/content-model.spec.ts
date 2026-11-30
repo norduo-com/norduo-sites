@@ -83,7 +83,9 @@ test('a repeater adds, reorders and removes items, and they save', async ({ page
   const items = page.getByRole('group', { name: 'Atriði', exact: true })
   for (const text of ['Hellulögn', 'Snjóbræðsla']) {
     await items.getByRole('button', { name: 'Bæta við í „Atriði“', exact: true }).click()
-    await items.getByRole('region').last().getByRole('textbox').fill(text)
+    // The new item's first field takes the cursor, so typing goes straight in.
+    await expect(items.getByRole('region').last().getByRole('textbox')).toBeFocused()
+    await page.keyboard.type(text)
   }
   await items.getByRole('button', { name: 'Færa Atriði 2 upp', exact: true }).click()
   await expect(
