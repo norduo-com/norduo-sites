@@ -2,6 +2,7 @@ import {
   block,
   defineCms,
   email,
+  type Fields,
   gallery,
   group,
   image,
@@ -48,6 +49,12 @@ const iconItems = () =>
 
 /** Rich text with Berghald's grey mark ("Grátt"), used for the second half of a heading. */
 const formatted = () => richText({ i18n: true, marks: { muted: 'text-muted' } })
+
+/**
+ * A block with no component on the site yet (app/components/Blocks.tsx): Vefstjórn says so
+ * under it. Each switches to `block()` with its page's ticket.
+ */
+const notOnSiteYet = <F extends Fields>(fields: F) => block(fields, { note: true })
 
 /** The eyebrow and heading most blocks start with. */
 const intro = () => ({
@@ -226,13 +233,13 @@ export default defineCms({
     },
   },
   blocks: {
-    intro: block({
+    intro: notOnSiteYet({
       eyebrow: text({ i18n: true }),
       body: formatted(),
       button: button(),
     }),
-    servicesCarousel: block({ ...intro(), buttonText: text({ i18n: true, max: 40 }) }),
-    feature: block({
+    servicesCarousel: notOnSiteYet({ ...intro(), buttonText: text({ i18n: true, max: 40 }) }),
+    feature: notOnSiteYet({
       ...intro(),
       text: text({ i18n: true, multiline: true }),
       items: repeater({ item: text({ required: true, i18n: true }) }),
@@ -240,12 +247,12 @@ export default defineCms({
       dark: toggle(),
       buttons: repeater(buttonFields()),
     }),
-    recentProjects: block({ ...intro(), buttonText: text({ i18n: true, max: 40 }) }),
-    steps: block({
+    recentProjects: notOnSiteYet({ ...intro(), buttonText: text({ i18n: true, max: 40 }) }),
+    steps: notOnSiteYet({
       ...intro(),
       steps: iconItems(),
     }),
-    reviews: block({
+    reviews: notOnSiteYet({
       ...intro(),
       items: repeater({
         quote: text({ required: true, i18n: true, multiline: true }),
@@ -254,7 +261,7 @@ export default defineCms({
       }),
     }),
     quoteForm: block({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
-    story: block({
+    story: notOnSiteYet({
       image1: image(),
       image2: image(),
       image3: image(),
@@ -263,15 +270,15 @@ export default defineCms({
       text: text({ i18n: true, multiline: true }),
       button: button(),
     }),
-    values: block({
+    values: notOnSiteYet({
       ...intro(),
       items: iconItems(),
     }),
-    team: block({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
-    equipment: block({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
-    serviceList: block({}),
-    projectList: block({}),
-    nextSteps: block({
+    team: notOnSiteYet({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
+    equipment: notOnSiteYet({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
+    serviceList: notOnSiteYet({}),
+    projectList: notOnSiteYet({}),
+    nextSteps: notOnSiteYet({
       ...intro(),
       steps: repeater({
         title: text({ required: true, i18n: true }),
@@ -283,7 +290,7 @@ export default defineCms({
       body: formatted(),
     }),
     // The rows are written in the site's code, next to the cookies they describe.
-    cookieTable: block({ heading: text({ i18n: true }) }),
+    cookieTable: notOnSiteYet({ heading: text({ i18n: true }) }),
   },
   pages: {
     home: {

@@ -156,13 +156,16 @@
   },
   "blocks": {
     "intro": {
-      "label": "Inngangur"
+      "label": "Inngangur",
+      "note": "Sést ekki á vefnum enn."
     },
     "servicesCarousel": {
-      "label": "Þjónustuhringekja"
+      "label": "Þjónustuhringekja",
+      "note": "Sést ekki á vefnum enn."
     },
     "feature": {
       "label": "Kynning",
+      "note": "Sést ekki á vefnum enn.",
       "fields": {
         "items": {
           "label": "Listi"
@@ -173,13 +176,16 @@
       }
     },
     "recentProjects": {
-      "label": "Nýleg verkefni"
+      "label": "Nýleg verkefni",
+      "note": "Sést ekki á vefnum enn."
     },
     "steps": {
-      "label": "Skref"
+      "label": "Skref",
+      "note": "Sést ekki á vefnum enn."
     },
     "reviews": {
       "label": "Umsagnir",
+      "note": "Sést ekki á vefnum enn.",
       "fields": {
         "items": {
           "label": "Umsagnir"
@@ -191,6 +197,7 @@
     },
     "story": {
       "label": "Saga",
+      "note": "Sést ekki á vefnum enn.",
       "fields": {
         "image1": {
           "label": "Mynd 1"
@@ -205,6 +212,7 @@
     },
     "values": {
       "label": "Gildi",
+      "note": "Sést ekki á vefnum enn.",
       "fields": {
         "items": {
           "label": "Gildi"
@@ -212,25 +220,31 @@
       }
     },
     "team": {
-      "label": "Teymi"
+      "label": "Teymi",
+      "note": "Sést ekki á vefnum enn."
     },
     "equipment": {
-      "label": "Tæki"
+      "label": "Tæki",
+      "note": "Sést ekki á vefnum enn."
     },
     "serviceList": {
-      "label": "Þjónustulisti"
+      "label": "Þjónustulisti",
+      "note": "Sést ekki á vefnum enn."
     },
     "projectList": {
-      "label": "Verkefnalisti"
+      "label": "Verkefnalisti",
+      "note": "Sést ekki á vefnum enn."
     },
     "nextSteps": {
-      "label": "Næstu skref"
+      "label": "Næstu skref",
+      "note": "Sést ekki á vefnum enn."
     },
     "text": {
       "label": "Texti"
     },
     "cookieTable": {
-      "label": "Vafrakökutafla"
+      "label": "Vafrakökutafla",
+      "note": "Sést ekki á vefnum enn."
     }
   },
   "marks": {

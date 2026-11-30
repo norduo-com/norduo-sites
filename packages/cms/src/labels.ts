@@ -47,6 +47,7 @@ export function requiredLabels(config: CmsConfig): string[][] {
 
   const walkBlock = (name: string, def: BlockConfig) => {
     out.push([blockLabelKey(name)])
+    if (def.note) out.push([noteKey(`blocks.${name}`)])
     walkFields(`blocks.${name}`, def.fields)
   }
 

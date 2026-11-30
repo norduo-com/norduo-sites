@@ -212,10 +212,15 @@ export function group<F extends Fields, R extends boolean | undefined = undefine
 
 export interface BlockConfig<F extends Fields = Fields> {
   fields: F
+  /** Shows a line under the block in Vefstjórn, from the `cms` key `blocks.<b>.note`. */
+  note?: boolean
 }
 
-export function block<F extends Fields>(fields: F): BlockConfig<F> {
-  return { fields }
+export function block<F extends Fields>(
+  fields: F,
+  options: { note?: boolean } = {},
+): BlockConfig<F> {
+  return { fields, ...options }
 }
 
 export type BlockValue<B extends Record<string, BlockConfig>> = {

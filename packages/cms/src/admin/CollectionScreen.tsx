@@ -19,6 +19,8 @@ interface Props {
   base: string
   /** The path after the collection's own, e.g. a slug on a table layout's edit page. */
   sub: string
+  /** Moves to another admin address in place, without a page load (see Vefstjorn's `replace`). */
+  replace: (href: string) => void
 }
 
 /** A collection's screen, in the layout its config asks for. */
@@ -290,7 +292,7 @@ function TableScreen({ api, name, collection, base }: Props) {
  * A table layout's edit page for one item, or a new one at `<collection>/_new`, which moves to
  * the item's own address on its first save.
  */
-function ItemScreen({ api, name, collection, base, sub }: Props) {
+function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
   const { t } = useTranslation(['vefstjorn', 'cms'])
   const list = useCollection(api, name, collection)
   const { items, loadError, heading } = list
@@ -332,13 +334,7 @@ function ItemScreen({ api, name, collection, base, sub }: Props) {
               onSaved={(saved) => {
                 list.saved(saved, current.slug)
                 setCreated(saved)
-                if (saved.slug !== slug) {
-                  window.history.replaceState(
-                    null,
-                    '',
-                    `${listHref}/${encodeURIComponent(saved.slug)}`,
-                  )
-                }
+                if (saved.slug !== slug) replace(`${listHref}/${encodeURIComponent(saved.slug)}`)
                 setSlug(saved.slug)
               }}
               onDeleted={() => {

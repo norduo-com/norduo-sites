@@ -144,18 +144,21 @@ describe('notes and shortcuts', () => {
     admin: { shortcuts: [{ name: 'newProject', to: 'projects/_new' }] },
     collections: { projects: { note: true, fields: {} } },
     singletons: { settings: { note: true, fields: {} } },
-    pages: { cookies: { route: '/', note: true, fields: {}, seo: seo() } },
+    blocks: { steps: block({}, { note: true }) },
+    pages: { cookies: { route: '/', note: true, fields: {}, seo: seo(), blocks: ['steps'] } },
   })
   const base = {
     collections: { projects: { label: 'Verkefni' } },
     singletons: { settings: { label: 'Stillingar' } },
     pages: { cookies: { label: 'Vafrakökur' } },
+    blocks: { steps: { label: 'Skref' } },
   }
 
-  it('need the text of each note and the label of each shortcut', () => {
+  it('need the text of each note, blocks included, and the label of each shortcut', () => {
     expect(missingLabels(withNotes, base).sort()).toEqual(
       [
         'admin.shortcuts.newProject',
+        'blocks.steps.note',
         'collections.projects.note',
         'pages.cookies.note',
         'singletons.settings.note',

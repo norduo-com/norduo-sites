@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { BlockConfig } from '../fields'
-import { blockLabelKey } from '../labels'
+import { blockLabelKey, noteKey } from '../labels'
 import { type FieldErrors, FieldInput } from './inputs'
 import { inputClass } from './styles'
 
@@ -166,6 +166,11 @@ export function BlocksInput({
                     </button>
                   </div>
                 </div>
+                {def?.note && (
+                  <p className="text-sm text-neutral-600">
+                    {t(noteKey(`blocks.${item.type}`), { ns: 'cms' })}
+                  </p>
+                )}
                 {def ? (
                   Object.entries(def.fields).map(([name, field]) => (
                     <FieldInput

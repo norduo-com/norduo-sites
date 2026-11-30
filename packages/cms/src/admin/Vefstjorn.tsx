@@ -22,18 +22,24 @@ import { LocalizedEditor } from './TranslationEditor'
  * Admin shell. Screens are generated from the site's config: one list + editor per
  * collection, one form per singleton. Labels come from the `vefstjorn` and `cms` namespaces.
  *
- * `path` is the part of the URL after the admin base, e.g. "equipment".
+ * `path` is the part of the URL after the admin base, e.g. "equipment", already decoded (as
+ * a router's splat param is). `replace` moves to another admin address without a page load;
+ * pass the router's own, so `path` follows. The default only rewrites the address bar.
  */
 export function Vefstjorn({
   config,
   path,
   base = '/vefstjorn',
   apiBase = '/api/cms',
+  replace = (href: string) => {
+    window.history.replaceState(null, '', href)
+  },
 }: {
   config: CmsConfig
   path: string
   base?: string
   apiBase?: string
+  replace?: (href: string) => void
 }) {
   const { t } = useTranslation(['vefstjorn', 'cms'])
   const api = useMemo(() => adminApi(apiBase), [apiBase])
@@ -149,6 +155,7 @@ export function Vefstjorn({
               collection={collection}
               base={base}
               sub={sub}
+              replace={replace}
             />
           ) : singleton ? (
             <DocumentScreen
