@@ -4,20 +4,6 @@ Monorepo for Norduo client websites and **Vefstjórn**, the shared CMS. The firs
 
 Read `docs/architecture.md` before making structural decisions. It records what has already been decided and why.
 
-## Layout
-
-- `packages/cms`: Vefstjórn
-  - field types and `defineCms` (`src/fields.ts`, `src/define.ts`)
-  - Hono API (`src/server`)
-  - Drizzle D1 schema and shared migrations (`src/db`, `migrations/`)
-  - admin UI (`src/admin`)
-- `packages/ui`: shared Tailwind tokens (`src/tokens.css`)
-- `packages/config`: shared ESLint and TypeScript config
-- `sites/berghald`: React Router (framework mode, SSR) on a Cloudflare Worker
-  - `cms.config.ts`: the site's content model
-  - `workers/`: the Worker entry, edge page cache and nightly backup
-  - `app/`: routes and components
-
 ## Rules
 
 - **The CMS is generic.** `packages/cms` must never know about a specific site's pages, fields or wording. Site-specific things go in `sites/<name>/cms.config.ts` or the site's own components.
@@ -43,7 +29,7 @@ Run `pnpm check` before calling work done, and the `code-review` skill against `
 
 ## Stack
 
-TypeScript 6 (pinned: typescript-eslint doesn't support 7 yet), React 19, React Router 8, Vite 8, Tailwind 4, Hono, Zod 4, Drizzle (D1), react-i18next, Vitest (with Miniflare for D1 tests), Playwright, Sentry 11 (`@sentry/cloudflare` on the Worker, `@sentry/react` in Vefstjórn only; settings in `sites/<name>/app/sentry.ts`), ESLint 9 (strict type-checked) and Prettier.
+TypeScript is pinned to 6: typescript-eslint doesn't support 7 yet. Sentry uses `@sentry/cloudflare` on the Worker and `@sentry/react` in Vefstjórn only; settings are in `sites/<name>/app/sentry.ts`.
 
 These are planned but not installed yet; add each with the feature that needs it: TanStack Query, React Hook Form, React Three Fiber, Motion, Lenis, Turnstile.
 
