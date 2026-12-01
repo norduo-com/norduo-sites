@@ -152,6 +152,17 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      # Access is set up in the dashboard, not in the repo. If the preview app is removed or
+      # narrowed, every preview goes public; a request without a token must be sent to login.
+      - name: Check the preview is behind Access
+        run: |
+          read -r code location < <(curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "$URL/")
+          case "$code $location" in
+            "302 https://"*".cloudflareaccess.com/"*) echo "Preview redirects to Access login" ;;
+            *) echo "::error::Preview is not behind Access: got $code ${location:-(no redirect)}"; exit 1 ;;
+          esac
+        env:
+          URL: ${{ steps.upload.outputs.url }}
       # One comment per PR with the link, edited on later pushes.
       - name: Comment the preview link
         run: |
