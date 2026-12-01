@@ -11,6 +11,7 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 ## End-to-end tests
 
 - **Find form fields by role and exact name.** Use `getByRole('textbox', { name: 'Heiti', exact: true })`. A required field's label renders as "Heiti \*", so `getByLabel('Heiti', { exact: true })` never matches and times out.
+- **A test that reads site-wide state runs in one project.** Tests run in parallel against one local D1, so a test that reads Yfirlit's latest edits or counts skips the others with `test.skip(({ isMobile }) => isMobile, '<why>')`. Playwright needs a destructured first argument, and lint refuses an empty `{}`.
 
 ## Local vs production
 
@@ -20,7 +21,7 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 
 ## Failures
 
-- **A failure the editor sees carries a code the server logs.** Vefstjórn shows a short Icelandic message plus the server's code; the Worker logs the same reason (`console.warn`), so Workers Logs explain a bug report without a live `wrangler tail`.
+- **A refused write carries a code the server logs.** When the Worker refuses a save, upload or delete for a reason of its own (too big, undecodable, in use), Vefstjórn shows a short Icelandic message plus the server's code, and the Worker logs the same reason (`console.warn`), so Workers Logs explain a bug report without a live `wrangler tail`. A failed read, where D1 or the network is down, shows `errors.loadFailed` with no code.
 
 ## Database
 
