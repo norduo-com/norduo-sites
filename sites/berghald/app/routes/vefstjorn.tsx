@@ -1,7 +1,7 @@
 import { Vefstjorn } from '@norduo/cms/admin'
 import type * as SentryReact from '@sentry/react'
 import { useEffect } from 'react'
-import { useRouteLoaderData } from 'react-router'
+import { useNavigate, useRouteLoaderData } from 'react-router'
 
 import cms from '../../cms.config'
 import { ErrorPage } from '../components/ErrorPage'
@@ -45,8 +45,15 @@ function startSentry({ dsn, environment, release }: SentrySettings) {
 
 export default function Admin({ params, loaderData }: Route.ComponentProps) {
   const settings = loaderData.sentry
+  const navigate = useNavigate()
   useEffect(() => void startSentry(settings), [settings])
-  return <Vefstjorn config={cms} path={params['*']} />
+  return (
+    <Vefstjorn
+      config={cms}
+      path={params['*']}
+      replace={(href) => void navigate(href, { replace: true })}
+    />
+  )
 }
 
 // A render error in Vefstjórn is caught here, so it never reaches window.onerror.
