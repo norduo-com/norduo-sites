@@ -148,7 +148,7 @@ export async function runSeed(options: SeedOptions): Promise<void> {
     if (value === undefined) throw new Error(`Seed reference "${key}" was never written`)
     return value
   }
-  const later = (skip: boolean) => (skip ? '?translate=0' : '')
+  const translateQuery = (skip: boolean) => (skip ? '?translate=0' : '')
 
   for (const doc of seed.documents) {
     const data = doc.resolve({
@@ -158,21 +158,21 @@ export async function runSeed(options: SeedOptions): Promise<void> {
     // With English of its own, the default locale's save leaves translating to the English
     // save, so a machine translation can't land over the seeded English.
     const own = Object.keys(doc.locales).length > 0
-    const first = later(!translate || own)
+    const defaultLocaleQuery = translateQuery(!translate || own)
     let slug = doc.slug
     if (slug === null) {
       slug = (
-        await call<{ slug: string }>('POST', `/content/${doc.type}${first}`, {
+        await call<{ slug: string }>('POST', `/content/${doc.type}${defaultLocaleQuery}`, {
           status: doc.status,
           data,
         })
       ).slug
       if (doc.key !== undefined) slugs.set(`${doc.type}:${doc.key}`, slug)
     } else {
-      await call('PUT', `/content/${doc.type}/${slug}${first}`, { data })
+      await call('PUT', `/content/${doc.type}/${slug}${defaultLocaleQuery}`, { data })
     }
     for (const [locale, texts] of Object.entries(doc.locales)) {
-      await call('PUT', `/content/${doc.type}/${slug}${later(!translate)}`, {
+      await call('PUT', `/content/${doc.type}/${slug}${translateQuery(!translate)}`, {
         locale,
         data: texts,
       })
