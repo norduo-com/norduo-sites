@@ -20,6 +20,7 @@ export type RenderedBlock =
   | { type: 'text'; heading?: string; html: string }
   | { type: 'quoteForm'; eyebrow?: string; heading?: string; lead?: string }
   | { type: 'serviceList' }
+  | { type: 'projectList' }
   | IntroBlock
   | ServicesCarouselBlock
   | FeatureBlock
@@ -82,6 +83,8 @@ export function renderBlocks(
         return [{ type: 'quoteForm', ...block.data }]
       case 'serviceList':
         return [{ type: 'serviceList' }]
+      case 'projectList':
+        return [{ type: 'projectList' }]
       case 'intro': {
         const text = plainText(block.data.body)
         return text
@@ -145,14 +148,17 @@ export function renderBlocks(
   })
 }
 
-/** The blocks of a page, in the order editors set in Vefstjórn. */
+/**
+ * The blocks of a page, in the order editors set in Vefstjórn. A block whose items come from a
+ * collection (Þjónustulisti, Verkefnalisti) is drawn by the page that loaded them and passed in
+ * as a slot.
+ */
 export function Blocks({
   blocks,
-  serviceList = null,
+  slots = {},
 }: {
   blocks: readonly RenderedBlock[]
-  /** The Þjónustulisti block, rendered by Þjónusta, which has the services it lists. */
-  serviceList?: ReactNode
+  slots?: { serviceList?: ReactNode; projectList?: ReactNode }
 }) {
   return blocks.map((block, i) => {
     const key = `${block.type}-${String(i)}`
@@ -183,7 +189,9 @@ export function Blocks({
           </section>
         )
       case 'serviceList':
-        return <Fragment key={key}>{serviceList}</Fragment>
+        return <Fragment key={key}>{slots.serviceList}</Fragment>
+      case 'projectList':
+        return <Fragment key={key}>{slots.projectList}</Fragment>
       case 'quoteForm':
         // The form itself comes with the quote form ticket; for now its own text.
         return (

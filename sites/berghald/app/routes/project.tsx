@@ -1,0 +1,231 @@
+import {
+  galleryCover,
+  type GalleryItem,
+  imageUrl,
+  pagePath,
+  parseVideoLink,
+  richTextToHtml,
+  seoMeta,
+  videoEmbedUrl,
+  videoUrl,
+} from '@norduo/cms'
+import { listPublished, mediaByIds } from '@norduo/cms/server'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { PageHeader } from '~/components/PageHeader'
+import { Photo } from '~/components/Photo'
+import { cloudflare } from '~/context'
+import { localeOf } from '~/locale'
+import { notFound } from '~/not-found'
+import { headTags } from '~/seo'
+
+import cms from '../../cms.config'
+import type { Route } from './+types/project'
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  return loaderData.head
+}
+
+type Media = Awaited<ReturnType<typeof mediaByIds>>
+
+/** A gallery item as the browser needs it: photos and posters with their media, videos as URLs. */
+type Item =
+  | { kind: 'image'; media: NonNullable<ReturnType<Media['get']>>; alt?: string | undefined }
+  | { kind: 'video'; src: string; poster: string | null }
+  | { kind: 'embed'; src: string; title: string }
+
+function itemsOf(gallery: readonly GalleryItem[], media: Media): Item[] {
+  return gallery.flatMap((item): Item[] => {
+    if (item.kind === 'image') {
+      const m = media.get(item.mediaId)
+      return m ? [{ kind: 'image', media: m, alt: item.alt }] : []
+    }
+    if (item.kind === 'video') {
+      // #t=0.1 makes Safari draw a frame of a video that hasn't played.
+      const poster = item.poster ? imageUrl(item.poster.mediaId, 960) : null
+      return [{ kind: 'video', src: `${videoUrl(item.mediaId)}#t=0.1`, poster }]
+    }
+    const link = parseVideoLink(item.url)
+    return link ? [{ kind: 'embed', src: videoEmbedUrl(link), title: item.alt ?? '' }] : []
+  })
+}
+
+const mediaIdsOf = (gallery: readonly GalleryItem[]) =>
+  gallery.flatMap((i) => (i.kind === 'image' ? [i.mediaId] : []))
+
+export async function loader({ context, request, params }: Route.LoaderArgs) {
+  const { env } = context.get(cloudflare)
+  const url = new URL(request.url)
+  const locale = localeOf(request)
+  const [[project], all, services] = await Promise.all([
+    listPublished(env.DB, cms, 'projects', {
+      slug: params.slug,
+      locale,
+      fields: ['title', 'summary', 'body', 'services', 'photos', 'workPeriod', 'year', 'seo'],
+    }),
+    listPublished(env.DB, cms, 'projects', { fields: ['title'], locale }),
+    listPublished(env.DB, cms, 'services', { fields: ['name', 'showProjects'], locale }),
+  ])
+  if (!project) notFound()
+
+  const base = pagePath(cms, 'projects', locale) ?? '/'
+  const gallery = project.data.photos ?? []
+  const media = await mediaByIds(env.DB, mediaIdsOf(gallery))
+  const cover = galleryCover(gallery)
+  const seo = seoMeta(cms.collections.projects.fields.seo, project.data, {
+    siteName: cms.site.name,
+  })
+  // The cover stands in for a share image the editor didn't pick.
+  const head = headTags({ ...seo, image: seo.image ?? (cover && { mediaId: cover.mediaId }) }, url)
+
+  const at = all.findIndex((p) => p.slug === params.slug)
+  const near = (p: (typeof all)[number] | undefined) =>
+    p && { title: p.data.title ?? '', href: `${base}/${p.slug}` }
+  return {
+    head,
+    all: base,
+    title: project.data.title ?? '',
+    summary: project.data.summary,
+    html: richTextToHtml(project.data.body ?? [], {}),
+    items: itemsOf(gallery, media),
+    workPeriod: project.data.workPeriod,
+    year: project.data.year,
+    services: services
+      .filter((s) => s.data.showProjects && project.data.services?.includes(s.slug))
+      .map((s) => ({ name: s.data.name ?? '', href: `${base}/thjonusta/${s.slug}` })),
+    prev: near(all[at - 1]),
+    next: near(all[at + 1]),
+  }
+}
+
+export default function Project({ loaderData }: Route.ComponentProps) {
+  const { t } = useTranslation('site')
+  const { workPeriod, year, services, items, prev, next } = loaderData
+  const month = (n: number) => t(`projects.months.${String(n)}`)
+  const facts: { label: string; value: ReactNode }[] = [
+    ...(services.length === 0
+      ? []
+      : [
+          {
+            label: t('projects.services'),
+            value: (
+              <ul className="gap-x-4 flex flex-wrap">
+                {services.map((s) => (
+                  <li key={s.href}>
+                    <a href={s.href} className="underline underline-offset-4">
+                      {s.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ),
+          },
+        ]),
+    ...(workPeriod
+      ? [
+          {
+            label: t('projects.period'),
+            value: `${month(workPeriod.from)} – ${month(workPeriod.to)}`,
+          },
+        ]
+      : []),
+    ...(year ? [{ label: t('projects.year'), value: String(year) }] : []),
+  ]
+
+  return (
+    <>
+      <PageHeader
+        eyebrow={t('pages.projects')}
+        heading={loaderData.title}
+        lead={loaderData.summary}
+      />
+      <main id="main" className="flex flex-col gap-s2 px-g pt-s2">
+        <p>
+          <a href={loaderData.all} className="underline underline-offset-4">
+            ← {t('projects.back')}
+          </a>
+        </p>
+        {items.length > 0 && (
+          <section aria-label={t('projects.gallery')}>
+            <ul className="md:grid-cols-2 grid gap-grid">
+              {items.map((item, i) => (
+                <li
+                  key={`${item.kind}-${String(i)}`}
+                  className="bg-card md:first:col-span-2 overflow-hidden rounded-card"
+                >
+                  {item.kind === 'image' && (
+                    <Photo
+                      media={item.media}
+                      alt={item.alt}
+                      sizes={i === 0 ? '100vw' : '(min-width: 768px) 50vw, 100vw'}
+                      className="w-full object-cover"
+                    />
+                  )}
+                  {item.kind === 'video' && (
+                    // Footage of finished jobs, with no speech to caption.
+                    // eslint-disable-next-line jsx-a11y/media-has-caption
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      src={item.src}
+                      poster={item.poster ?? undefined}
+                      aria-label={t('projects.video')}
+                      className="aspect-video bg-ink w-full"
+                    />
+                  )}
+                  {item.kind === 'embed' && (
+                    <iframe
+                      src={item.src}
+                      title={item.title || t('projects.video')}
+                      loading="lazy"
+                      allow="fullscreen; picture-in-picture"
+                      allowFullScreen
+                      className="aspect-video w-full"
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <div className="md:grid-cols-[1fr_2fr] grid gap-s2">
+          {facts.length > 0 && (
+            <dl className="bg-card gap-4 flex flex-col self-start rounded-card p-tp">
+              {facts.map((f) => (
+                <div key={f.label}>
+                  <dt className="eyebrow text-muted">{f.label}</dt>
+                  <dd className="mt-1">{f.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {loaderData.html && (
+            <div
+              className="max-w-prose gap-4 md:col-start-2 flex flex-col"
+              // richTextToHtml escapes every value, so this is never raw editor markup.
+              dangerouslySetInnerHTML={{ __html: loaderData.html }}
+            />
+          )}
+        </div>
+        {(prev ?? next) && (
+          <nav className="gap-4 flex justify-between">
+            {prev ? (
+              <a href={prev.href} rel="prev" className="underline underline-offset-4">
+                ← {t('projects.prev')}: {prev.title}
+              </a>
+            ) : (
+              <span />
+            )}
+            {next && (
+              <a href={next.href} rel="next" className="text-right underline underline-offset-4">
+                {t('projects.next')}: {next.title} →
+              </a>
+            )}
+          </nav>
+        )}
+      </main>
+    </>
+  )
+}

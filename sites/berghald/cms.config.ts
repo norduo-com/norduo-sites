@@ -278,7 +278,7 @@ export default defineCms({
     equipment: notOnSiteYet({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
     // The services come from the collection; the block only marks where the list goes.
     serviceList: block({}),
-    projectList: notOnSiteYet({}),
+    projectList: block({}),
     nextSteps: notOnSiteYet({
       ...intro(),
       steps: repeater({

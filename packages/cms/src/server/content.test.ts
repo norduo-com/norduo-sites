@@ -207,6 +207,16 @@ describe('listPublished (site loaders)', () => {
     expect(items.every((i) => i.slug.length > 0)).toBe(true)
   })
 
+  it('with a slug, returns only that published item', async () => {
+    const crane = await create({ name: 'Kranabíll' }, 'published')
+    const draft = await create({ name: 'Smágrafa' }, 'draft')
+    const one = await listPublished(db.d1, cms, 'equipment', { fields: ['name'], slug: crane })
+    expect(one.map((i) => i.data)).toEqual([{ name: 'Kranabíll' }])
+    expect(await listPublished(db.d1, cms, 'equipment', { fields: ['name'], slug: draft })).toEqual(
+      [],
+    )
+  })
+
   it('in English, lists every item and fills untranslated fields from Icelandic', async () => {
     const crane = await create({ name: 'Kranabíll', description: 'Lyftir 10 t' }, 'published')
     await create({ name: 'Vörubíll', description: 'Flytur efni' }, 'published')

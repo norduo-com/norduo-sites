@@ -29,7 +29,8 @@ export async function contentVersion(db: D1Database): Promise<number> {
  * default, each one is its default-locale row with the locale's own text laid over it field by
  * field (`withFallback`), so an item with no translation yet still shows. `fields` limits what
  * is read; every loaded field is serialized into the hydration payload, so selecting less
- * saves CPU on Workers Free (see issue #8). Missing fields are left out.
+ * saves CPU on Workers Free (see issue #8). Missing fields are left out. With `slug`, only
+ * that item (an empty list when it is missing or not published).
  */
 async function readPublished(
   db: D1Database,
@@ -89,11 +90,12 @@ export async function listPublished<
   db: D1Database,
   config: C,
   type: K,
-  options: { fields: readonly F[]; locale?: string },
+  options: { fields: readonly F[]; locale?: string; slug?: string },
 ): Promise<{ slug: string; data: Partial<Pick<DocOf<C, K>, F>> }[]> {
   const known = Object.keys(config.collections[type]?.fields ?? {})
   const rows = await readPublished(db, {
     type,
+    ...(options.slug === undefined ? {} : { slug: options.slug }),
     fields: options.fields.filter((f) => known.includes(f)),
     locale: options.locale ?? config.site.defaultLocale,
     defaultLocale: config.site.defaultLocale,
