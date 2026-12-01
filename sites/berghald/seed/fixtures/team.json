@@ -1,11 +1,16 @@
 [
   {
+    "status": "published",
     "data": {
       "name": "Prufa Prófsdóttir",
       "role": "Verkstjóri",
       "phone": "555 0101",
+      "showPhone": true,
       "photo": { "src": "media/teymi.jpg", "alt": "Prufa Prófsdóttir" }
     }
   },
-  { "data": { "name": "Prófi Prufuson", "role": "Kranamaður", "phone": "555 0102" } }
+  {
+    "status": "published",
+    "data": { "name": "Prófi Prufuson", "role": "Kranamaður", "phone": "555 0102" }
+  }
 ]

@@ -1,0 +1,60 @@
+import { seoMeta } from '@norduo/cms'
+import { getPage } from '@norduo/cms/server'
+import { useTranslation } from 'react-i18next'
+
+import { AboutBlocks, loadAboutBlocks } from '~/components/AboutBlocks'
+import { CallButton } from '~/components/CallButton'
+import { PageHeader } from '~/components/PageHeader'
+import { cloudflare } from '~/context'
+import { localeOf } from '~/locale'
+import { headTags } from '~/seo'
+
+import cms from '../../cms.config'
+import type { Route } from './+types/about'
+
+export function meta({ loaderData }: Route.MetaArgs) {
+  return loaderData.head
+}
+
+/** Um okkur: header and SEO from Vefstjórn, then its blocks (story, values, team, equipment). */
+export async function loader({ context, request }: Route.LoaderArgs) {
+  const { env } = context.get(cloudflare)
+  const locale = localeOf(request)
+  const page = await getPage(env.DB, cms, 'about', { locale })
+  const head = headTags(
+    seoMeta(cms.pages.about.seo, page ?? {}, { siteName: cms.site.name }),
+    new URL(request.url),
+  )
+  // Only the header goes to the browser, not the whole page.
+  const header = page && {
+    title: page.title,
+    eyebrow: page.eyebrow,
+    heading: page.heading,
+    lead: page.lead,
+  }
+  const blocks = await loadAboutBlocks(
+    env.DB,
+    page?.blocks,
+    locale,
+    cms.blocks.text.fields.body.marks,
+  )
+  return { head, header, blocks }
+}
+
+export default function About({ loaderData }: Route.ComponentProps) {
+  const { t } = useTranslation('site')
+  const { header, blocks } = loaderData
+  return (
+    <>
+      <PageHeader
+        eyebrow={header?.eyebrow}
+        heading={header?.heading ?? header?.title ?? t('pages.about')}
+        lead={header?.lead}
+      />
+      <main id="main" className="flex flex-col gap-s px-g pt-s">
+        <AboutBlocks blocks={blocks} />
+      </main>
+      <CallButton phone="691 8944" />
+    </>
+  )
+}

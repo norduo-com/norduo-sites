@@ -58,9 +58,14 @@ test('English pages show the English text, or the Icelandic until it is translat
   request,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop', 'edits the shared about page')
-  const save = (locale: string, data: Record<string, string>) =>
+  const save = (locale: string, data: Record<string, unknown>) =>
     request.put('/api/cms/admin/content/pages/about', { data: { locale, data } })
-  expect((await save('is', { title: 'Um okkur', heading: 'Fjölskyldufyrirtæki' })).ok()).toBe(true)
+  // Keep the seeded blocks: other tests read them in parallel.
+  const stored = await request.get('/api/cms/admin/content/pages/about?locale=is')
+  const { blocks } = ((await stored.json()) as { data: { blocks?: unknown } }).data
+  expect(
+    (await save('is', { title: 'Um okkur', heading: 'Fjölskyldufyrirtæki', blocks })).ok(),
+  ).toBe(true)
   expect((await save('en', { title: 'About Berghald' })).ok()).toBe(true)
 
   await page.goto('/en/about')

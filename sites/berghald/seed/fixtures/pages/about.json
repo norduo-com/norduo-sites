@@ -1,22 +1,49 @@
 {
   "data": {
     "title": "Um okkur",
+    "eyebrow": "Um okkur",
     "heading": "Fjölskyldufyrirtæki",
+    "lead": "Prufutexti um fyrirtækið.",
     "blocks": [
       {
-        "type": "text",
+        "type": "story",
         "data": {
-          "heading": "Sagan",
-          "body": [
-            {
-              "type": "p",
-              "children": [
-                {
-                  "text": "[Saga fyrirtækisins kemur hér.]"
-                }
-              ]
-            }
+          "image1": { "src": "media/gardur.jpg", "alt": "Garður" },
+          "image2": { "src": "media/hellulogn.jpg", "alt": "Hellulögn" },
+          "image3": { "src": "media/hledsla.jpg", "alt": "Hleðsla" },
+          "eyebrow": "Sagan",
+          "heading": "Hvernig fyrirtækið varð til",
+          "lead": "Prufutexti um söguna.",
+          "text": "[Saga fyrirtækisins kemur hér.]",
+          "button": { "label": "Sjá verkefnin okkar", "link": "/verkefni" }
+        }
+      },
+      {
+        "type": "values",
+        "data": {
+          "eyebrow": "Gildin okkar",
+          "heading": "Svona vinnum við",
+          "items": [
+            { "icon": "layers", "title": "Vandað frá grunni", "text": "Prufutexti um vinnubrögð." },
+            { "icon": "chat", "title": "Skýr samskipti", "text": "Prufutexti um samskipti." },
+            { "icon": "truck", "title": "Eigin tæki", "text": "Prufutexti um tækin." }
           ]
+        }
+      },
+      {
+        "type": "team",
+        "data": {
+          "eyebrow": "Teymið",
+          "heading": "Fólkið á staðnum",
+          "lead": "Prufutexti um teymið."
+        }
+      },
+      {
+        "type": "equipment",
+        "data": {
+          "eyebrow": "Tækin",
+          "heading": "Tækin okkar á staðnum",
+          "lead": "Prufutexti um tækin."
         }
       }
     ]
