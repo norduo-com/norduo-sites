@@ -1,0 +1,38 @@
+[
+  {
+    "data": {
+      "title": "Prufugarður í Garðabæ",
+      "summary": "Hellulögð innkeyrsla og grjóthleðsla meðfram lóðarmörkum.",
+      "body": [
+        {
+          "type": "p",
+          "children": [{ "text": "Prufuverkefni fyrir prófanir. Ekkert hér er raunverulegt." }]
+        }
+      ],
+      "services": ["hellulogn", "hledsla"],
+      "photos": [
+        {
+          "kind": "image",
+          "src": "media/gardur.jpg",
+          "alt": "Garður eftir frágang",
+          "cover": true
+        },
+        { "kind": "image", "src": "media/hellulogn.jpg" },
+        { "kind": "embed", "url": "https://youtu.be/dQw4w9WgXcQ" }
+      ],
+      "workPeriod": { "from": 5, "to": 8 },
+      "year": 2025,
+      "showOnHome": true
+    },
+    "locales": { "en": { "title": "Test garden in Garðabær" } }
+  },
+  {
+    "data": {
+      "title": "Prufuhleðsla í Kópavogi",
+      "summary": "Stoðveggur úr grjóti.",
+      "services": ["hledsla", "kranabill"],
+      "photos": [{ "kind": "image", "src": "media/hledsla.jpg", "cover": true }],
+      "year": 2024
+    }
+  }
+]

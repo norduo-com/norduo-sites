@@ -1,0 +1,16 @@
+[
+  {
+    "status": "published",
+    "data": {
+      "name": "Prufukranabíll",
+      "description": "Hífir allt að 20 tonn.",
+      "photo": { "src": "media/kranabill.jpg", "alt": "Kranabíll" }
+    },
+    "locales": { "en": { "name": "Test crane truck" } }
+  },
+  {
+    "status": "published",
+    "data": { "name": "Prufugrafa", "description": "Lítil grafa sem kemst inn í garða." }
+  },
+  { "status": "draft", "data": { "name": "[Heiti tækis]" } }
+]

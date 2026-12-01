@@ -1,0 +1,24 @@
+{
+  "data": {
+    "title": "Um okkur",
+    "heading": "Fjölskyldufyrirtæki",
+    "blocks": [
+      {
+        "type": "text",
+        "data": {
+          "heading": "Sagan",
+          "body": [
+            {
+              "type": "p",
+              "children": [
+                {
+                  "text": "[Saga fyrirtækisins kemur hér.]"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

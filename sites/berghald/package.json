@@ -16,7 +16,8 @@
     "db:migrate:remote": "wrangler d1 migrations apply berghald --remote",
     "deploy": "wrangler d1 migrations apply berghald --remote && ./scripts/sourcemaps.sh && wrangler deploy",
     "db:migrate:preview": "wrangler d1 migrations apply berghald-preview --remote --env preview",
-    "deploy:preview": "wrangler d1 migrations apply berghald-preview --remote --env preview && ./scripts/sourcemaps.sh && wrangler versions upload --preview-alias \"$PREVIEW_ALIAS\" --message \"$PREVIEW_ALIAS\""
+    "deploy:preview": "wrangler d1 migrations apply berghald-preview --remote --env preview && ./scripts/sourcemaps.sh && wrangler versions upload --preview-alias \"$PREVIEW_ALIAS\" --message \"$PREVIEW_ALIAS\"",
+    "seed": "tsx scripts/seed.ts"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.69.1",
@@ -32,6 +33,7 @@
     "eslint": "^9.39.5",
     "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "vite": "^8.3.8",
     "vitest": "^5.1.0",

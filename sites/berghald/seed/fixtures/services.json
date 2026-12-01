@@ -1,0 +1,35 @@
+[
+  {
+    "key": "hellulogn",
+    "data": {
+      "name": "Hellulögn",
+      "summary": "Stéttar, innkeyrslur og verandir úr hellum og steini.",
+      "body": [
+        {
+          "type": "p",
+          "children": [{ "text": "Prufutexti: við leggjum hellur á undirlag sem endist." }]
+        }
+      ],
+      "image": { "src": "media/hellulogn.jpg", "alt": "Nýlagðar hellur við hús" },
+      "items": [{ "item": "Innkeyrslur" }, { "item": "Stéttar" }, { "item": "Snjóbræðsla" }]
+    },
+    "locales": { "en": { "name": "Paving" } }
+  },
+  {
+    "key": "hledsla",
+    "data": {
+      "name": "Hleðsla",
+      "summary": "Grjóthleðslur og stoðveggir.",
+      "image": { "src": "media/hledsla.jpg", "alt": "Grjóthleðsla í garði" },
+      "items": [{ "item": "Grjóthleðslur" }, { "item": "Stoðveggir" }]
+    }
+  },
+  {
+    "key": "kranabill",
+    "data": {
+      "name": "Kranabíll",
+      "summary": "Hífingar og flutningur á þungu efni.",
+      "image": { "src": "media/kranabill.jpg", "alt": "Kranabíll að hífa stein" }
+    }
+  }
+]
