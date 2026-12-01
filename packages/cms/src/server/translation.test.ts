@@ -83,6 +83,7 @@ function setup(translate: Translator) {
   }
   return {
     env,
+    call,
     create: async (data: Record<string, unknown>) =>
       (await (await call('POST', '', { data })).json<{ slug: string }>()).slug,
     save: (slug: string, data: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
@@ -200,6 +201,23 @@ describe('machine translation on save', () => {
     const t = setup(() => Promise.reject(new Error('boom')))
     const slug = await t.create({ name: 'Kranabíll' })
     expect((await t.english(slug)).translations?.name?.state).toBe('pending')
+  })
+
+  it('leaves texts pending when a save asks for no translation (?translate=0)', async () => {
+    const d = dictionary({})
+    const t = setup(d.translate)
+    const slug = (
+      await (
+        await t.call('POST', '?translate=0', { data: { name: 'Kranabíll' } })
+      ).json<{
+        slug: string
+      }>()
+    ).slug
+    await t.call('PUT', `/${slug}?translate=0`, { data: { name: 'Kranabíll', code: 'K1' } })
+    const en = await t.english(slug)
+    expect(en.data).toEqual({ name: 'Kranabíll', code: 'K1' })
+    expect(en.translations?.name?.state).toBe('pending')
+    expect(d.calls).toHaveLength(0)
   })
 })
 

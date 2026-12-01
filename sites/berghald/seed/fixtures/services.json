@@ -1,0 +1,71 @@
+[
+  {
+    "key": "hellulogn",
+    "data": {
+      "name": "Hellulögn",
+      "image": {
+        "src": "media/hellulogn.jpg",
+        "alt": "Nýlagðar hellur við hús"
+      },
+      "items": [
+        {
+          "item": "Innkeyrslur"
+        },
+        {
+          "item": "Stéttar"
+        },
+        {
+          "item": "Snjóbræðsla"
+        }
+      ],
+      "homeText": "Stéttar, innkeyrslur og verandir úr hellum og steini.",
+      "description": "Prufutexti um þjónustuna.",
+      "seasons": ["spring", "summer", "autumn"],
+      "showOnHome": true,
+      "questions": "garden"
+    },
+    "locales": {
+      "en": {
+        "name": "Paving"
+      }
+    }
+  },
+  {
+    "key": "hledsla",
+    "data": {
+      "name": "Hleðsla",
+      "image": {
+        "src": "media/hledsla.jpg",
+        "alt": "Grjóthleðsla í garði"
+      },
+      "items": [
+        {
+          "item": "Grjóthleðslur"
+        },
+        {
+          "item": "Stoðveggir"
+        }
+      ],
+      "homeText": "Grjóthleðslur og stoðveggir.",
+      "description": "Prufutexti um þjónustuna.",
+      "seasons": ["spring", "summer", "autumn"],
+      "showOnHome": true,
+      "questions": "garden"
+    }
+  },
+  {
+    "key": "kranabill",
+    "data": {
+      "name": "Kranabíll",
+      "image": {
+        "src": "media/kranabill.jpg",
+        "alt": "Kranabíll að hífa stein"
+      },
+      "homeText": "Hífingar og flutningur á þungu efni.",
+      "description": "Prufutexti um þjónustuna.",
+      "seasons": ["winter", "spring", "summer", "autumn"],
+      "showOnHome": false,
+      "questions": "crane"
+    }
+  }
+]

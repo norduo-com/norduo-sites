@@ -62,6 +62,14 @@ Without these, adding a video fails with `501 noVideoUpload` (logged as `media u
 - **Query:** `npx wrangler d1 execute berghald --remote --command "select id, width, height from media order by created_at desc limit 5"`
 - **Migrations:** `pnpm --filter berghald db:migrate:remote`. Deploys run it too.
 
+## Seeding
+
+`pnpm --filter berghald seed [--source <dir>] [--target local|prod] [--no-translate]` loads a seed folder through the admin API (format: `packages/cms/src/seed/folder.ts`). Without `--source` it loads the committed fixtures (`sites/berghald/seed/fixtures`); the real content lives in a private folder outside the repo.
+
+- **Local:** start `pnpm --filter berghald dev` first. The seed wipes all documents, photos and videos (`POST /admin/reset`, development only) and loads the folder; run it as often as needed.
+- **Prod, once:** `set -a; . ./.env.access; set +a` (a service token with Service Auth on the live admin app, see **Behind Access**), then `pnpm --filter berghald seed --source <private dir> --target prod`. It refuses if any document exists. English is machine translated on each save; a quota error leaves texts pending for the nightly retry. `SEED_API` overrides the target URL (e.g. `https://berghald.is/api/cms` after launch).
+- The folder is checked against `cms.config.ts` before anything is written. Photos are made into masters with Sharp (≤ 2560 px, EXIF dropped), so HEIC isn't supported: convert it first.
+
 ## Photos
 
 - **Check a photo's EXIF:** download `/img/1920/<id>` and run `exiftool <file>`; it lists no GPS, Make or Model.

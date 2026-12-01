@@ -5,6 +5,7 @@
     "app/**/*",
     "workers/**/*",
     "e2e/**/*",
+    "scripts/**/*",
     "*.ts",
     "*.js",
     "worker-configuration.d.ts"

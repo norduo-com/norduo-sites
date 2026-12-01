@@ -16,6 +16,7 @@ import {
 } from './documents'
 import { deleteMedia, listMedia, mediaUses, setAlt } from './library'
 import { masterFromRaw, type MediaFailure, putRaw, storeBrowserMaster } from './media'
+import { resetContent } from './reset'
 import {
   fakeTranslator,
   retryPendingTranslations,
@@ -128,6 +129,13 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
     throw new Error('Vefstjórn test error (GET /admin/debug/error)')
   })
 
+  // Wipes all content, for a local seed (`seed/`). Never outside development.
+  app.post('/admin/reset', async (c) => {
+    if (c.env.ENVIRONMENT !== 'development') return c.json({ error: 'Not found' }, 404)
+    await resetContent(drizzle(c.env.DB), c.env.MEDIA)
+    return c.json({ ok: true })
+  })
+
   app.get('/admin/config', (c) =>
     c.json({
       site: config.site,
@@ -152,13 +160,17 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
     return c.json(doc)
   })
 
-  /** Translates what a save left pending, after the response; a save never waits on it. */
+  /**
+   * Translates what a save left pending, after the response; a save never waits on it.
+   * `?translate=0` leaves the texts pending for the nightly retry (the seed runner uses it).
+   */
   function translateLater(
     c: Context<{ Bindings: CmsBindings }>,
     type: string,
     slug: string,
     rows: SaveRow[],
   ) {
+    if (c.req.query('translate') === '0') return
     const translate = translatorFor(config, c.env, hooks)
     const fields = fieldsOf(type, slug)
     if (!translate || !fields) return

@@ -1,0 +1,42 @@
+{
+  "data": {
+    "title": "Forsíða",
+    "eyebrow": "Garðar · hellulögn · hleðsla",
+    "heading": "Við mótum lóðina þína",
+    "lead": "Prufutexti: lóðafrágangur frá upphafi til enda.",
+    "seo": {
+      "title": "Berghald – prufa"
+    },
+    "blocks": [
+      {
+        "type": "text",
+        "data": {
+          "heading": "Um garðana",
+          "body": [
+            {
+              "type": "p",
+              "children": [
+                {
+                  "text": "Prufutexti um verkin okkar."
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "type": "quoteForm",
+        "data": {
+          "eyebrow": "Tilboð",
+          "heading": "Fáðu tilboð",
+          "lead": "Segðu okkur frá verkinu."
+        }
+      }
+    ]
+  },
+  "locales": {
+    "en": {
+      "title": "Home"
+    }
+  }
+}

@@ -11,6 +11,8 @@ const e2eState = '.wrangler/e2e'
 
 export default defineConfig({
   testDir: './e2e',
+  // Seeds seed/fixtures once the web server is up.
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
