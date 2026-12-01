@@ -4,7 +4,10 @@ import { index, layout, route, type RouteConfig } from '@react-router/dev/routes
 import cms from '../cms.config'
 
 /** Pages with their own screen; the rest show their header until theirs is built. */
-const FILES: Partial<Record<string, string>> = { home: 'routes/home.tsx' }
+const FILES: Partial<Record<string, string>> = {
+  home: 'routes/home.tsx',
+  services: 'routes/services.tsx',
+}
 
 /**
  * Every page in every locale, from the paths in cms.config.ts: Icelandic at the root,

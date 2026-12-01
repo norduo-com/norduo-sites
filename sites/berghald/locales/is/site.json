@@ -28,6 +28,17 @@
     "quote": "Fáðu tilboð",
     "skip": "Fara beint í efni"
   },
+  "seasons": {
+    "winter": "Vetrarverk",
+    "spring": "Vorverk",
+    "summer": "Sumarverk",
+    "autumn": "Haustverk"
+  },
+  "services": {
+    "jump": "Þjónustur",
+    "projects": "Sjá verkefni",
+    "quote": "Fáðu tilboð"
+  },
   "pages": {
     "services": "Þjónusta",
     "projects": "Verkefni",

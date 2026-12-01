@@ -28,6 +28,17 @@
     "quote": "Get a quote",
     "skip": "Skip to content"
   },
+  "seasons": {
+    "winter": "Winter work",
+    "spring": "Spring work",
+    "summer": "Summer work",
+    "autumn": "Autumn work"
+  },
+  "services": {
+    "jump": "Services",
+    "projects": "See projects",
+    "quote": "Get a quote"
+  },
   "pages": {
     "services": "Services",
     "projects": "Projects",

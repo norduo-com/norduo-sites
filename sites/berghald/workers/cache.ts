@@ -1,5 +1,7 @@
 import { contentVersion } from '@norduo/cms/server'
 
+import { seasonOf } from '../app/seasons'
+
 /**
  * Edge cache for rendered pages.
  * The cache key includes the content version, which goes up on every save or delete in
@@ -7,6 +9,8 @@ import { contentVersion } from '@norduo/cms/server'
  * data centre – no purge list to maintain.
  * It also includes the deployed Worker version: a deploy replaces the hashed /assets files,
  * so a page cached before it would point at CSS and JS that no longer exist.
+ * And the current season: Þjónusta lists the services in season first, so its order changes
+ * when the season turns, with no save in Vefstjórn.
  */
 
 const BYPASS = ['/vefstjorn', '/api/']
@@ -44,7 +48,8 @@ export async function withPageCache(
   const version = await contentVersion(env.DB).catch(() => 'none')
   const deploy = env.CF_VERSION_METADATA.id
   const page = cacheUrl(url)
-  const key = new Request(`${page.href}#v=${version}&d=${deploy}`)
+  const season = seasonOf(new Date())
+  const key = new Request(`${page.href}#v=${version}&d=${deploy}&s=${season}`)
   const cache = await caches.open('pages')
 
   const hit = await cache.match(key)
