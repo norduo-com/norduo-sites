@@ -113,11 +113,14 @@ const primaryButton = 'rounded-lg bg-neutral-900 px-3 py-1.5 text-white'
  * Split layout: the collection's items on the left, the selected one's editor beside it.
  * Each item saves on its own with its own Drög/Birt.
  */
-function SplitScreen({ api, name, collection }: Props) {
+function SplitScreen({ api, name, collection, sub }: Props) {
   const { t } = useTranslation(['vefstjorn', 'cms'])
   const list = useCollection(api, name, collection)
   const { items, loadError, heading } = list
-  const [selected, setSelected] = useState<string | typeof NEW | null>(null)
+  // A slug in the address (e.g. a link from Yfirlit) opens that item; "_new" a new one.
+  const [selected, setSelected] = useState<string | typeof NEW | null>(
+    sub === NEW_ITEM ? NEW : sub || null,
+  )
   // Bumped when the editor should start fresh; saving a new item keeps the same editor.
   const [session, setSession] = useState(0)
   const open = (target: string | typeof NEW) => {

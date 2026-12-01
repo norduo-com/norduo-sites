@@ -24,7 +24,7 @@ test('Yfirlit shows the latest edit and opens it', async ({ page, request }) => 
 
   await link.click()
   await expect(page).toHaveURL(/\/vefstjorn\/equipment\/[\w-]+$/)
-  await expect(page.getByLabel('Heiti')).toHaveValue(name)
+  await expect(page.getByRole('textbox', { name: /^Heiti/ })).toHaveValue(name)
 })
 
 test('Yfirlit counts Birt and Drög per collection', async ({ page, request }) => {
@@ -46,9 +46,10 @@ test('Yfirlit counts Birt and Drög per collection', async ({ page, request }) =
 test('Yfirlit links to the site’s shortcuts', async ({ page }) => {
   await page.goto('/vefstjorn')
   const shortcuts = page.getByRole('navigation', { name: 'Flýtileiðir', exact: true })
-  await expect(
-    shortcuts.getByRole('link', { name: 'Nýtt verkefni', exact: true }),
-  ).toHaveAttribute('href', '/vefstjorn/projects/_new')
+  await expect(shortcuts.getByRole('link', { name: 'Nýtt verkefni', exact: true })).toHaveAttribute(
+    'href',
+    '/vefstjorn/projects/_new',
+  )
   await expect(
     shortcuts.getByRole('link', { name: 'Hlaða upp myndum', exact: true }),
   ).toHaveAttribute('href', '/vefstjorn/media')
