@@ -16,16 +16,19 @@ function BigText({ text }: { text: string }) {
   const ref = useRef<HTMLParagraphElement>(null)
   const animated = useAnimated()
   const words = text.split(/\s+/).filter(Boolean)
-  // Everything is lit until the browser takes over, so the text reads fine without JavaScript.
-  const [lit, setLit] = useState(words.length)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 85%', 'end 50%'] })
-  useMotionValueEvent(scrollYProgress, 'change', (v) => {
-    if (animated) setLit(Math.round(v * words.length))
+  // Re-render as the scroll moves; the value is read below, so it is right the moment the
+  // effects switch on after hydration, not only after the first scroll.
+  const [, setTick] = useState(0)
+  useMotionValueEvent(scrollYProgress, 'change', () => {
+    setTick((t) => t + 1)
   })
+  // Everything is lit until the browser takes over, so the text reads fine without JavaScript.
+  const lit = animated ? Math.round(scrollYProgress.get() * words.length) : words.length
   return (
     <p ref={ref} className="bigtext" data-reveal="up" data-reveal-delay="100">
       {words.map((word, i) => (
-        <span key={i} data-dim={animated && i >= lit ? '' : undefined}>
+        <span key={i} data-dim={i >= lit ? '' : undefined}>
           {word}{' '}
         </span>
       ))}

@@ -32,7 +32,7 @@ export function RotatingWords({ words }: { words: readonly string[] }) {
       <span className="words" aria-hidden="true">
         <span
           style={{
-            transform: `translateY(calc(${String(-index)} * var(--row)))`,
+            transform: `translateY(calc(${String(-Math.min(index, words.length))} * var(--row)))`,
             ...(snap ? { transition: 'none' } : {}),
           }}
           onTransitionEnd={() => {
