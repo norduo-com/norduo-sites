@@ -34,5 +34,6 @@
       "photos": [{ "kind": "image", "src": "media/hledsla.jpg", "cover": true }],
       "year": 2024
     }
-  }
+  },
+  { "status": "draft", "data": { "title": "[Heiti verkefnis]" } }
 ]
