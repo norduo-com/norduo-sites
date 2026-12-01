@@ -8,11 +8,16 @@
       "inputs": ["$TURBO_DEFAULT$", ".dev.vars", "!**/*.md"],
       "env": ["CLOUDFLARE_ENV"]
     },
+    "typegen": {
+      "outputs": [".react-router/**", "worker-configuration.d.ts"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
+    },
     "typecheck": {
-      "dependsOn": ["^typecheck"],
+      "dependsOn": ["^typecheck", "typegen"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
     },
     "lint": {
+      "dependsOn": ["typegen"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
     },
     "test": {
