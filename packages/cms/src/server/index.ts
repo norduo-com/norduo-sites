@@ -16,6 +16,7 @@ import {
 } from './documents'
 import { deleteMedia, listMedia, mediaUses, setAlt } from './library'
 import { masterFromRaw, type MediaFailure, putRaw, storeBrowserMaster } from './media'
+import { getOverview } from './overview'
 import { resetContent } from './reset'
 import {
   fakeTranslator,
@@ -30,6 +31,7 @@ import { completeVideo, presignVideo, putLocalVideo } from './video'
 export { type AdminDocument } from './documents'
 export { type AdminMedia, type MediaUseRef, type MediaUses } from './library'
 export { createImageRoute, hasMetadata, mediaByIds, negotiateFormat, stripMetadata } from './media'
+export { type Overview } from './overview'
 export { contentVersion, getPage, getSingleton, listPublished, pageHeaders } from './read'
 export {
   fakeTranslator,
@@ -145,6 +147,8 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
       pages: Object.keys(pages),
     }),
   )
+
+  app.get('/admin/overview', async (c) => c.json(await getOverview(drizzle(c.env.DB), config)))
 
   app.get('/admin/content/:type', async (c) => {
     const type = c.req.param('type')

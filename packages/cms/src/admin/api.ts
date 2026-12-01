@@ -1,5 +1,5 @@
 import type { MediaInfo } from '../media'
-import type { AdminDocument, AdminMedia, MediaUses, VideoTicket } from '../server'
+import type { AdminDocument, AdminMedia, MediaUses, Overview, VideoTicket } from '../server'
 
 export type Status = AdminDocument['status']
 
@@ -33,6 +33,8 @@ export function adminApi(base: string) {
     `/content/${encodeURIComponent(type)}${slug ? `/${encodeURIComponent(slug)}` : ''}`
 
   return {
+    /** Yfirlit: the latest edits and Birt/Drög counts. */
+    overview: () => request<Overview>('GET', '/overview'),
     list: (type: string) => request<AdminDocument[]>('GET', path(type)),
     get: (type: string, slug: string, locale?: string) =>
       request<AdminDocument>(

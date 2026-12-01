@@ -3,19 +3,14 @@ import { useTranslation } from 'react-i18next'
 
 import { type CmsConfig, MEDIA_SCREEN, pageFields, PAGES_SCREEN } from '../define'
 import type { Fields } from '../fields'
-import {
-  collectionLabelKey,
-  noteKey,
-  pageLabelKey,
-  shortcutLabelKey,
-  singletonLabelKey,
-} from '../labels'
+import { collectionLabelKey, noteKey, pageLabelKey, singletonLabelKey } from '../labels'
 import { type AdminApi, adminApi, ApiError } from './api'
 import { CollectionScreen } from './CollectionScreen'
 import { AdminContext } from './context'
 import type { EditorDoc } from './Editor'
 import { MediaScreen } from './MediaScreen'
 import { Note } from './Notices'
+import { OverviewScreen } from './OverviewScreen'
 import { LocalizedEditor } from './TranslationEditor'
 
 /**
@@ -178,23 +173,7 @@ export function Vefstjorn({
               <p className="mt-2 text-neutral-500">{t('screens.comingSoon')}</p>
             </>
           ) : (
-            <>
-              <h1 className="text-3xl">{t('nav.overview')}</h1>
-              <p className="mt-2 text-neutral-500">{config.site.name}</p>
-              {config.admin?.shortcuts && (
-                <nav aria-label={t('overview.shortcuts')} className="mt-6 gap-2 flex flex-wrap">
-                  {config.admin.shortcuts.map((s) => (
-                    <a
-                      key={s.name}
-                      href={`${base}/${s.to}`}
-                      className="rounded-lg bg-white px-4 py-2 hover:bg-neutral-50"
-                    >
-                      {t(shortcutLabelKey(s.name), { ns: 'cms' })}
-                    </a>
-                  ))}
-                </nav>
-              )}
-            </>
+            <OverviewScreen api={api} config={config} base={base} />
           )}
         </main>
       </div>

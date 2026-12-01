@@ -71,9 +71,6 @@
   "warnings": {
     "label": "Athugið"
   },
-  "overview": {
-    "shortcuts": "Flýtileiðir"
-  },
   "repeater": {
     "empty": "Ekkert hér enn.",
     "position": "{{label}} {{n}}",
@@ -112,6 +109,19 @@
       "pending": "Bíður þýðingar",
       "failed": "Þýðing tókst ekki"
     }
+  },
+  "overview": {
+    "greeting": {
+      "morning": "Góðan daginn",
+      "day": "Góðan dag",
+      "evening": "Gott kvöld"
+    },
+    "shortcuts": "Flýtileiðir",
+    "recent": "Nýlega breytt",
+    "noEdits": "Engar breytingar enn.",
+    "content": "Efni",
+    "published": "Birt: {{n}}",
+    "drafts": "Drög: {{n}}"
   },
   "screens": {
     "comingSoon": "Þessi skjár kemur síðar."
