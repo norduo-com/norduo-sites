@@ -7,7 +7,7 @@ Issues and specs for this repo live as GitHub issues on `norduo-com/norduo-sites
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
-- **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`.
+- **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`. Before building on it, rebase on `origin/main`: a closed blocker's code must be in your base, or you build a second copy of it.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Make an issue a sub-issue of a parent**: `gh issue create --parent <parent> ...`, or `gh issue edit <parent> --add-sub-issue <child>` afterwards (`gh` 2.94+). Older `gh`: `gh api --method POST repos/<owner>/<repo>/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` (database id, as in **Blocking** below). Without sub-issues, put `Part of #<parent>` at the top of the child body.
 - **Comment on an issue**: `gh issue comment <number> --body "..."`
@@ -19,7 +19,7 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 ## Opening a pull request
 
 1. Rebase on `origin/main` first (`git fetch && git rebase origin/main`), then push.
-2. After `gh pr create`, check `gh pr view <n> --json mergeable`. GitHub runs no `pull_request` workflow on a `CONFLICTING` PR: no checks, no preview, and nothing says why.
+2. After `gh pr create`, check `gh pr view <n> --json mergeable`. GitHub runs no `pull_request` workflow on a `CONFLICTING` PR: no checks, no preview, and nothing says why. Right after a push the answer can be stale: if it says `CONFLICTING` but `git merge-base --is-ancestor origin/main HEAD` succeeds, check again once `gh run list --branch <branch>` shows a run.
 3. Wait with `gh pr checks <n> --watch`. The preview link is the bot's comment on the PR (`gh pr view <n> --comments`).
 4. After the merge, watch the main run quietly: `gh run list --branch main --limit 1`, then `gh run watch <id> --exit-status > /dev/null; gh run view <id> --json conclusion,jobs --jq '.conclusion, (.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .name)'` (a bare `gh run watch` reprints every job each refresh). The change is live only once "Deploy changed sites" is green; a red main run deploys nothing.
 

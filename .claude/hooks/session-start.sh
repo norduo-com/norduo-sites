@@ -14,6 +14,13 @@ main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/n
 if [ ! -e .env.access ] && [ -f "$main/.env.access" ]; then
   ln -s "$main/.env.access" .env.access && echo "Linked .env.access from the main checkout."
 fi
+# A worktree can start from an old main, so a merged blocker's code isn't there yet.
+if git fetch --quiet origin main 2>/dev/null; then
+  behind=$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)
+  if [ "$behind" -gt 0 ]; then
+    echo "This branch is $behind commits behind origin/main: git rebase origin/main before building."
+  fi
+fi
 # .dev.vars turns Access off and builds bundle it, so it is never created or edited
 # automatically; this only says when it is missing or older than the example.
 sh sites/berghald/scripts/check-dev-vars.sh || true
