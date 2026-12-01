@@ -57,6 +57,10 @@ Videos are PUT from the browser straight to R2 with a presigned URL, so each buc
 
 Without these, adding a video fails with `501 noVideoUpload` (logged as `media upload refused`), and a PUT refused by CORS shows as `PUT network`.
 
+## Cloudflare MCP
+
+The Cloudflare MCP (`mcp__plugin_cloudflare_cloudflare__execute`, when the session has it) acts on the account through the API: D1 SQL (`POST /accounts/{id}/d1/database/{db}/query`), R2 objects, Access apps and policies, Worker secrets and settings. Check live config and data with it before handing the check to the user; writes to live resources need the user's go-ahead.
+
 ## D1
 
 - **Query:** `npx wrangler d1 execute berghald --remote --command "select id, width, height from media order by created_at desc limit 5"`
@@ -67,7 +71,7 @@ Without these, adding a video fails with `501 noVideoUpload` (logged as `media u
 `pnpm --filter berghald seed [--source <dir>] [--target local|prod] [--no-translate]` loads a seed folder through the admin API (format: `packages/cms/src/seed/folder.ts`). Without `--source` it loads the committed fixtures (`sites/berghald/seed/fixtures`); the real content lives in a private folder outside the repo.
 
 - **Local:** start `pnpm --filter berghald dev` first. The seed wipes all documents, photos and videos (`POST /admin/reset`, development only) and loads the folder; run it as often as needed.
-- **Prod, once:** `set -a; . ./.env.access; set +a` (a service token with Service Auth on the live admin app, see **Behind Access**), then `pnpm --filter berghald seed --source <private dir> --target prod`. It refuses if any document exists. English is machine translated on each save; a quota error leaves texts pending for the nightly retry. `SEED_API` overrides the target URL (e.g. `https://berghald.is/api/cms` after launch).
+- **Prod, once:** `pnpm --filter berghald seed:prod --source <private dir>`. It reads the service token from `.env.access` (see **Behind Access**) and refuses if any document exists. English is machine translated on each save; a quota error leaves texts pending for the nightly retry. `SEED_API` overrides the target URL (e.g. `https://berghald.is/api/cms` after launch).
 - The folder is checked against `cms.config.ts` before anything is written. Photos are made into masters with Sharp (≤ 2560 px, EXIF dropped), so HEIC isn't supported: convert it first.
 
 ## Photos
@@ -79,16 +83,16 @@ Without these, adding a video fails with `501 noVideoUpload` (logged as `media u
 
 The PR previews (the whole Worker) and the live site's `/vefstjorn` and `/api/cms/admin` are behind Cloudflare Access. An agent gets through with a service token kept in `.env.access` at the root of the main checkout (git-ignored by `.env.*`); the session-start hook links it into each worktree. Check a PR preview yourself with it before handing the check to the user. Without the file, ask the user to check the page.
 
+`scripts/access.sh` is `curl -s` with the token's headers:
+
 ```sh
-set -a; . ./.env.access; set +a
-access() { curl -s -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" "$@"; }
-access https://pr-<n>-berghald-preview.kh-krimper.workers.dev/ | grep -oE '<title>[^<]*</title>'
-access "https://pr-<n>-berghald-preview.kh-krimper.workers.dev/api/cms/admin/content/pages/home?locale=en"
+scripts/access.sh https://pr-<n>-berghald-preview.kh-krimper.workers.dev/ | grep -oE '<title>[^<]*</title>'
+scripts/access.sh "https://pr-<n>-berghald-preview.kh-krimper.workers.dev/api/cms/admin/content/pages/home?locale=en"
 ```
 
-A 302 to `cloudflareaccess.com` means the token isn't allowed on that Access app. The token can save content, like an editor: save only on a preview.
+The token opens the preview app and the live admin app ("Berghald Vefstjórn", policy "agent token"). A 302 to `cloudflareaccess.com` means the token isn't allowed on that Access app. The token can save content, like an editor: on the live site, read only, unless the user asked for the write.
 
-**Setup (once, by the user):** Zero Trust → Access → Service credentials → Service Tokens → create `agent-preview`. Then, on each Access app it should open (the preview app, and the live admin app only if wanted), add a policy with action **Service Auth** and the rule **Service Token = agent-preview**. Put the Client ID and Secret in `.env.access` as `CF_ACCESS_CLIENT_ID=` and `CF_ACCESS_CLIENT_SECRET=`. The Worker accepts the token's JWT as it is (`packages/cms/src/server/access.ts` needs no email).
+**Setup (once, by the user):** Zero Trust → Access → Service credentials → Service Tokens → create `agent-preview`. Then, on each Access app it should open, add a policy with action **Service Auth** and the rule **Service Token = agent-preview**. Put the Client ID and Secret in `.env.access` as `CF_ACCESS_CLIENT_ID=` and `CF_ACCESS_CLIENT_SECRET=`. The Worker accepts the token's JWT as it is (`packages/cms/src/server/access.ts` needs no email).
 
 ## Sentry
 
