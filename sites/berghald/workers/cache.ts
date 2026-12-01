@@ -9,8 +9,8 @@ import { seasonOf } from '../app/seasons'
  * data centre – no purge list to maintain.
  * It also includes the deployed Worker version: a deploy replaces the hashed /assets files,
  * so a page cached before it would point at CSS and JS that no longer exist.
- * And the current season: Þjónusta lists the services in season first, so its order changes
- * when the season turns, with no save in Vefstjórn.
+ * And the current season: Þjónusta and the home page list services in season first, so the
+ * order changes when the season turns, with no save in Vefstjórn.
  */
 
 const BYPASS = ['/vefstjorn', '/api/']

@@ -233,13 +233,13 @@ export default defineCms({
     },
   },
   blocks: {
-    intro: notOnSiteYet({
+    intro: block({
       eyebrow: text({ i18n: true }),
       body: formatted(),
       button: button(),
     }),
-    servicesCarousel: notOnSiteYet({ ...intro(), buttonText: text({ i18n: true, max: 40 }) }),
-    feature: notOnSiteYet({
+    servicesCarousel: block({ ...intro(), buttonText: text({ i18n: true, max: 40 }) }),
+    feature: block({
       ...intro(),
       text: text({ i18n: true, multiline: true }),
       items: repeater({ item: text({ required: true, i18n: true }) }),
@@ -247,12 +247,12 @@ export default defineCms({
       dark: toggle(),
       buttons: repeater(buttonFields()),
     }),
-    recentProjects: notOnSiteYet({ ...intro(), buttonText: text({ i18n: true, max: 40 }) }),
-    steps: notOnSiteYet({
+    recentProjects: block({ ...intro(), buttonText: text({ i18n: true, max: 40 }) }),
+    steps: block({
       ...intro(),
       steps: iconItems(),
     }),
-    reviews: notOnSiteYet({
+    reviews: block({
       ...intro(),
       items: repeater({
         quote: text({ required: true, i18n: true, multiline: true }),

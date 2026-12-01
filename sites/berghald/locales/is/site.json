@@ -15,7 +15,17 @@
   },
   "home": {
     "eyebrow": "Lóðafrágangur · Hellulagnir · Hleðslur",
-    "heading": "Við mótum lóðina þína"
+    "heading": "Við mótum lóðina þína",
+    "scrollDown": "Skrunaðu niður",
+    "allServices": "Sjá alla þjónustu",
+    "prevService": "Fyrri þjónusta",
+    "nextService": "Næsta þjónusta",
+    "readMore": "Lestu meira",
+    "allProjects": "Sjá öll verkefni",
+    "viewProject": "Skoða verkefni",
+    "photos_one": "{{count}} mynd",
+    "photos_other": "{{count}} myndir",
+    "quote": "„{{text}}“"
   },
   "language": {
     "switch": "In English",

@@ -15,7 +15,17 @@
   },
   "home": {
     "eyebrow": "Landscaping · Paving · Stone walls",
-    "heading": "We shape your garden"
+    "heading": "We shape your garden",
+    "scrollDown": "Scroll down",
+    "allServices": "See all services",
+    "prevService": "Previous service",
+    "nextService": "Next service",
+    "readMore": "Read more",
+    "allProjects": "See all projects",
+    "viewProject": "View project",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "quote": "“{{text}}”"
   },
   "language": {
     "switch": "Á íslensku",

@@ -156,16 +156,13 @@
   },
   "blocks": {
     "intro": {
-      "label": "Inngangur",
-      "note": "Sést ekki á vefnum enn."
+      "label": "Inngangur"
     },
     "servicesCarousel": {
-      "label": "Þjónustuhringekja",
-      "note": "Sést ekki á vefnum enn."
+      "label": "Þjónustuhringekja"
     },
     "feature": {
       "label": "Kynning",
-      "note": "Sést ekki á vefnum enn.",
       "fields": {
         "items": {
           "label": "Listi"
@@ -176,16 +173,13 @@
       }
     },
     "recentProjects": {
-      "label": "Nýleg verkefni",
-      "note": "Sést ekki á vefnum enn."
+      "label": "Nýleg verkefni"
     },
     "steps": {
-      "label": "Skref",
-      "note": "Sést ekki á vefnum enn."
+      "label": "Skref"
     },
     "reviews": {
       "label": "Umsagnir",
-      "note": "Sést ekki á vefnum enn.",
       "fields": {
         "items": {
           "label": "Umsagnir"
