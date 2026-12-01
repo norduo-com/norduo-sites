@@ -4,7 +4,7 @@
     "kennitala": "000000-0000",
     "phone": "555 0100",
     "email": "prufa@example.com",
-    "enquiriesTo": "prufa@example.com",
-    "responseTime": "Við svörum innan tveggja virkra daga."
+    "responseTime": "Við svörum innan tveggja virkra daga.",
+    "contactName": "Prufa"
   }
 }

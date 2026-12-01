@@ -64,6 +64,8 @@ test('a gallery takes a photo, an MP4 and a YouTube link, keeps their order and 
   await page.getByRole('button', { name: 'Vista', exact: true }).click()
   await expect(page.getByText('Vistað', { exact: true })).toBeVisible()
 
+  // Reload only once the new item has its own address, or it reopens an empty _new.
+  await expect(page).toHaveURL(/\/vefstjorn\/projects\/[0-9a-f-]{36}$/)
   await page.reload()
   const items = gallery.getByRole('listitem')
   await expect(items).toHaveCount(3)

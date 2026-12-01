@@ -19,7 +19,7 @@ test('English from the seed is shown as written', async ({ page }) => {
 
 test('Vefstjórn lists the seeded projects with their photos', async ({ page }) => {
   await page.goto('/vefstjorn/projects')
-  await page.getByRole('button', { name: /Prufugarður í Garðabæ/ }).click()
+  await page.getByRole('link', { name: /Prufugarður í Garðabæ/ }).click()
   const items = page
     .getByRole('group', { name: 'Myndir og myndbönd', exact: true })
     .getByRole('listitem')
