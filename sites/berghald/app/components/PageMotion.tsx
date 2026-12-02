@@ -1,13 +1,13 @@
 import Lenis from 'lenis'
-import { animate, inView } from 'motion'
+import { inView } from 'motion'
 import { useEffect } from 'react'
 import { useLocation } from 'react-router'
 
-const EASE = [0.16, 1, 0.3, 1] as const
+const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 const FROM = {
-  up: { y: 72 },
-  left: { x: -110 },
-  right: { x: 110 },
+  up: 'translateY(72px)',
+  left: 'translateX(-110px)',
+  right: 'translateX(110px)',
 } as const
 
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -42,20 +42,30 @@ export function PageMotion() {
       // Already on screen, or above it after a jump to an anchor: leave it as it is.
       if (el.getBoundingClientRect().top < window.innerHeight) continue
       const from = FROM[(el.dataset.reveal ?? 'up') as keyof typeof FROM]
-      const delay = Number(el.dataset.revealDelay ?? 0) / 1000
-      // Cards keep a CSS transition on transform for hover. It would chase every frame of the
-      // reveal and settle late, a second small move at the end, so it is off until the reveal ends.
+      const delay = Number(el.dataset.revealDelay ?? 0)
+      // Buttons and cards keep a CSS transition on transform for hover. While the reveal runs it
+      // is off: it would replay the reveal's last step as a small second move. The reveal is a
+      // plain Web Animation, which leaves no inline style behind to block the hover lift.
       el.style.transition = 'none'
-      void animate(el, { opacity: 0, ...from }, { duration: 0 })
+      el.style.opacity = '0'
+      el.style.transform = from
       // Inside a sideways row (`data-reveal-root`), a card off to the right never comes into
       // view by scrolling down: watch the row instead, so every card shows with it.
       const stop = inView(
         el.closest<HTMLElement>('[data-reveal-root]') ?? el,
         () => {
           stop()
-          void animate(el, { opacity: 1, x: 0, y: 0 }, { duration: 1.1, delay, ease: EASE }).then(
-            () => el.style.removeProperty('transition'),
+          el.style.removeProperty('opacity')
+          el.style.removeProperty('transform')
+          el.animate(
+            [
+              { opacity: 0, transform: from },
+              { opacity: 1, transform: 'none' },
+            ],
+            { duration: 1100, delay, easing: EASE, fill: 'backwards' },
           )
+            .finished.then(() => el.style.removeProperty('transition'))
+            .catch(() => undefined)
         },
         { margin: '0px 0px -10% 0px' },
       )
