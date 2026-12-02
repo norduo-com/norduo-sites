@@ -52,7 +52,7 @@ test('each service card has its slug as id, the anchor the home page links to', 
     .evaluateAll((as) => as.map((a) => a.getAttribute('href')))
   expect(hrefs).toHaveLength(3)
   for (const href of hrefs) {
-    await expect(page.locator(`article${href}`)).toHaveCount(1)
+    await expect(page.locator(`article[id="${href?.slice(1)}"]`)).toHaveCount(1)
   }
 })
 
