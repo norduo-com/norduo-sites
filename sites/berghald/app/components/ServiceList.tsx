@@ -58,7 +58,7 @@ export function ServiceList({ services }: { services: readonly ServiceView[] }) 
               />
             )}
             <div
-              className={`gap-4 flex flex-col p-tp ${i % 2 ? 'md:pl-tp md:pr-0' : 'md:pr-tp md:pl-0'}`}
+              className={`gap-4 px-2 pt-1 pb-3 md:py-tp flex flex-col ${i % 2 ? 'md:pl-tp md:pr-0' : 'md:pr-tp md:pl-0'}`}
             >
               {s.season && (
                 <span className="px-2.5 py-1 text-xs font-medium self-start rounded-full bg-[#e6eff9] text-[#1f477f]">
