@@ -147,7 +147,8 @@ export default function Project({ loaderData }: Route.ComponentProps) {
           </a>
         </p>
         {items.length > 0 && (
-          <section aria-label={t('projects.gallery')}>
+          // On phones the text and facts come first, the photos after them.
+          <section aria-label={t('projects.gallery')} className="max-md:order-1">
             <ul className="md:grid-cols-2 grid gap-grid">
               {items.map((item, i) => (
                 <li
@@ -210,7 +211,7 @@ export default function Project({ loaderData }: Route.ComponentProps) {
           )}
         </div>
         {(prev ?? next) && (
-          <nav className="gap-4 flex justify-between">
+          <nav className="gap-4 max-md:order-2 flex justify-between">
             {prev ? (
               <a href={prev.href} rel="prev" className="underline underline-offset-4">
                 ← {t('projects.prev')}: {prev.title}

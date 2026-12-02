@@ -59,6 +59,7 @@
   "projects": {
     "all": "All",
     "filter": "Filter by service",
+    "loading": "Loading projects…",
     "empty": "No projects found.",
     "back": "All projects",
     "services": "Services",

@@ -1,6 +1,8 @@
 import { galleryCover, pagePath, seoMeta } from '@norduo/cms'
 import { getPage, listPublished, mediaByIds } from '@norduo/cms/server'
+import { type RefObject, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link, useLocation, useNavigation } from 'react-router'
 
 import { Blocks, renderBlocks } from '~/components/Blocks'
 import { PageHeader } from '~/components/PageHeader'
@@ -85,36 +87,95 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   }
 }
 
+/** Set on a filter link, so the list knows to bring its new cards in. */
+interface FilterState {
+  filter: true
+}
+
+/**
+ * After a filter change, the cards on screen fade up in turn. The ones below the fold are left
+ * to the scroll reveal (PageMotion), like on a fresh visit.
+ */
+function useFilterEntrance(list: RefObject<HTMLUListElement | null>) {
+  const location = useLocation()
+  useEffect(() => {
+    const filtered = (location.state as FilterState | null)?.filter === true
+    if (!filtered || !list.current) return
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const shown = [...list.current.children].filter(
+      (el): el is HTMLElement =>
+        el instanceof HTMLElement && el.getBoundingClientRect().top < window.innerHeight,
+    )
+    shown.forEach((el, i) =>
+      el.animate(
+        [
+          { opacity: 0, transform: 'translateY(24px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        {
+          duration: 600,
+          delay: i * 60,
+          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          fill: 'backwards',
+        },
+      ),
+    )
+  }, [location.key, location.state, list])
+}
+
 export default function Projects({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation('site')
-  const { header, filters, cards, active } = loaderData
+  const { header, filters, cards } = loaderData
+  const navigation = useNavigation()
+  const grid = useRef<HTMLUListElement>(null)
+  useFilterEntrance(grid)
+
+  const options = [{ slug: undefined, name: t('projects.all'), href: loaderData.all }, ...filters]
+  // While a filter loads, it shows as chosen and the old cards dim under a spinner.
+  const to = navigation.location?.pathname
+  const pending = to === undefined ? undefined : options.find((f) => f.href === to)
+  const loading = pending !== undefined
+  const active = loading ? pending.slug : loaderData.active
+
   const list = (
     <section data-block="projectList" className="flex flex-col gap-s2">
       {filters.length > 0 && (
-        <nav aria-label={t('projects.filter')}>
+        <nav aria-label={t('projects.filter')} className="gap-4 flex items-center">
           <ul className="gap-3 flex flex-wrap">
-            {[{ slug: undefined, name: t('projects.all'), href: loaderData.all }, ...filters].map(
-              (f) => (
-                <li key={f.slug ?? 'all'}>
-                  <a
-                    href={f.href}
-                    aria-current={f.slug === active ? 'page' : undefined}
-                    className="border-line bg-card px-5 py-2.5 hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-white inline-flex rounded-full border"
-                  >
-                    {f.name}
-                  </a>
-                </li>
-              ),
-            )}
+            {options.map((f) => (
+              <li key={f.slug ?? 'all'}>
+                {/* Only the list changes: no full reload, and the page stays where it is. */}
+                <Link
+                  to={f.href}
+                  state={{ filter: true } satisfies FilterState}
+                  preventScrollReset
+                  aria-current={f.slug === active ? 'page' : undefined}
+                  className="border-line bg-card px-5 py-2.5 hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-white inline-flex rounded-full border transition-colors"
+                >
+                  {f.name}
+                </Link>
+              </li>
+            ))}
           </ul>
+          {loading && (
+            <span
+              role="status"
+              aria-label={t('projects.loading')}
+              className="size-5 animate-spin border-ink shrink-0 rounded-full border-2 border-t-transparent"
+            />
+          )}
         </nav>
       )}
       {cards.length === 0 ? (
         <p>{t('projects.empty')}</p>
       ) : (
-        <ul className="md:grid-cols-2 lg:grid-cols-3 grid gap-grid">
-          {cards.map((c) => (
-            <li key={c.slug}>
+        <ul
+          ref={grid}
+          aria-busy={loading}
+          className={`md:grid-cols-2 lg:grid-cols-3 grid gap-grid transition-opacity duration-300 ${loading ? 'opacity-40' : ''}`}
+        >
+          {cards.map((c, i) => (
+            <li key={c.slug} data-reveal="up" data-reveal-delay={(i % 3) * 100}>
               <a
                 href={c.href}
                 className="bg-card hover:-translate-y-1 flex h-full flex-col rounded-card p-cp transition-transform"
