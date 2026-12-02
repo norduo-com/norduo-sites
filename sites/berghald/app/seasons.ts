@@ -15,6 +15,22 @@ export function seasonOf(date: Date): Season {
 
 const runsAllYear = (seasons: readonly Season[]) => SEASONS.every((s) => seasons.includes(s))
 
+/** A service in demand in `season` but not all year: it gets a season label on the site. */
+export const isInSeason = (seasons: readonly Season[] | undefined, season: Season) =>
+  seasons !== undefined && seasons.includes(season) && !runsAllYear(seasons)
+
+/**
+ * Services in the current season come first, unless they run all year; after that the admin
+ * order. The sort is stable, so each group keeps the order editors set in Vefstjórn.
+ */
+export function orderBySeason<T extends { data: { seasons?: readonly Season[] | undefined } }>(
+  services: readonly T[],
+  season: Season,
+): T[] {
+  const rank = (s: T) => (isInSeason(s.data.seasons, season) ? 0 : 1)
+  return [...services].sort((a, b) => rank(a) - rank(b))
+}
+
 /** The banner on Þjónusta in Vefstjórn: which season it is, so editors know the site's order. */
 export const seasonNotice = (now: Date) => `collections.services.notice.${seasonOf(now)}`
 

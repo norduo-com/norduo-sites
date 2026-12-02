@@ -22,6 +22,7 @@
       "description": "Prufutexti um þjónustuna.",
       "seasons": ["spring", "summer", "autumn"],
       "showOnHome": true,
+      "showProjects": true,
       "questions": "garden"
     },
     "locales": {
@@ -50,6 +51,7 @@
       "description": "Prufutexti um þjónustuna.",
       "seasons": ["spring", "summer", "autumn"],
       "showOnHome": true,
+      "showProjects": true,
       "questions": "garden"
     }
   },
@@ -64,6 +66,7 @@
       "homeText": "Hífingar og flutningur á þungu efni.",
       "description": "Prufutexti um þjónustuna.",
       "seasons": ["winter", "spring", "summer", "autumn"],
+      "dark": true,
       "showOnHome": false,
       "questions": "crane"
     }

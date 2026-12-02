@@ -1,4 +1,5 @@
 import { type PageOf, richTextToHtml } from '@norduo/cms'
+import { Fragment, type ReactNode } from 'react'
 
 import type cms from '../../cms.config'
 
@@ -8,6 +9,7 @@ type StoredBlock = NonNullable<PageOf<typeof cms, 'home'>['blocks']>[number]
 export type RenderedBlock =
   | { type: 'text'; heading?: string; html: string }
   | { type: 'quoteForm'; eyebrow?: string; heading?: string; lead?: string }
+  | { type: 'serviceList' }
 
 /**
  * `marks` are the text block's rich text marks, passed in so the config stays out of the
@@ -29,6 +31,8 @@ export function renderBlocks(
         ]
       case 'quoteForm':
         return [{ type: 'quoteForm', ...block.data }]
+      case 'serviceList':
+        return [{ type: 'serviceList' }]
       default:
         return []
     }
@@ -36,7 +40,14 @@ export function renderBlocks(
 }
 
 /** The blocks of a page, in the order editors set in Vefstjórn. */
-export function Blocks({ blocks }: { blocks: readonly RenderedBlock[] }) {
+export function Blocks({
+  blocks,
+  serviceList = null,
+}: {
+  blocks: readonly RenderedBlock[]
+  /** The Þjónustulisti block, rendered by Þjónusta, which has the services it lists. */
+  serviceList?: ReactNode
+}) {
   return blocks.map((block, i) => {
     const key = `${block.type}-${String(i)}`
     switch (block.type) {
@@ -53,6 +64,8 @@ export function Blocks({ blocks }: { blocks: readonly RenderedBlock[] }) {
             )}
           </section>
         )
+      case 'serviceList':
+        return <Fragment key={key}>{serviceList}</Fragment>
       case 'quoteForm':
         // The form itself comes with the quote form ticket; for now its own text.
         return (

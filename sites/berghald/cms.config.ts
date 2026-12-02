@@ -276,7 +276,8 @@ export default defineCms({
     }),
     team: notOnSiteYet({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
     equipment: notOnSiteYet({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
-    serviceList: notOnSiteYet({}),
+    // The services come from the collection; the block only marks where the list goes.
+    serviceList: block({}),
     projectList: notOnSiteYet({}),
     nextSteps: notOnSiteYet({
       ...intro(),

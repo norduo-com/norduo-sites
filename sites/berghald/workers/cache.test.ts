@@ -51,4 +51,33 @@ describe('withPageCache', () => {
     expect(rendered).toEqual(['https://berghald.is/'])
     expect(store.size).toBe(1)
   })
+
+  it('caches a page again when the season turns', async () => {
+    const store = new Map<string, Response>()
+    vi.stubGlobal('caches', {
+      open: () =>
+        Promise.resolve({
+          match: (req: Request) => Promise.resolve(store.get(req.url)?.clone()),
+          put: (req: Request, res: Response) => Promise.resolve(void store.set(req.url, res)),
+        }),
+    })
+    const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+    const render = () => Promise.resolve(new Response('page'))
+
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 4, 31))
+      await withPageCache(new Request('https://berghald.is/thjonusta'), env, ctx, render)
+      await Promise.all(waits)
+      vi.setSystemTime(new Date(2026, 5, 1))
+      await withPageCache(new Request('https://berghald.is/thjonusta'), env, ctx, render)
+      await Promise.all(waits)
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(store.size).toBe(2)
+  })
 })

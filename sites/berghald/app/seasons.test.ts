@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import cms from '../cms.config'
 import { resources } from './i18n'
-import { seasonOf } from './seasons'
+import { isInSeason, orderBySeason, type Season, seasonOf } from './seasons'
 
 const day = (month: number, date = 15) => new Date(2026, month - 1, date)
 
@@ -27,6 +27,28 @@ describe('seasonOf', () => {
     expect(seasonOf(day(3, 1))).toBe('spring')
     expect(seasonOf(day(10, 31))).toBe('autumn')
     expect(seasonOf(day(11, 1))).toBe('winter')
+  })
+})
+
+describe('orderBySeason', () => {
+  const service = (slug: string, seasons: Season[]) => ({ slug, data: { seasons } })
+  const all: Season[] = ['winter', 'spring', 'summer', 'autumn']
+  const services = [
+    service('crane', all),
+    service('paving', ['spring', 'summer', 'autumn']),
+    service('snow', ['winter']),
+    service('trees', ['winter', 'spring']),
+  ]
+  const order = (season: Season) => orderBySeason(services, season).map((s) => s.slug)
+
+  it('puts services in the current season first, the rest in admin order', () => {
+    expect(order('winter')).toEqual(['snow', 'trees', 'crane', 'paving'])
+    expect(order('summer')).toEqual(['paving', 'crane', 'snow', 'trees'])
+  })
+
+  it('does not put a service that runs all year first', () => {
+    expect(order('autumn')[0]).toBe('paving')
+    expect(isInSeason(all, 'autumn')).toBe(false)
   })
 })
 
