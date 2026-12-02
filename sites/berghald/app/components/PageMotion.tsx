@@ -43,12 +43,17 @@ export function PageMotion() {
       if (el.getBoundingClientRect().top < window.innerHeight) continue
       const from = FROM[(el.dataset.reveal ?? 'up') as keyof typeof FROM]
       const delay = Number(el.dataset.revealDelay ?? 0) / 1000
+      // Cards keep a CSS transition on transform for hover. It would chase every frame of the
+      // reveal and settle late, a second small move at the end, so it is off until the reveal ends.
+      el.style.transition = 'none'
       void animate(el, { opacity: 0, ...from }, { duration: 0 })
       const stop = inView(
         el,
         () => {
           stop()
-          void animate(el, { opacity: 1, x: 0, y: 0 }, { duration: 1.1, delay, ease: EASE })
+          void animate(el, { opacity: 1, x: 0, y: 0 }, { duration: 1.1, delay, ease: EASE }).then(
+            () => el.style.removeProperty('transition'),
+          )
         },
         { margin: '0px 0px -10% 0px' },
       )
