@@ -77,7 +77,7 @@ export function ServicesCarousel({ block }: { block: ServicesCarouselBlock }) {
           </button>
         </div>
       </div>
-      <div ref={track} className="car">
+      <div ref={track} className="car" data-reveal-root>
         {block.services.map((service, i) => (
           <a
             key={service.slug}

@@ -47,8 +47,10 @@ export function PageMotion() {
       // reveal and settle late, a second small move at the end, so it is off until the reveal ends.
       el.style.transition = 'none'
       void animate(el, { opacity: 0, ...from }, { duration: 0 })
+      // Inside a sideways row (`data-reveal-root`), a card off to the right never comes into
+      // view by scrolling down: watch the row instead, so every card shows with it.
       const stop = inView(
-        el,
+        el.closest<HTMLElement>('[data-reveal-root]') ?? el,
         () => {
           stop()
           void animate(el, { opacity: 1, x: 0, y: 0 }, { duration: 1.1, delay, ease: EASE }).then(
