@@ -36,10 +36,24 @@ test('"Sjá verkefni" shows only on a service with the toggle on and a published
   await page.goto('/thjonusta')
   await expect(
     card(page, 'Hleðsla').getByRole('link', { name: 'Sjá verkefni', exact: true }),
-  ).toHaveAttribute('href', /^\/verkefni\?service=[\w-]+$/)
+  ).toHaveAttribute('href', /^\/verkefni\/thjonusta\/[\w-]+$/)
   await expect(
     card(page, 'Kranabíll').getByRole('link', { name: 'Sjá verkefni', exact: true }),
   ).toHaveCount(0)
+})
+
+test('each service card has its slug as id, the anchor the home page links to', async ({
+  page,
+}) => {
+  await page.goto('/thjonusta')
+  const jump = page.getByRole('navigation', { name: 'Þjónustur', exact: true })
+  const hrefs = await jump
+    .getByRole('link')
+    .evaluateAll((as) => as.map((a) => a.getAttribute('href')))
+  expect(hrefs).toHaveLength(3)
+  for (const href of hrefs) {
+    await expect(page.locator(`article${href}`)).toHaveCount(1)
+  }
 })
 
 test('the English page shows the translated names and links within /en', async ({ page }) => {

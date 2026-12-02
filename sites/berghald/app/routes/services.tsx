@@ -49,7 +49,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     season: isInSeason(data.seasons, season) ? season : null,
     projectsHref:
       Boolean(data.showProjects) && withProjects.has(slug)
-        ? `${projectsPath}?service=${slug}`
+        ? `${projectsPath}/thjonusta/${slug}`
         : null,
   }))
   const head = headTags(
