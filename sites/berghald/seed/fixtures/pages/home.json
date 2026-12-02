@@ -4,10 +4,87 @@
     "eyebrow": "Garðar · hellulögn · hleðsla",
     "heading": "Við mótum lóðina þína",
     "lead": "Prufutexti: lóðafrágangur frá upphafi til enda.",
+    "wordsLead": "Við sjáum um",
+    "words": [{ "word": "hellulagnir" }, { "word": "hleðslur" }, { "word": "kranavinnu" }],
     "seo": {
       "title": "Berghald – prufa"
     },
     "blocks": [
+      {
+        "type": "intro",
+        "data": {
+          "eyebrow": "Um prufufyrirtækið",
+          "body": [
+            {
+              "type": "p",
+              "children": [
+                {
+                  "text": "Prufutexti sem lýsir fyrirtækinu í stuttu máli og lýsist upp orð fyrir orð þegar skrunað er."
+                }
+              ]
+            }
+          ],
+          "button": { "label": "Meira um okkur", "link": "/um-okkur" }
+        }
+      },
+      {
+        "type": "servicesCarousel",
+        "data": {
+          "eyebrow": "Þjónusta",
+          "heading": "Allt fyrir lóðina",
+          "buttonText": "Sjá alla þjónustu"
+        }
+      },
+      {
+        "type": "feature",
+        "data": {
+          "eyebrow": "Kranabíll",
+          "heading": "Við komum efninu á réttan stað",
+          "text": "Prufutexti um kranabílinn.",
+          "items": [{ "item": "Grjót" }, { "item": "Hellur" }, { "item": "Jarðvegur" }],
+          "image": { "src": "media/kranabill.jpg", "alt": "Kranabíll að hífa stein" },
+          "dark": true,
+          "buttons": [
+            { "label": "Bóka kranabíl", "link": "/#tilbod" },
+            { "label": "555 0000", "link": "tel:+3545550000" }
+          ]
+        }
+      },
+      {
+        "type": "recentProjects",
+        "data": {
+          "eyebrow": "Verkefni",
+          "heading": "Nýleg verkefni",
+          "buttonText": "Sjá öll verkefni"
+        }
+      },
+      {
+        "type": "steps",
+        "data": {
+          "eyebrow": "Ferlið",
+          "heading": "Svona vinnum við",
+          "steps": [
+            { "icon": "eye", "title": "Skoðun", "text": "Prufutexti um fyrsta skref." },
+            { "icon": "offer", "title": "Tilboð", "text": "Prufutexti um annað skref." },
+            { "icon": "truck", "title": "Framkvæmd", "text": "Prufutexti um þriðja skref." },
+            { "icon": "key", "title": "Afhending", "text": "Prufutexti um fjórða skref." }
+          ]
+        }
+      },
+      {
+        "type": "reviews",
+        "data": {
+          "eyebrow": "Umsagnir",
+          "heading": "Það sem viðskiptavinir segja",
+          "items": [
+            {
+              "quote": "Prufuumsögn um vel unnið verk.",
+              "name": "Prufu Jónsdóttir",
+              "place": "Kópavogur"
+            }
+          ]
+        }
+      },
       {
         "type": "text",
         "data": {

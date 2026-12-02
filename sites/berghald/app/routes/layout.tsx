@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 
 import { Footer } from '~/components/Footer'
+import { PageMotion } from '~/components/PageMotion'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
 
@@ -43,6 +44,7 @@ export default function SiteLayout() {
       </a>
       <Outlet />
       <Footer />
+      <PageMotion />
     </>
   )
 }

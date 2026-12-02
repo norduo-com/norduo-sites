@@ -31,7 +31,9 @@ Run `pnpm check` before calling work done, and the `code-review` skill against `
 
 TypeScript is pinned to 6: typescript-eslint doesn't support 7 yet. Sentry uses `@sentry/cloudflare` on the Worker and `@sentry/react` in Vefstjórn only; settings are in `sites/<name>/app/sentry.ts`.
 
-These are planned but not installed yet; add each with the feature that needs it: TanStack Query, React Hook Form, React Three Fiber, Motion, Lenis, Turnstile.
+These are planned but not installed yet; add each with the feature that needs it: TanStack Query, React Hook Form, React Three Fiber, Turnstile.
+
+Motion (scroll effects, `motion/react`) and Lenis (smooth scrolling) are in the public site only (`app/components/PageMotion.tsx`); both start after hydration and stay off for `prefers-reduced-motion`, so SSR output is the plain page.
 
 ## Labels
 

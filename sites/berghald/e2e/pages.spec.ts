@@ -14,6 +14,67 @@ test('Síður og textar lists the pages and the footer', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Fótur', exact: true })).toBeVisible()
 })
 
+// The seeded blocks of the home page (seed/fixtures/pages/home.json). They sit before the tests
+// below that empty the page, and run once: the project sharing the page edits it afterwards.
+test.describe('the seeded home page', () => {
+  test.skip(({ isMobile }) => isMobile, 'the desktop project edits the page afterwards')
+
+  test('lists the services and projects marked for the home page', async ({ page }) => {
+    await page.goto('/')
+    const services = page.getByRole('region', { name: 'Allt fyrir lóðina', exact: true })
+    await expect(services.getByRole('heading', { name: 'Hellulögn', exact: true })).toBeVisible()
+    await expect(services.getByRole('heading', { name: 'Hleðsla', exact: true })).toBeVisible()
+    // "Sýna á forsíðu" is off for the crane truck.
+    await expect(services.getByRole('heading', { name: 'Kranabíll', exact: true })).toHaveCount(0)
+    // Services have no slug of their own, so the link names the document.
+    await expect(services.getByRole('link', { name: /Hellulögn/ })).toHaveAttribute(
+      'href',
+      /^\/thjonusta#.+/,
+    )
+
+    const projects = page.getByRole('region', { name: 'Nýleg verkefni', exact: true })
+    const card = projects.getByRole('link', { name: /Prufugarður í Garðabæ/ })
+    await expect(card).toHaveAttribute('href', /^\/verkefni\/.+/)
+    await expect(card).toContainText('3 myndir')
+    await expect(card).toContainText('Hellulögn · Hleðsla')
+    // The draft is not published, and the other project is not marked for the home page.
+    await expect(projects.getByText('Prufuhleðsla í Kópavogi', { exact: true })).toHaveCount(0)
+  })
+
+  test('shows the crane box, the steps and a review from the blocks', async ({ page }) => {
+    await page.goto('/')
+    const feature = page.locator('[data-block="feature"]')
+    await expect(feature.getByRole('heading', { name: /Við komum efninu/ })).toBeVisible()
+    await expect(feature.getByRole('listitem')).toHaveText(['Grjót', 'Hellur', 'Jarðvegur'])
+    await expect(feature.getByRole('link', { name: 'Bóka kranabíl', exact: true })).toHaveAttribute(
+      'href',
+      '/#tilbod',
+    )
+    await expect(feature.getByRole('link', { name: '555 0000', exact: true })).toHaveAttribute(
+      'href',
+      'tel:+3545550000',
+    )
+    await expect(page.locator('[data-block="steps"] h3')).toHaveText([
+      'Skoðun',
+      'Tilboð',
+      'Framkvæmd',
+      'Afhending',
+    ])
+    await expect(page.getByText('„Prufuumsögn um vel unnið verk.“', { exact: true })).toBeVisible()
+    await expect(page.locator('#tilbod')).toHaveAttribute('data-block', 'quoteForm')
+  })
+
+  test('links in blocks go to the English pages under /en', async ({ page }) => {
+    await page.goto('/en')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.locator('[data-block="intro"] a')).toHaveAttribute('href', '/en/about')
+    await expect(page.locator('[data-block="servicesCarousel"] .scard').first()).toHaveAttribute(
+      'href',
+      /^\/en\/services#/,
+    )
+  })
+})
+
 test('the home page header and SEO save and go straight to the public <head>', async ({
   page,
 }, testInfo) => {
@@ -25,7 +86,7 @@ test('the home page header and SEO save and go straight to the public <head>', a
 
   await page.goto('/vefstjorn/pages')
   await page.getByRole('link', { name: /Forsíða/ }).click()
-  await page.getByRole('textbox', { name: 'Heiti', exact: true }).fill('Forsíða')
+  await page.getByRole('textbox', { name: 'Heiti', exact: true }).first().fill('Forsíða')
   // The header comes first; blocks below it may have fields with the same labels.
   await page.getByLabel('Fyrirsögn').first().fill('Við mótum lóðina þína')
   await page.getByLabel('Inngangstexti').first().fill(lead)
@@ -69,7 +130,7 @@ test('home page blocks are added, reordered and removed, and the public page fol
   }
 
   await page.goto('/vefstjorn/pages/home')
-  await page.getByRole('textbox', { name: 'Heiti', exact: true }).fill('Forsíða')
+  await page.getByRole('textbox', { name: 'Heiti', exact: true }).first().fill('Forsíða')
   // Start from an empty body.
   const removeButtons = page.getByRole('button', { name: /^Fjarlægja: / })
   await expect(page.getByRole('button', { name: 'Bæta við hluta', exact: true })).toBeVisible()

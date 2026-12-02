@@ -1,13 +1,17 @@
-import { seoMeta } from '@norduo/cms'
+import { galleryCover, pagePath, seoMeta, switchLocalePath } from '@norduo/cms'
 import { getPage, listPublished, mediaByIds } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 
-import { Blocks, renderBlocks } from '~/components/Blocks'
+import { blockMediaIds, Blocks, renderBlocks } from '~/components/Blocks'
+import type { ProjectCard } from '~/components/blocks/RecentProjects'
+import type { ServiceCard } from '~/components/blocks/ServicesCarousel'
 import { CallButton } from '~/components/CallButton'
-import { PageHeader } from '~/components/PageHeader'
+import { Hero } from '~/components/Hero'
 import { Photo } from '~/components/Photo'
+import { HOME_PROJECTS } from '~/content'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
+import { isInSeason, orderBySeason, seasonOf } from '~/seasons'
 import { headTags } from '~/seo'
 
 import cms from '../../cms.config'
@@ -20,14 +24,71 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export async function loader({ context, request }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const locale = localeOf(request)
-  const [page, items] = await Promise.all([
+  // The edge cache key includes the season, so this order is fresh when it changes.
+  const season = seasonOf(new Date())
+  const [page, services, projects, items] = await Promise.all([
     getPage(env.DB, cms, 'home', { locale }),
+    listPublished(env.DB, cms, 'services', {
+      fields: ['name', 'homeText', 'image', 'homeImage', 'seasons', 'showOnHome'],
+      locale,
+    }),
+    listPublished(env.DB, cms, 'projects', {
+      fields: ['title', 'summary', 'services', 'photos', 'showOnHome'],
+      locale,
+    }),
     listPublished(env.DB, cms, 'equipment', { fields: ['name', 'description', 'photo'], locale }),
   ])
-  const media = await mediaByIds(
-    env.DB,
-    items.flatMap((i) => (i.data.photo ? [i.data.photo.mediaId] : [])),
+
+  // A selected field comes back from SQLite's json_extract, which turns true into 1: test
+  // toggles for truthiness, never `=== true`.
+  const homeServices = orderBySeason(
+    services.filter((s) => s.data.showOnHome).map((s) => ({ ...s, ...s.data })),
+    season,
   )
+  const homeProjects = projects.filter((p) => p.data.showOnHome).slice(0, HOME_PROJECTS)
+  const covers = homeProjects.map((p) => galleryCover(p.data.photos))
+
+  const media = await mediaByIds(env.DB, [
+    ...items.flatMap((i) => (i.data.photo ? [i.data.photo.mediaId] : [])),
+    ...homeServices.flatMap((s) => {
+      const image = s.homeImage ?? s.image
+      return image ? [image.mediaId] : []
+    }),
+    ...covers.flatMap((c) => (c ? [c.mediaId] : [])),
+    ...blockMediaIds(page?.blocks),
+  ])
+
+  const paths = {
+    services: pagePath(cms, 'services', locale) ?? '/',
+    projects: pagePath(cms, 'projects', locale) ?? '/',
+  }
+  const serviceCards = homeServices.map((s): ServiceCard => {
+    const image = s.homeImage ?? s.image
+    return {
+      slug: s.slug,
+      name: s.name ?? '',
+      text: s.homeText,
+      image: (image && media.get(image.mediaId)) ?? null,
+      alt: image?.alt,
+      href: `${paths.services}#${s.slug}`,
+      season: isInSeason(s.seasons, season) ? season : undefined,
+    }
+  })
+  const serviceNames = new Map(services.map((s) => [s.slug, s.data.name ?? '']))
+  const projectCards = homeProjects.map(({ slug, data }, i): ProjectCard => {
+    const cover = covers[i]
+    return {
+      slug,
+      title: data.title ?? '',
+      summary: data.summary,
+      image: (cover && media.get(cover.mediaId)) ?? null,
+      alt: cover?.alt,
+      services: (data.services ?? []).flatMap((s) => serviceNames.get(s) ?? []),
+      items: data.photos?.length ?? 0,
+      href: `${paths.projects}/${slug}`,
+    }
+  })
+
   const equipment = items.map(({ slug, data: { photo, ...data } }) => ({
     slug,
     data,
@@ -38,11 +99,24 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     new URL(request.url),
   )
   // Only the header goes to the browser, not the whole page.
-  const header = page && { eyebrow: page.eyebrow, heading: page.heading, lead: page.lead }
+  const header = page && {
+    eyebrow: page.eyebrow,
+    heading: page.heading,
+    lead: page.lead,
+    wordsLead: page.wordsLead,
+    words: (page.words ?? []).map((w) => w.word),
+  }
   return {
     head,
     header,
-    blocks: renderBlocks(page?.blocks, cms.blocks.text.fields.body.marks),
+    blocks: renderBlocks(page?.blocks, cms.blocks.text.fields.body.marks, {
+      media,
+      services: serviceCards,
+      projects: projectCards,
+      // Links in blocks are written in Icelandic; /um-okkur becomes /en/about in English.
+      href: (link) => (link.startsWith('/') ? switchLocalePath(cms, link, locale) : link),
+      paths,
+    }),
     equipment,
   }
 }
@@ -53,16 +127,14 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   return (
     <>
       {/* Until the header is filled in in Vefstjórn, the prototype's hero text stands in. */}
-      <PageHeader>
-        <div className="max-w-2xl gap-5 flex flex-col px-in pt-s">
-          <p className="eyebrow">{header?.eyebrow ?? t('home.eyebrow')}</p>
-          <h1 className="text-[clamp(42px,5.4vw,80px)] leading-[1.04]">
-            {header?.heading ?? t('home.heading')}
-          </h1>
-          {header?.lead && <p className="lead text-white/80">{header.lead}</p>}
-        </div>
-      </PageHeader>
-      <main id="main" className="flex flex-col gap-s px-g pt-s">
+      <Hero
+        eyebrow={header?.eyebrow ?? t('home.eyebrow')}
+        heading={header?.heading ?? t('home.heading')}
+        lead={header?.lead}
+        wordsLead={header?.wordsLead}
+        words={header?.words ?? []}
+      />
+      <main id="main" className="scroll-mt-4 flex flex-col gap-s px-g pt-s">
         <CallButton phone="691 8944" />
         <Blocks blocks={loaderData.blocks} />
         {loaderData.equipment.length > 0 && (
