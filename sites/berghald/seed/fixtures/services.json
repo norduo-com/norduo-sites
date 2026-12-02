@@ -67,7 +67,6 @@
       "description": "Prufutexti um þjónustuna.",
       "seasons": ["winter", "spring", "summer", "autumn"],
       "dark": true,
-      "showProjects": true,
       "showOnHome": false,
       "questions": "crane"
     }
