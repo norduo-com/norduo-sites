@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigation } from 'react-router'
 
 import { Blocks, renderBlocks } from '~/components/Blocks'
+import { Icon } from '~/components/Icon'
 import { PageHeader } from '~/components/PageHeader'
 import { Photo } from '~/components/Photo'
 import { cloudflare } from '~/context'
@@ -216,9 +217,11 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
           >
             {cards.map((c, i) => (
               <li key={c.slug} data-reveal="up" data-reveal-delay={(i % 3) * 100}>
+                {/* Every card is the same height: one line of title and two of summary (cut
+                    with an ellipsis), so a filter change only moves whole rows. */}
                 <a
                   href={c.href}
-                  className="bg-card hover:-translate-y-1 flex h-full flex-col rounded-card p-cp transition-transform"
+                  className="group bg-card hover:-translate-y-1 flex h-full flex-col rounded-card p-cp transition-transform"
                 >
                   {c.photo && (
                     <Photo
@@ -228,8 +231,14 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
                       className="mb-4 aspect-4/3 w-full rounded-img object-cover"
                     />
                   )}
-                  <h2 className="text-xl">{c.title}</h2>
-                  {c.summary && <p className="mt-2 text-muted">{c.summary}</p>}
+                  <h2 className="text-xl truncate">{c.title}</h2>
+                  <p className="project-summary mt-2 text-muted line-clamp-2">{c.summary}</p>
+                  <span className="link mt-4">
+                    {t('projects.readMore')}
+                    <span className="group-hover:translate-x-1.5 transition-transform duration-300">
+                      <Icon name="arrow" size={16} />
+                    </span>
+                  </span>
                 </a>
               </li>
             ))}
