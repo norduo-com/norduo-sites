@@ -96,7 +96,7 @@ const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
 
 /**
  * The list's height when a filter was chosen, and the height of one row of cards. Kept outside
- * the component: "Allt" and a service filter are different routes, so the list is drawn anew.
+ * the component, so they outlast the route change from "Allt" to a service filter.
  */
 const held = { height: 0, row: 0 }
 

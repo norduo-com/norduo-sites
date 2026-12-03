@@ -37,7 +37,10 @@ export function PageMotion() {
 
   useEffect(() => {
     if (reducedMotion()) return
-    const stops: (() => void)[] = []
+    // Elements hidden below and not yet revealed. On leaving the page they are shown again:
+    // React can keep the same element on the next page (a filtered list keyed by slug), and
+    // it must not stay invisible there.
+    const waiting = new Map<HTMLElement, () => void>()
     for (const el of document.querySelectorAll<HTMLElement>('[data-reveal]')) {
       // Already on screen, or above it after a jump to an anchor: leave it as it is.
       if (el.getBoundingClientRect().top < window.innerHeight) continue
@@ -55,6 +58,7 @@ export function PageMotion() {
         el.closest<HTMLElement>('[data-reveal-root]') ?? el,
         () => {
           stop()
+          waiting.delete(el)
           el.style.removeProperty('opacity')
           el.style.removeProperty('transform')
           el.animate(
@@ -69,10 +73,15 @@ export function PageMotion() {
         },
         { margin: '0px 0px -10% 0px' },
       )
-      stops.push(stop)
+      waiting.set(el, stop)
     }
     return () => {
-      for (const stop of stops) stop()
+      for (const [el, stop] of waiting) {
+        stop()
+        el.style.removeProperty('opacity')
+        el.style.removeProperty('transform')
+        el.style.removeProperty('transition')
+      }
     }
   }, [pathname])
 
