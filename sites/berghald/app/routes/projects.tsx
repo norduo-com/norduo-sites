@@ -1,6 +1,6 @@
 import { galleryCover, pagePath, seoMeta } from '@norduo/cms'
 import { getPage, listPublished, mediaByIds } from '@norduo/cms/server'
-import { type RefObject, useEffect, useRef } from 'react'
+import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigation } from 'react-router'
 
@@ -92,50 +92,85 @@ interface FilterState {
   filter: true
 }
 
+const EASE = 'cubic-bezier(0.16, 1, 0.3, 1)'
+
 /**
- * After a filter change, the cards on screen fade up in turn. The ones below the fold are left
- * to the scroll reveal (PageMotion), like on a fresh visit.
+ * The list's height when a filter was chosen, and the height of one row of cards. Kept outside
+ * the component: "Allt" and a service filter are different routes, so the list is drawn anew.
  */
-function useFilterEntrance(list: RefObject<HTMLUListElement | null>) {
+const held = { height: 0, row: 0 }
+
+/**
+ * After a filter change, the list grows or shrinks smoothly from its old height to its new one,
+ * and the cards on screen fade up in turn. Those below the fold are left to the scroll reveal
+ * (PageMotion), like on a fresh visit.
+ */
+function useFilterEntrance(box: RefObject<HTMLDivElement | null>) {
   const location = useLocation()
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const el = box.current
     const filtered = (location.state as FilterState | null)?.filter === true
-    if (!filtered || !list.current) return
+    if (!filtered || !el || held.height === 0) return
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const shown = [...list.current.children].filter(
-      (el): el is HTMLElement =>
-        el instanceof HTMLElement && el.getBoundingClientRect().top < window.innerHeight,
-    )
-    shown.forEach((el, i) =>
+    const height = el.offsetHeight
+    if (height !== held.height) {
+      // overflow is animated too, so cards don't spill out while the list is shorter.
       el.animate(
         [
-          { opacity: 0, transform: 'translateY(24px)' },
-          { opacity: 1, transform: 'none' },
+          { height: `${String(held.height)}px`, overflow: 'clip' },
+          { height: `${String(height)}px`, overflow: 'clip' },
         ],
-        {
-          duration: 600,
-          delay: i * 60,
-          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-          fill: 'backwards',
-        },
-      ),
-    )
-  }, [location.key, location.state, list])
+        { duration: 500, easing: EASE },
+      )
+    }
+    const cards = [...el.querySelectorAll<HTMLElement>(':scope > ul > li')]
+    cards
+      .filter((c) => c.getBoundingClientRect().top < window.innerHeight)
+      .forEach((c, i) =>
+        c.animate(
+          [
+            { opacity: 0, transform: 'translateY(24px)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 600, delay: 80 + i * 60, easing: EASE, fill: 'backwards' },
+        ),
+      )
+  }, [location.key, location.state, box])
 }
 
 export default function Projects({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation('site')
   const { header, filters, cards } = loaderData
   const navigation = useNavigation()
-  const grid = useRef<HTMLUListElement>(null)
-  useFilterEntrance(grid)
+  const box = useRef<HTMLDivElement>(null)
+  const [row, setRow] = useState(held.row)
+  useFilterEntrance(box)
 
   const options = [{ slug: undefined, name: t('projects.all'), href: loaderData.all }, ...filters]
-  // While a filter loads, it shows as chosen and the old cards dim under a spinner.
+  // While a filter loads, it shows as chosen and the old cards fade back under a spinner.
   const to = navigation.location?.pathname
   const pending = to === undefined ? undefined : options.find((f) => f.href === to)
   const loading = pending !== undefined
   const active = loading ? pending.slug : loaderData.active
+
+  // The height of one row, so the list never gets shorter than that and the content below it
+  // doesn't jump while filtering (also when a filter has no projects).
+  useEffect(() => {
+    const first = box.current?.querySelector('li')
+    if (!first) return
+    const observer = new ResizeObserver(() => {
+      held.row = first.offsetHeight
+      setRow(first.offsetHeight)
+    })
+    observer.observe(first)
+    return () => {
+      observer.disconnect()
+    }
+  }, [cards])
+
+  useEffect(() => {
+    if (loading && box.current) held.height = box.current.offsetHeight
+  }, [loading])
 
   const list = (
     <section data-block="projectList" className="flex flex-col gap-s2">
@@ -157,44 +192,50 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
               </li>
             ))}
           </ul>
-          {loading && (
-            <span
-              role="status"
-              aria-label={t('projects.loading')}
-              className="size-5 animate-spin border-ink shrink-0 rounded-full border-2 border-t-transparent"
-            />
-          )}
         </nav>
       )}
-      {cards.length === 0 ? (
-        <p>{t('projects.empty')}</p>
-      ) : (
-        <ul
-          ref={grid}
-          aria-busy={loading}
-          className={`md:grid-cols-2 lg:grid-cols-3 grid gap-grid transition-opacity duration-300 ${loading ? 'opacity-40' : ''}`}
-        >
-          {cards.map((c, i) => (
-            <li key={c.slug} data-reveal="up" data-reveal-delay={(i % 3) * 100}>
-              <a
-                href={c.href}
-                className="bg-card hover:-translate-y-1 flex h-full flex-col rounded-card p-cp transition-transform"
-              >
-                {c.photo && (
-                  <Photo
-                    media={c.photo}
-                    alt={c.alt ?? ''}
-                    sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
-                    className="mb-4 aspect-4/3 w-full rounded-img object-cover"
-                  />
-                )}
-                <h2 className="text-xl">{c.title}</h2>
-                {c.summary && <p className="mt-2 text-muted">{c.summary}</p>}
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div ref={box} className="relative" style={row ? { minHeight: row } : undefined}>
+        {/* Centred on the cards, and on the screen while the list runs past it. */}
+        <div aria-hidden={!loading} className="inset-0 pointer-events-none absolute z-10">
+          <div className="sticky top-1/2 flex justify-center" style={{ marginTop: row / 2 }}>
+            <span
+              role="status"
+              aria-label={loading ? t('projects.loading') : undefined}
+              className={`bg-white p-3 shadow-lg -translate-y-1/2 rounded-full transition duration-300 ${loading ? 'scale-100 opacity-100 delay-150' : 'scale-75 opacity-0'}`}
+            >
+              <span className="size-8 animate-spin border-ink block rounded-full border-3 border-t-transparent" />
+            </span>
+          </div>
+        </div>
+        {cards.length === 0 ? (
+          <p>{t('projects.empty')}</p>
+        ) : (
+          <ul
+            aria-busy={loading}
+            className={`md:grid-cols-2 lg:grid-cols-3 grid gap-grid transition duration-300 ${loading ? 'blur-xs scale-99 opacity-30' : ''}`}
+          >
+            {cards.map((c, i) => (
+              <li key={c.slug} data-reveal="up" data-reveal-delay={(i % 3) * 100}>
+                <a
+                  href={c.href}
+                  className="bg-card hover:-translate-y-1 flex h-full flex-col rounded-card p-cp transition-transform"
+                >
+                  {c.photo && (
+                    <Photo
+                      media={c.photo}
+                      alt={c.alt ?? ''}
+                      sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                      className="mb-4 aspect-4/3 w-full rounded-img object-cover"
+                    />
+                  )}
+                  <h2 className="text-xl">{c.title}</h2>
+                  {c.summary && <p className="mt-2 text-muted">{c.summary}</p>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   )
   return (
