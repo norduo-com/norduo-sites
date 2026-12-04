@@ -97,6 +97,10 @@ export const enquiries = sqliteTable('enquiries', {
     .default('pending'),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(now),
   emailedAt: integer('emailed_at', { mode: 'timestamp_ms' }),
+  /** Origin the form was sent from, for the links in an email the nightly job sends. */
+  origin: text('origin'),
+  /** When the client marked it as a job (Verk). Unmarked enquiries go after 12 months. */
+  jobAt: integer('job_at', { mode: 'timestamp_ms' }),
 })
 
 /**

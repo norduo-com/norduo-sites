@@ -61,24 +61,58 @@
       "count": { "label": "Number of trees" },
       "height": {
         "label": "Height of the trees",
-        "options": { "low": "Under 5 m", "medium": "5–10 m", "high": "Over 10 m" }
+        "options": {
+          "low": "Under 5 m",
+          "medium": "5–10 m",
+          "high": "Over 10 m"
+        }
       },
       "work": {
         "label": "What should be done?",
-        "options": { "fell": "Fell", "trim": "Thin or trim", "stump": "Remove stumps" }
+        "options": {
+          "fell": "Fell",
+          "trim": "Thin or trim",
+          "stump": "Remove stumps"
+        }
       },
       "place": {
         "label": "Where should the snow be cleared?",
-        "options": { "driveway": "Driveway", "lot": "Car park", "roof": "Roof" }
+        "options": {
+          "driveway": "Driveway",
+          "lot": "Car park",
+          "roof": "Roof"
+        }
       },
       "frequency": {
         "label": "How often?",
-        "options": { "once": "Once", "season": "All winter" }
+        "options": {
+          "once": "Once",
+          "season": "All winter"
+        }
       },
-      "load": { "label": "What should be lifted?" },
-      "weight": { "label": "Weight (kg)" },
-      "address": { "label": "Where is the job?" },
-      "date": { "label": "When suits you?" }
+      "load": {
+        "label": "What should be lifted?"
+      },
+      "weight": {
+        "label": "Weight (kg)"
+      },
+      "address": {
+        "label": "Where is the job?"
+      },
+      "date": {
+        "label": "When suits you?"
+      }
+    },
+    "photos": {
+      "label": "Photos (optional, up to {{max}})",
+      "preparing": "Preparing photos…",
+      "remove": "Remove",
+      "sending": "Sending photos ({{done}} of {{total}})…",
+      "tooMany": "You can send up to {{max}} photos.",
+      "tooBig": "{{name}} is too big (20 MB at most).",
+      "rawTooBig": "{{name}} is too big (8 MB at most). Save it as a JPEG and try again.",
+      "unsupported": "{{name}} isn't a photo we can take (JPG, PNG, WebP or HEIC).",
+      "failed": "We couldn't prepare {{name}}."
     }
   },
   "seasons": {

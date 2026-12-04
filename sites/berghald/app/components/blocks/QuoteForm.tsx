@@ -1,5 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { enquirySchema, pagePath, TURNSTILE_ACTION } from '@norduo/cms'
+import {
+  ENQUIRY_API,
+  enquirySchema,
+  MAX_PHOTOS,
+  pagePath,
+  PHOTO_ACCEPT,
+  PhotoError,
+  type PreparedPhoto,
+  preparePhoto,
+  sendPhotos,
+  TURNSTILE_ACTION,
+} from '@norduo/cms'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
@@ -101,6 +112,33 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
     },
   })
   const [failure, setFailure] = useState<'failed' | 'verify' | null>(null)
+  const [photos, setPhotos] = useState<PreparedPhoto[]>([])
+  const [photoProblem, setPhotoProblem] = useState<string | null>(null)
+  const [preparing, setPreparing] = useState(false)
+  const [uploaded, setUploaded] = useState<number | null>(null)
+
+  async function pick(files: FileList | null) {
+    setPhotoProblem(null)
+    if (!files?.length) return
+    setPreparing(true)
+    const added: PreparedPhoto[] = []
+    let problem: string | null = null
+    for (const file of Array.from(files)) {
+      if (photos.length + added.length >= MAX_PHOTOS) {
+        problem = t('quote.photos.tooMany', { max: MAX_PHOTOS })
+        break
+      }
+      try {
+        added.push(await preparePhoto(file))
+      } catch (error) {
+        const code = error instanceof PhotoError ? error.code : 'failed'
+        problem = t(`quote.photos.${code}`, { name: file.name })
+      }
+    }
+    setPhotos((current) => [...current, ...added])
+    setPhotoProblem(problem)
+    setPreparing(false)
+  }
 
   // ?job=<service> (the "Fáðu tilboð" links) picks the service. Query params never reach the
   // cached page, so it is read here in the browser.
@@ -162,12 +200,27 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
       }),
     )
     try {
-      const res = await fetch('/api/cms/enquiries', {
+      const res = await fetch(ENQUIRY_API, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...values, answers }),
+        body: JSON.stringify({ ...values, answers, photos: photos.length }),
       })
       if (res.ok) {
+        // The enquiry is saved. A photo that fails to go up never undoes that: the visitor
+        // still lands on the thank-you page, and the email goes out with what arrived.
+        const receipt = (await res.json().catch(() => null)) as {
+          uploads?: string[]
+          finish?: string
+          id?: string
+        } | null
+        if (photos.length > 0 && receipt?.id && receipt.uploads?.length) {
+          setUploaded(0)
+          await sendPhotos(
+            { id: receipt.id, uploads: receipt.uploads, finish: receipt.finish },
+            photos,
+            setUploaded,
+          )
+        }
         await navigate(pagePath(cms, 'thankYou', locale) ?? '/')
         return
       }
@@ -319,6 +372,46 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
           {'message' in errors && <span className="err">{t('quote.invalid')}</span>}
         </div>
 
+        <div className="fld">
+          <label htmlFor={`${ids}-photos`}>{t('quote.photos.label', { max: MAX_PHOTOS })}</label>
+          <input
+            id={`${ids}-photos`}
+            type="file"
+            multiple
+            accept={PHOTO_ACCEPT}
+            disabled={preparing || photos.length >= MAX_PHOTOS}
+            onChange={(e) => {
+              void pick(e.target.files)
+              e.target.value = ''
+            }}
+            className="inp"
+          />
+          {preparing && <span className="note">{t('quote.photos.preparing')}</span>}
+          {photoProblem && (
+            <span role="alert" className="err">
+              {photoProblem}
+            </span>
+          )}
+          {photos.length > 0 && (
+            <ul className="gap-1 text-sm flex flex-col" data-testid="photos">
+              {photos.map((photo, i) => (
+                <li key={`${photo.name}-${String(i)}`} className="gap-3 flex items-center">
+                  <span className="truncate">{photo.name}</span>
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => {
+                      setPhotos((current) => current.filter((_, j) => j !== i))
+                    }}
+                  >
+                    {t('quote.photos.remove')}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
         {siteKey && <div ref={widget} data-testid="turnstile" />}
         {'token' in errors && <p className="err">{t('quote.verify')}</p>}
         {failure && (
@@ -328,7 +421,11 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
         )}
         <div>
           <button type="submit" disabled={isSubmitting} className="btn btn-dark">
-            {isSubmitting ? t('quote.sending') : t('quote.submit')}
+            {uploaded !== null
+              ? t('quote.photos.sending', { done: uploaded, total: photos.length })
+              : isSubmitting
+                ? t('quote.sending')
+                : t('quote.submit')}
             {!isSubmitting && <Icon name="arrow" />}
           </button>
         </div>

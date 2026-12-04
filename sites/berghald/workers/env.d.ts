@@ -6,4 +6,6 @@ interface Env {
   SENTRY_ADMIN_DSN?: string
   /** Turnstile secret of the quote form (`wrangler secret put TURNSTILE_SECRET`). */
   TURNSTILE_SECRET?: string
+  /** Signs enquiry photo uploads and the links in the email (`wrangler secret put ENQUIRY_SECRET`). */
+  ENQUIRY_SECRET?: string
 }

@@ -407,6 +407,24 @@
     "service": "Verk",
     "message": "Skilaboð",
     "details": "Svör við spurningum",
-    "replyHint": "Svaraðu þessum pósti til að svara viðskiptavininum."
+    "replyHint": "Svaraðu þessum pósti til að svara viðskiptavininum.",
+    "photos": "Myndir",
+    "photo": "Mynd {{n}}",
+    "markJob": "Merkja sem verk"
+  },
+  "enquiryJob": {
+    "confirm": {
+      "title": "Merkja fyrirspurn sem verk?",
+      "text": "Fyrirspurnin er þá geymd í 4 ár frá deginum í dag í stað 12 mánaða.",
+      "button": "Merkja sem verk"
+    },
+    "done": {
+      "title": "Merkt sem verk",
+      "text": "Fyrirspurnin er geymd í 4 ár frá deginum í dag."
+    },
+    "invalid": {
+      "title": "Hlekkurinn gildir ekki",
+      "text": "Fyrirspurninni hefur verið eytt eða hlekkurinn er rangur."
+    }
   }
 }
