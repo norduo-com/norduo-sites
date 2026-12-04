@@ -18,6 +18,7 @@ import { Photo } from '~/components/Photo'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
 import { notFound } from '~/not-found'
+import { previewOf } from '~/preview'
 import { headTags } from '~/seo'
 
 import cms from '../../cms.config'
@@ -58,9 +59,11 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const url = new URL(request.url)
   const locale = localeOf(request)
+  const preview = await previewOf(request, env, 'projects', params.slug)
   const [[project], all, services] = await Promise.all([
     listPublished(env.DB, cms, 'projects', {
       slug: params.slug,
+      preview,
       locale,
       fields: ['title', 'summary', 'body', 'services', 'photos', 'workPeriod', 'year', 'seo'],
     }),

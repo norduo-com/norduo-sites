@@ -19,7 +19,9 @@
     "confirmDelete": "Já, eyða",
     "cancel": "Hætta við",
     "remove": "Fjarlægja",
-    "close": "Loka"
+    "close": "Loka",
+    "preview": "Forskoða",
+    "previewing": "Opna forskoðun…"
   },
   "blocks": {
     "label": "Efni síðunnar",
@@ -86,6 +88,7 @@
     "fixFields": "Lagaðu reitina sem eru merktir.",
     "loadFailed": "Ekki tókst að sækja gögn. Reyndu aftur.",
     "saveFailed": "Ekki tókst að vista. Reyndu aftur.",
+    "previewFailed": "Ekki tókst að opna forskoðun. Reyndu aftur.",
     "deleteFailed": "Ekki tókst að eyða. Reyndu aftur.",
     "unauthorized": "Innskráning rann út. Endurhlaðið síðunni til að skrá þig inn aftur.",
     "tooFew": "Veldu að minnsta kosti {{min}}.",

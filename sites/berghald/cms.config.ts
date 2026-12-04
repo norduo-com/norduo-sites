@@ -24,6 +24,9 @@ import {
 import { BLOCK_ICONS, homeProjectWarnings, QUESTION_SETS } from './app/content'
 import { seasonBadges, seasonNotice, SEASONS } from './app/seasons'
 
+/** The Icelandic path of Verkefni; a project is at `<this>/<slug>`. */
+const PROJECTS_PATH = '/verkefni'
+
 /** A page's header: `title` names it in the menu and is the SEO title's fallback. */
 const header = () => ({
   title: text({ required: true, i18n: true, max: 40 }),
@@ -140,6 +143,7 @@ export default defineCms({
       drafts: true,
       layout: 'table',
       warnings: homeProjectWarnings,
+      preview: (doc) => `${PROJECTS_PATH}/${doc.slug}`,
       fields: {
         title: text({ required: true, i18n: true, max: 60 }),
         summary: text({ i18n: true, max: 160, multiline: true }),
@@ -304,7 +308,7 @@ export default defineCms({
       },
     },
     services: page({ is: '/thjonusta', en: '/services' }, [...COMMON_BLOCKS, 'serviceList']),
-    projects: page({ is: '/verkefni', en: '/projects' }, [...COMMON_BLOCKS, 'projectList']),
+    projects: page({ is: PROJECTS_PATH, en: '/projects' }, [...COMMON_BLOCKS, 'projectList']),
     about: page({ is: '/um-okkur', en: '/about' }, COMMON_BLOCKS),
     thankYou: page({ is: '/takk-fyrir', en: '/thank-you' }, COMMON_BLOCKS),
     privacy: page({ is: '/personuvernd', en: '/privacy' }, COMMON_BLOCKS),
