@@ -4,7 +4,7 @@ import { defineCms } from '../define'
 import { text } from '../fields'
 import { testDatabase } from '../test/d1'
 import type { OutgoingEmail } from './enquiries'
-import { createCmsApi, type EnquiryHooks } from './index'
+import { createCmsApi, type EnquiryHooks, runEnquiryJobs } from './index'
 
 const cms = defineCms({
   site: {
@@ -41,8 +41,13 @@ function hooks(overrides: Partial<EnquiryHooks> = {}): EnquiryHooks {
           : null,
       ),
     recipients: () => Promise.resolve(['a@example.com', 'bad@example.com', 'b@example.com']),
-    mail: (row) =>
-      Promise.resolve({ subject: `Fyrirspurn – ${row.name}`, text: row.message, html: '<p></p>' }),
+    mail: (row, _env, links) =>
+      Promise.resolve({
+        subject: `Fyrirspurn – ${row.name}`,
+        text: [row.message, ...links.photos.map((p) => p.full), links.job ?? ''].join('\n'),
+        html: '<p></p>',
+      }),
+    jobPage: (state) => Promise.resolve({ title: `job ${state}`, text: 'text', button: 'Merkja' }),
     verifyHuman: (token) => Promise.resolve(token === 'good'),
     send: (message) => {
       if (message.to === 'bad@example.com') {
@@ -76,7 +81,13 @@ function post(h: EnquiryHooks, payload: unknown, env: Record<string, unknown> = 
       body: JSON.stringify(payload),
       headers: { 'content-type': 'application/json' },
     },
-    { DB: db.d1, ENQUIRY_FROM: 'Berghald <f@mail.example.com>', ...env },
+    {
+      DB: db.d1,
+      MEDIA: db.r2,
+      ENQUIRY_SECRET: 'test-secret',
+      ENQUIRY_FROM: 'Berghald <f@mail.example.com>',
+      ...env,
+    },
   )
 }
 
@@ -174,5 +185,268 @@ describe('POST /enquiries', () => {
   it('is not mounted without the site hooks', async () => {
     const res = await createCmsApi(cms).request('/enquiries', { method: 'POST' }, { DB: db.d1 })
     expect(res.status).toBe(404)
+  })
+})
+
+// ---------- photos, links and retention (#45) ----------
+
+const jpeg = (extra = 0) =>
+  new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ...new Array<number>(20 + extra).fill(1)])
+
+/**
+ * Miniflare's Node proxy can't take a request stream whose length it doesn't know (the Worker
+ * can), so the test bucket reads the body first.
+ */
+const bucket = {
+  put: async (key: string, value: unknown, options?: R2PutOptions) =>
+    db.r2.put(
+      key,
+      value instanceof ReadableStream ? await new Response(value).arrayBuffer() : (value as string),
+      options,
+    ),
+  get: (key: string, options?: R2GetOptions) => db.r2.get(key, options),
+  list: (options?: R2ListOptions) => db.r2.list(options),
+  delete: (keys: string | string[]) => db.r2.delete(keys),
+} as unknown as R2Bucket
+
+/** The test app is mounted at the root, the site mounts it at /api/cms. */
+const local = (url: URL) => url.pathname.replace('/api/cms', '') + url.search
+
+function app(h: EnquiryHooks, env: Record<string, unknown> = {}) {
+  const api = createCmsApi(cms, { enquiries: h })
+  return (path: string, init?: RequestInit) =>
+    api.request(path, init, {
+      DB: db.d1,
+      MEDIA: bucket,
+      ENQUIRY_SECRET: 'test-secret',
+      ENQUIRY_FROM: 'Berghald <f@mail.example.com>',
+      ...env,
+    })
+}
+
+async function begin(call: ReturnType<typeof app>, photos = 3) {
+  const res = await call('/enquiries', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...body, photos }),
+  })
+  expect(res.status).toBe(200)
+  return await res.json<{ uploads: string[]; finish: string }>()
+}
+
+async function idOf() {
+  const [row] = await db.d1
+    .prepare('select id from enquiries')
+    .all<{ id: string }>()
+    .then((r) => r.results)
+  return row?.id ?? ''
+}
+
+function put(
+  call: ReturnType<typeof app>,
+  id: string,
+  n: number,
+  kind: string,
+  token: string,
+  bytes: Uint8Array,
+  type = 'image/jpeg',
+) {
+  return call(`/enquiries/${id}/photos/${String(n)}/${kind}?t=${encodeURIComponent(token)}`, {
+    method: 'PUT',
+    headers: { 'content-type': type, 'content-length': String(bytes.length) },
+    body: bytes as Uint8Array<ArrayBuffer>,
+  })
+}
+
+describe('photos', () => {
+  it('holds the email until the finish call, then links every photo that arrived', async () => {
+    const call = app(hooks())
+    const { uploads, finish } = await begin(call)
+    const id = await idOf()
+    expect(uploads).toHaveLength(3)
+    expect(sent).toEqual([])
+    expect((await first()).email_status).toBe('pending')
+
+    for (const n of [0, 1]) {
+      expect((await put(call, id, n, 'full', uploads[n] ?? '', jpeg(n))).status).toBe(200)
+      expect((await put(call, id, n, 'thumb', uploads[n] ?? '', jpeg())).status).toBe(200)
+    }
+    // Photo 2 never arrives; the email goes out with the other two.
+    expect(
+      (await call(`/enquiries/${id}/finish?t=${encodeURIComponent(finish)}`, { method: 'POST' }))
+        .status,
+    ).toBe(200)
+    expect((await first()).email_status).toBe('sent')
+    expect(sent.map((m) => m.to)).toEqual(['a@example.com', 'b@example.com'])
+
+    const links = (sent[0]?.text ?? '')
+      .split('\n')
+      .filter((l) => l.startsWith('http') || l.startsWith('https'))
+    expect(links).toHaveLength(2 + 1)
+    const photo = await call(local(new URL(links[0] ?? '')))
+    expect(photo.status).toBe(200)
+    expect(photo.headers.get('content-type')).toBe('image/jpeg')
+    expect(photo.headers.get('cache-control')).toBe('private, no-store')
+    expect(photo.headers.get('x-robots-tag')).toContain('noindex')
+    expect(new Uint8Array(await photo.arrayBuffer())).toEqual(jpeg(0))
+
+    // A second finish (or the nightly job) doesn't send again.
+    await call(`/enquiries/${id}/finish?t=${encodeURIComponent(finish)}`, { method: 'POST' })
+    expect(sent).toHaveLength(2)
+  })
+
+  it('refuses a bad token, a wrong photo number, a wrong type, a size lie and non-JPEG bytes', async () => {
+    const call = app(hooks())
+    const { uploads } = await begin(call, 1)
+    const id = await idOf()
+    const token = uploads[0] ?? ''
+    expect((await put(call, id, 0, 'full', 'x.y', jpeg())).status).toBe(403)
+    expect((await put(call, id, 1, 'full', token, jpeg())).status).toBe(403)
+    expect((await put(call, id, 0, 'full', token, jpeg(), 'text/html')).status).toBe(415)
+    expect((await put(call, id, 0, 'full', token, new Uint8Array(20).fill(7))).status).toBe(415)
+    expect(
+      (await put(call, id, 0, 'thumb', token, new Uint8Array(300 * 1024).fill(0xff))).status,
+    ).toBe(413)
+    expect((await db.r2.list({ prefix: 'enquiries/' })).objects).toEqual([])
+  })
+
+  it('refuses links with a wrong or missing signature', async () => {
+    const call = app(hooks())
+    const { uploads } = await begin(call, 1)
+    const id = await idOf()
+    await put(call, id, 0, 'full', uploads[0] ?? '', jpeg())
+    expect((await call(`/enquiries/${id}/photos/0/full`)).status).toBe(404)
+    expect((await call(`/enquiries/${id}/photos/0/full?sig=abc`)).status).toBe(404)
+    expect((await call(`/enquiries/${id}/job?sig=abc`)).status).toBe(404)
+  })
+
+  it('takes no photo after the email went out', async () => {
+    const call = app(hooks())
+    const { uploads, finish } = await begin(call, 1)
+    const id = await idOf()
+    await call(`/enquiries/${id}/finish?t=${encodeURIComponent(finish)}`, { method: 'POST' })
+    expect((await put(call, id, 0, 'full', uploads[0] ?? '', jpeg())).status).toBe(409)
+  })
+
+  it('saves and emails the text, but takes no photos, when ENQUIRY_SECRET is missing', async () => {
+    const call = app(hooks(), { ENQUIRY_SECRET: undefined, ENVIRONMENT: 'production' })
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { uploads } = await begin(call, 2)
+    expect(uploads).toEqual([])
+    expect((await first()).email_status).toBe('sent')
+  })
+})
+
+describe('Merkja sem verk', () => {
+  async function jobLink() {
+    const call = app(hooks())
+    const { finish } = await begin(call, 1)
+    const id = await idOf()
+    await call(`/enquiries/${id}/finish?t=${encodeURIComponent(finish)}`, { method: 'POST' })
+    const link = (sent[0]?.text ?? '').split('\n').find((l) => l.includes('/job?'))
+    const url = new URL(link ?? '')
+    return { call, id, path: local(url) }
+  }
+  const jobAt = (id: string) =>
+    db.d1
+      .prepare('select job_at from enquiries where id = ?')
+      .bind(id)
+      .first<{ job_at: number | null }>()
+
+  it('asks first (GET) and marks on the button (POST), keeping the first date', async () => {
+    const { call, id, path } = await jobLink()
+    const page = await call(path)
+    expect(await page.text()).toContain('job confirm')
+    expect((await jobAt(id))?.job_at).toBeNull()
+
+    expect(await (await call(path, { method: 'POST' })).text()).toContain('job done')
+    const marked = (await jobAt(id))?.job_at
+    expect(marked).not.toBeNull()
+    await call(path, { method: 'POST' })
+    expect((await jobAt(id))?.job_at).toBe(marked)
+  })
+})
+
+describe('nightly job', () => {
+  const full = (id: string) => `enquiries/${id}/0.full`
+  const insert = async (
+    id: string,
+    createdAt: number,
+    extra: { job_at?: number; status?: string } = {},
+  ) => {
+    await db.d1
+      .prepare(
+        'insert into enquiries (id, name, email, message, locale, email_status, created_at, job_at, origin) values (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+      .bind(
+        id,
+        'N',
+        'n@example.com',
+        'm',
+        'is',
+        extra.status ?? 'sent',
+        createdAt,
+        extra.job_at ?? null,
+        'https://example.com',
+      )
+      .run()
+    await db.r2.put(full(id), jpeg(), { httpMetadata: { contentType: 'image/jpeg' } })
+  }
+  const ids = () =>
+    db.d1
+      .prepare('select id from enquiries order by id')
+      .all<{ id: string }>()
+      .then((r) => r.results.map((x) => x.id))
+  const now = new Date('2026-12-04T03:00:00Z')
+  const days = (n: number) => now.getTime() - n * 24 * 60 * 60 * 1000
+
+  it('deletes an enquiry and its photos after 12 months, and a job 4 years after marking', async () => {
+    await insert('00000000-0000-4000-8000-000000000001', days(400)) // unmarked, expired
+    await insert('00000000-0000-4000-8000-000000000002', days(300)) // unmarked, kept
+    await insert('00000000-0000-4000-8000-000000000003', days(900), { job_at: days(100) }) // job, kept
+    await insert('00000000-0000-4000-8000-000000000004', days(2000), { job_at: days(1500) }) // job, expired
+    await runEnquiryJobs({ DB: db.d1, MEDIA: db.r2 }, hooks(), now)
+    expect(await ids()).toEqual([
+      '00000000-0000-4000-8000-000000000002',
+      '00000000-0000-4000-8000-000000000003',
+    ])
+    expect((await db.r2.list({ prefix: 'enquiries/' })).objects.map((o) => o.key)).toEqual([
+      full('00000000-0000-4000-8000-000000000002'),
+      full('00000000-0000-4000-8000-000000000003'),
+    ])
+  })
+
+  it('sends a stale pending enquiry with what arrived, and retries a failed one', async () => {
+    await insert('00000000-0000-4000-8000-000000000005', days(1), { status: 'pending' })
+    await insert('00000000-0000-4000-8000-000000000006', days(2), { status: 'failed' })
+    await insert('00000000-0000-4000-8000-000000000007', now.getTime() - 60_000, {
+      status: 'pending',
+    })
+    await runEnquiryJobs(
+      {
+        DB: db.d1,
+        MEDIA: db.r2,
+        ENQUIRY_SECRET: 'test-secret',
+        ENQUIRY_FROM: 'F <f@mail.example.com>',
+      },
+      hooks(),
+      now,
+    )
+    const statuses = await db.d1
+      .prepare('select id, email_status from enquiries order by id')
+      .all<{ id: string; email_status: string }>()
+    expect(statuses.results.map((r) => r.email_status)).toEqual(['sent', 'sent', 'pending'])
+    expect(sent.some((m) => m.text.includes('/photos/0/full?sig='))).toBe(true)
+  })
+
+  it('deletes on request through the admin route', async () => {
+    await insert('00000000-0000-4000-8000-000000000008', days(1))
+    const call = app(hooks(), { ENVIRONMENT: 'development' })
+    expect(
+      (await call('/admin/enquiries/00000000-0000-4000-8000-000000000008', { method: 'DELETE' }))
+        .status,
+    ).toBe(200)
+    expect(await ids()).toEqual([])
+    expect((await db.r2.list({ prefix: 'enquiries/' })).objects).toEqual([])
   })
 })

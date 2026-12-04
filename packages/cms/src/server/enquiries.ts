@@ -1,20 +1,45 @@
-import { eq } from 'drizzle-orm'
+import { and, eq, gt, isNotNull, isNull, lt, or } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 
 import { enquiries, type EnquiryRow } from '../db/schema'
-import { enquirySchema, TURNSTILE_ACTION } from '../enquiry'
+import {
+  ENQUIRY_API,
+  ENQUIRY_MONTHS,
+  enquirySchema,
+  JOB_YEARS,
+  MAX_PHOTOS,
+  MAX_RAW_PHOTO_BYTES,
+  MAX_THUMB_BYTES,
+  TURNSTILE_ACTION,
+} from '../enquiry'
+import {
+  canSign,
+  checkFinishToken,
+  checkJobSignature,
+  checkPutToken,
+  checkViewSignature,
+  finishToken,
+  jobSignature,
+  type PhotoKind,
+  putToken,
+  type TokenEnv,
+  viewSignature,
+} from './enquiry-token'
+import { ID } from './media'
 
 /*
  * Quote-form enquiries (GLOSSARY: Enquiry). The record, the Turnstile check, saving and the
  * notification email are generic; the site supplies what is specific to it through
  * `EnquiryHooks`: which answers are valid, who gets the email and what it says.
- * Decisions: issue #13. Photos, retry and retention come with #45.
+ * Decisions: issue #13 (delivery, photos, retention), #45 (this file's photo and retention half).
  */
 
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
-export interface EnquiryBindings {
+export interface EnquiryBindings extends TokenEnv {
   DB: D1Database
+  /** Photos live here under `enquiries/<id>/`. */
+  MEDIA: R2Bucket
   /** `send_email` binding. Without it nothing is sent (the status stays `failed`). */
   EMAIL?: SendEmail
   /** Sender of the notification, e.g. "Berghald <fyrirspurnir@mail.example.com>". */
@@ -42,6 +67,23 @@ export interface EnquiryMail {
   html: string
 }
 
+export interface EnquiryLinks {
+  /** One per photo that arrived. `thumb` is missing for a photo the browser couldn't shrink. */
+  photos: { n: number; full: string; thumb?: string; type: string }[]
+  /** Marks the enquiry as a job; missing when links can't be signed. */
+  job?: string
+}
+
+export type JobPageState = 'confirm' | 'done' | 'invalid'
+export interface JobPageText {
+  /** `lang` of the page. */
+  lang?: string
+  title: string
+  text: string
+  /** Label of the button that marks the job (state `confirm` only). */
+  button?: string
+}
+
 export interface EnquiryHooks {
   /**
    * The site's check of `service` and `answers` against its question sets. Returns what to
@@ -53,8 +95,13 @@ export interface EnquiryHooks {
   ) => Promise<Pick<EnquiryForm, 'service' | 'answers'> | null>
   /** Addresses to notify, e.g. from the site's settings. */
   recipients: (env: EnquiryBindings) => Promise<readonly string[]>
-  /** The email, in the site's wording. Every value must be escaped in `html`. */
-  mail: (row: EnquiryRow, env: EnquiryBindings) => Promise<EnquiryMail>
+  /**
+   * The email, in the site's wording. Every value must be escaped in `html`. `links` are the
+   * signed URLs of the photos that arrived and of "Merkja sem verk".
+   */
+  mail: (row: EnquiryRow, env: EnquiryBindings, links: EnquiryLinks) => Promise<EnquiryMail>
+  /** The small page behind "Merkja sem verk", in the site's wording. */
+  jobPage: (state: JobPageState, env: EnquiryBindings) => Promise<JobPageText>
   /** Replace the Turnstile check (tests). */
   verifyHuman?: (token: string, ip: string | undefined, env: EnquiryBindings) => Promise<boolean>
   /** Replace `env.EMAIL.send` (tests). */
@@ -105,46 +152,99 @@ export async function verifyTurnstile(
   }
 }
 
-export type EnquiryResult = { ok: true; id: string } | { ok: false; status: 400 | 403 }
+export type EnquiryResult =
+  | {
+      ok: true
+      id: string
+      /** Sent when photos follow: one upload token each, then the finish token. */
+      uploads: string[]
+      finish?: string
+    }
+  | { ok: false; status: 400 | 403 }
 
-/** Saves the enquiry, then emails the client. A failed email never fails the enquiry. */
+const prefixOf = (id: string) => `enquiries/${id}/`
+const photoKey = (id: string, n: number, kind: PhotoKind) => `${prefixOf(id)}${String(n)}.${kind}`
+const FULL_TYPES = ['image/jpeg', 'image/heic', 'image/heif']
+
+/** The photo number from a URL segment, or null. */
+function photoNumber(value: string): number | null {
+  return /^\d$/.test(value) && Number(value) < MAX_PHOTOS ? Number(value) : null
+}
+
+/**
+ * Saves the enquiry. Without photos the client is emailed at once; with photos the email
+ * waits for the finish call (or the nightly job). A failed email never fails the enquiry.
+ */
 export async function receiveEnquiry(
   env: EnquiryBindings,
   hooks: EnquiryHooks,
   locales: readonly string[],
   body: unknown,
   ip: string | undefined,
+  origin: string,
 ): Promise<EnquiryResult> {
   const parsed = enquirySchema(locales).safeParse(body)
   if (!parsed.success) return { ok: false, status: 400 }
-  const { token, ...form } = parsed.data
+  const { token, photos, ...form } = parsed.data
   const verify = hooks.verifyHuman ?? verifyTurnstile
   if (!(await verify(token, ip, env))) return { ok: false, status: 403 }
   const checked = await hooks.check(form, env)
   if (!checked) return { ok: false, status: 400 }
 
+  // Without ENQUIRY_SECRET nothing can be signed: the text still goes through, the photos don't.
+  const wanted = photos ?? 0
+  const signable = canSign(env)
+  if (wanted > 0 && !signable) console.error('ENQUIRY_SECRET is not set: photos are dropped')
+
   const db = drizzle(env.DB)
   const id = crypto.randomUUID()
-  const [row] = await db
-    .insert(enquiries)
-    .values({
-      id,
-      name: form.name,
-      email: form.email,
-      phone: form.phone ?? null,
-      service: checked.service ?? null,
-      message: form.message,
-      locale: form.locale,
-      answers: checked.answers,
-    })
-    .returning()
+  await db.insert(enquiries).values({
+    id,
+    name: form.name,
+    email: form.email,
+    phone: form.phone ?? null,
+    service: checked.service ?? null,
+    message: form.message,
+    locale: form.locale,
+    answers: checked.answers,
+    origin,
+  })
 
-  const sent = await (row ? notify(env, hooks, row) : Promise.resolve(false)).catch(
-    (error: unknown) => {
-      console.error('Enquiry email failed', error)
-      return false
-    },
-  )
+  if (wanted === 0 || !signable) {
+    await deliver(env, hooks, id, 'pending')
+    return { ok: true, id, uploads: [] }
+  }
+  const uploads = await Promise.all(Array.from({ length: wanted }, (_, n) => putToken(env, id, n)))
+  return {
+    ok: true,
+    id,
+    uploads: uploads.filter((t): t is string => t !== null),
+    finish: (await finishToken(env, id)) ?? undefined,
+  }
+}
+
+/**
+ * Sends the email once. The row is claimed first (pending → failed, atomically), so two finish
+ * calls, or a finish and the nightly job, can't both send; a send that dies midway stays
+ * `failed` and the nightly job retries it.
+ */
+async function deliver(
+  env: EnquiryBindings,
+  hooks: EnquiryHooks,
+  id: string,
+  from: 'pending' | 'failed',
+): Promise<void> {
+  const db = drizzle(env.DB)
+  const [row] = await db
+    .update(enquiries)
+    .set({ emailStatus: 'failed' })
+    .where(and(eq(enquiries.id, id), eq(enquiries.emailStatus, from)))
+    .returning()
+  if (!row) return
+  const sent = await notify(env, hooks, row).catch((error: unknown) => {
+    console.error('Enquiry email failed', error)
+    return false
+  })
   // The enquiry is saved: a failed status write must not turn into an error the visitor retries.
   await db
     .update(enquiries)
@@ -153,7 +253,43 @@ export async function receiveEnquiry(
     .catch((error: unknown) => {
       console.error('Enquiry status not saved', error)
     })
-  return { ok: true, id }
+}
+
+interface StoredPhoto {
+  n: number
+  full?: string
+  thumb?: boolean
+}
+
+/** The photos stored for an enquiry: its R2 objects are `<n>.full` and `<n>.thumb`. */
+async function listPhotos(bucket: R2Bucket, id: string): Promise<StoredPhoto[]> {
+  const listed = await bucket.list({ prefix: prefixOf(id), include: ['httpMetadata'] })
+  const byNumber = new Map<number, StoredPhoto>()
+  for (const object of listed.objects) {
+    const [, n, kind] = /\/(\d)\.(full|thumb)$/.exec(object.key) ?? []
+    if (n === undefined || kind === undefined) continue
+    const photo = byNumber.get(Number(n)) ?? { n: Number(n) }
+    if (kind === 'thumb') photo.thumb = true
+    else photo.full = object.httpMetadata?.contentType
+    byNumber.set(photo.n, photo)
+  }
+  return [...byNumber.values()].filter((p) => p.full).sort((a, b) => a.n - b.n)
+}
+
+async function linksOf(env: EnquiryBindings, row: EnquiryRow): Promise<EnquiryLinks> {
+  if (!row.origin || !canSign(env)) return { photos: [] }
+  const base = `${row.origin}${ENQUIRY_API}/${row.id}`
+  const url = async (n: number, kind: PhotoKind) =>
+    `${base}/photos/${String(n)}/${kind}?sig=${(await viewSignature(env, row.id, n, kind)) ?? ''}`
+  const photos = await Promise.all(
+    (await listPhotos(env.MEDIA, row.id)).map(async (p) => ({
+      n: p.n,
+      type: p.full ?? 'image/jpeg',
+      full: await url(p.n, 'full'),
+      ...(p.thumb ? { thumb: await url(p.n, 'thumb') } : {}),
+    })),
+  )
+  return { photos, job: `${base}/job?sig=${(await jobSignature(env, row.id)) ?? ''}` }
 }
 
 /**
@@ -167,7 +303,7 @@ async function notify(
 ): Promise<boolean> {
   const to = await hooks.recipients(env)
   if (to.length === 0) return false
-  const mail = await hooks.mail(row, env)
+  const mail = await hooks.mail(row, env, await linksOf(env, row))
   const from = env.ENQUIRY_FROM
   const send =
     hooks.send ??
@@ -192,4 +328,237 @@ async function notify(
     }
   }
   return sent > 0
+}
+
+// ---------- photos ----------
+
+const looksLike = (head: Uint8Array, kind: PhotoKind, type: string) => {
+  const jpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff
+  if (kind === 'thumb' || type === 'image/jpeg') return jpeg
+  return String.fromCharCode(...head.subarray(4, 8)) === 'ftyp'
+}
+
+/**
+ * Streams one photo of a pending enquiry into R2, with no parsing. The token fixes the enquiry
+ * and the photo number, so the key never comes from the request; the declared length is
+ * checked before the body is read, and R2 refuses a body of any other length.
+ */
+export async function putPhoto(
+  env: EnquiryBindings,
+  id: string,
+  nValue: string,
+  kind: string,
+  token: string | undefined,
+  request: Request,
+): Promise<{ status: 200 | 400 | 403 | 409 | 411 | 413 | 415 }> {
+  const n = photoNumber(nValue)
+  if (!ID.test(id) || n === null || (kind !== 'full' && kind !== 'thumb')) return { status: 400 }
+  if (!(await checkPutToken(env, id, n, token))) return { status: 403 }
+
+  const type = (request.headers.get('content-type') ?? '').split(';')[0]?.trim() ?? ''
+  if (kind === 'thumb' ? type !== 'image/jpeg' : !FULL_TYPES.includes(type)) return { status: 415 }
+  const length = Number(request.headers.get('content-length'))
+  if (
+    !request.headers.has('content-length') ||
+    !Number.isInteger(length) ||
+    length <= 0 ||
+    !request.body
+  )
+    return { status: 411 }
+  if (length > (kind === 'thumb' ? MAX_THUMB_BYTES : MAX_RAW_PHOTO_BYTES)) return { status: 413 }
+
+  // Only an enquiry still waiting for its photos takes them: a deleted one would leave orphans.
+  const [row] = await drizzle(env.DB)
+    .select({ status: enquiries.emailStatus })
+    .from(enquiries)
+    .where(eq(enquiries.id, id))
+  if (row?.status !== 'pending') return { status: 409 }
+
+  const key = photoKey(id, n, kind)
+  await env.MEDIA.put(key, request.body, { httpMetadata: { contentType: type } })
+  const head = await env.MEDIA.get(key, { range: { offset: 0, length: 16 } })
+  if (!head || !looksLike(new Uint8Array(await head.arrayBuffer()), kind, type)) {
+    await env.MEDIA.delete(key)
+    return { status: 415 }
+  }
+  return { status: 200 }
+}
+
+/** The browser is done: send the email with the photos that arrived. Safe to repeat. */
+export async function finishEnquiry(
+  env: EnquiryBindings,
+  hooks: EnquiryHooks,
+  id: string,
+  token: string | undefined,
+): Promise<boolean> {
+  if (!ID.test(id) || !(await checkFinishToken(env, id, token))) return false
+  await deliver(env, hooks, id, 'pending')
+  return true
+}
+
+/**
+ * A photo from the email. The type comes from what the Worker stored after checking it, never
+ * from the upload, and the response can't run anything or be indexed or cached.
+ */
+export async function servePhoto(
+  env: EnquiryBindings,
+  id: string,
+  nValue: string,
+  kind: string,
+  signature: string | undefined,
+): Promise<Response> {
+  const n = photoNumber(nValue)
+  if (!ID.test(id) || n === null || (kind !== 'full' && kind !== 'thumb'))
+    return new Response('Not found', { status: 404 })
+  if (!(await checkViewSignature(env, id, n, kind, signature)))
+    return new Response('Not found', { status: 404 })
+  const object = await env.MEDIA.get(photoKey(id, n, kind))
+  if (!object) return new Response('Not found', { status: 404 })
+  const stored = object.httpMetadata?.contentType ?? ''
+  return new Response(object.body, {
+    headers: {
+      'content-type': FULL_TYPES.includes(stored) ? stored : 'application/octet-stream',
+      'cache-control': 'private, no-store',
+      'x-robots-tag': 'noindex, noimageindex',
+      'x-content-type-options': 'nosniff',
+      'content-security-policy': "default-src 'none'; sandbox",
+    },
+  })
+}
+
+// ---------- "Merkja sem verk" ----------
+
+const page = (text: JobPageText, state: JobPageState, signature: string) => {
+  const button =
+    state === 'confirm' && text.button
+      ? `<form method="post" action="?sig=${encodeURIComponent(signature)}"><button type="submit">${escapeHtml(text.button)}</button></form>`
+      : ''
+  return (
+    `<!doctype html><html lang="${escapeHtml(text.lang ?? 'en')}"><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">` +
+    `<title>${escapeHtml(text.title)}</title>` +
+    `<body style="font:16px/1.5 system-ui;max-width:32rem;margin:15vh auto;padding:0 1rem">` +
+    `<h1 style="font-size:1.5rem">${escapeHtml(text.title)}</h1><p>${escapeHtml(text.text)}</p>${button}</body></html>`
+  )
+}
+
+/**
+ * The link in the email opens a confirmation page; the button marks the enquiry as a job (a
+ * POST, so a mail scanner opening links can't mark it). Marking again keeps the first date.
+ */
+export async function jobRoute(
+  env: EnquiryBindings,
+  hooks: EnquiryHooks,
+  id: string,
+  signature: string | undefined,
+  mark: boolean,
+): Promise<Response> {
+  const headers = {
+    'content-type': 'text/html; charset=utf-8',
+    'cache-control': 'private, no-store',
+    'x-robots-tag': 'noindex',
+    'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'",
+  }
+  const db = drizzle(env.DB)
+  const valid = ID.test(id) && (await checkJobSignature(env, id, signature))
+  const [row] = valid
+    ? await db.select({ id: enquiries.id }).from(enquiries).where(eq(enquiries.id, id))
+    : []
+  if (!row) {
+    return new Response(page(await hooks.jobPage('invalid', env), 'invalid', ''), {
+      status: 404,
+      headers,
+    })
+  }
+  if (mark) {
+    await db
+      .update(enquiries)
+      .set({ jobAt: new Date() })
+      .where(and(eq(enquiries.id, id), isNull(enquiries.jobAt)))
+  }
+  const state = mark ? 'done' : 'confirm'
+  return new Response(page(await hooks.jobPage(state, env), state, signature ?? ''), { headers })
+}
+
+// ---------- retention and retry ----------
+
+/** Deletes the enquiry's photos, then the row, so a half-done delete is found again. */
+export async function deleteEnquiry(env: EnquiryBindings, id: string): Promise<void> {
+  let cursor: string | undefined
+  do {
+    const listed = await env.MEDIA.list({ prefix: prefixOf(id), cursor })
+    if (listed.objects.length > 0) await env.MEDIA.delete(listed.objects.map((o) => o.key))
+    cursor = listed.truncated ? listed.cursor : undefined
+  } while (cursor)
+  await drizzle(env.DB).delete(enquiries).where(eq(enquiries.id, id))
+}
+
+/** Per night, so one run stays inside the free plan's limit on calls from a Worker. */
+const NIGHTLY_BATCH = 8
+/** A pending enquiry this old will not get its finish call: send what arrived. */
+const PENDING_GRACE_MS = 2 * 60 * 60 * 1000
+/** A failed email is retried for this long, then left (the client can still read it in D1). */
+const RETRY_DAYS = 14
+
+const DAY = 24 * 60 * 60 * 1000
+
+function yearsBefore(now: Date, years: number) {
+  const date = new Date(now)
+  date.setUTCFullYear(date.getUTCFullYear() - years)
+  return date
+}
+
+/**
+ * The nightly job: deletes enquiries past retention (12 months, or 4 years from marking as a
+ * job), sends the email of enquiries whose browser stopped before finishing, and retries
+ * failed emails.
+ */
+export async function runEnquiryJobs(
+  env: EnquiryBindings,
+  hooks: EnquiryHooks,
+  now = new Date(),
+): Promise<void> {
+  const db = drizzle(env.DB)
+  const expired = await db
+    .select({ id: enquiries.id })
+    .from(enquiries)
+    .where(
+      or(
+        and(
+          isNull(enquiries.jobAt),
+          lt(enquiries.createdAt, yearsBefore(now, ENQUIRY_MONTHS / 12)),
+        ),
+        and(isNotNull(enquiries.jobAt), lt(enquiries.jobAt, yearsBefore(now, JOB_YEARS))),
+      ),
+    )
+    .limit(NIGHTLY_BATCH)
+  for (const { id } of expired) {
+    await deleteEnquiry(env, id).catch((error: unknown) => {
+      console.error('Enquiry not deleted', error)
+    })
+  }
+
+  const failed = await db
+    .select({ id: enquiries.id })
+    .from(enquiries)
+    .where(
+      and(
+        eq(enquiries.emailStatus, 'failed'),
+        gt(enquiries.createdAt, new Date(now.getTime() - RETRY_DAYS * DAY)),
+      ),
+    )
+    .limit(NIGHTLY_BATCH)
+  for (const { id } of failed) await deliver(env, hooks, id, 'failed')
+
+  const stale = await db
+    .select({ id: enquiries.id })
+    .from(enquiries)
+    .where(
+      and(
+        eq(enquiries.emailStatus, 'pending'),
+        lt(enquiries.createdAt, new Date(now.getTime() - PENDING_GRACE_MS)),
+      ),
+    )
+    .limit(NIGHTLY_BATCH)
+  for (const { id } of stale) await deliver(env, hooks, id, 'pending')
 }
