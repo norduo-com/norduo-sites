@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
 
-// Content from seed/fixtures. Locally there is no Turnstile key, so the check is skipped.
+// Content from seed/fixtures: the form sits on Verkefni (pages.spec.ts empties the home page).
+// Locally there is no Turnstile key, so the check is skipped.
 
 test('a visitor sends an enquiry with the service questions and lands on the thank-you page', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/verkefni')
   const form = page.locator('[data-block="quoteForm"] form')
   await form.getByLabel('Nafn', { exact: true }).fill('Prófun Jónsdóttir')
   await form.getByLabel('Netfang', { exact: true }).fill('profun@example.com')
@@ -22,12 +23,12 @@ test('a visitor sends an enquiry with the service questions and lands on the tha
 })
 
 test('the form is checked in the browser before anything is sent', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/verkefni')
   const form = page.locator('[data-block="quoteForm"] form')
   await form.getByLabel('Netfang', { exact: true }).fill('ekki-netfang')
   await form.getByRole('button', { name: 'Senda fyrirspurn', exact: true }).click()
   await expect(form.getByText('Athugaðu þennan reit.', { exact: true })).toHaveCount(3)
-  await expect(page).toHaveURL('/')
+  await expect(page).toHaveURL('/verkefni')
 })
 
 test('?job= picks the service, and the English form sends to the English thank-you page', async ({
@@ -40,7 +41,10 @@ test('?job= picks the service, and the English form sends to the English thank-y
     .first()
     .getByRole('link', { name: 'Get a quote', exact: true })
     .getAttribute('href')
-  await page.goto(href ?? '/en')
+  // The link goes to the home page; the same ?job= works on any page with the form.
+  const job = new URL(href ?? '/', 'http://localhost').searchParams.get('job') ?? ''
+  expect(job).not.toBe('')
+  await page.goto(`/en/projects?job=${job}`)
   const form = page.locator('[data-block="quoteForm"] form')
   await expect(form.getByLabel('What do you need?')).not.toHaveValue('')
 

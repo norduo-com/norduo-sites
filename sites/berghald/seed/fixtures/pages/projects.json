@@ -2,7 +2,17 @@
   "data": {
     "title": "Verkefni",
     "heading": "Nýleg verkefni",
-    "blocks": [{ "type": "projectList", "data": {} }]
+    "blocks": [
+      { "type": "projectList", "data": {} },
+      {
+        "type": "quoteForm",
+        "data": {
+          "eyebrow": "Tilboð",
+          "heading": "Líst þér vel á verkin okkar?",
+          "lead": "Segðu okkur frá verkinu."
+        }
+      }
+    ]
   },
   "locales": {
     "en": {
