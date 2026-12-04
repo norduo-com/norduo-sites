@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 
 import { enquiries, type EnquiryRow } from '../db/schema'
-import { enquirySchema } from '../enquiry'
+import { enquirySchema, TURNSTILE_ACTION } from '../enquiry'
 
 /*
  * Quote-form enquiries (GLOSSARY: Enquiry). The record, the Turnstile check, saving and the
@@ -11,7 +11,6 @@ import { enquirySchema } from '../enquiry'
  * Decisions: issue #13. Photos, retry and retention come with #45.
  */
 
-export const TURNSTILE_ACTION = 'quote'
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
 export interface EnquiryBindings {
@@ -146,10 +145,14 @@ export async function receiveEnquiry(
       return false
     },
   )
+  // The enquiry is saved: a failed status write must not turn into an error the visitor retries.
   await db
     .update(enquiries)
     .set(sent ? { emailStatus: 'sent', emailedAt: new Date() } : { emailStatus: 'failed' })
     .where(eq(enquiries.id, id))
+    .catch((error: unknown) => {
+      console.error('Enquiry status not saved', error)
+    })
   return { ok: true, id }
 }
 

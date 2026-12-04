@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { pagePath } from '@norduo/cms'
-import { enquirySchema } from '@norduo/cms'
+import { enquirySchema, pagePath, TURNSTILE_ACTION } from '@norduo/cms'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
@@ -131,7 +130,7 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
         if (cancelled) return
         widgetId.current = turnstile.render(el, {
           sitekey: siteKey,
-          action: 'quote',
+          action: TURNSTILE_ACTION,
           callback: (token) => {
             setValue('token', token)
           },
@@ -176,9 +175,11 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
     } catch {
       setFailure('failed')
     }
-    // A Turnstile token works once.
-    setValue('token', '')
-    if (widgetId.current) window.turnstile?.reset(widgetId.current)
+    // A Turnstile token works once. Without a widget (local dev) the placeholder stays.
+    if (widgetId.current) {
+      setValue('token', '')
+      window.turnstile?.reset(widgetId.current)
+    }
   }
 
   const field = (

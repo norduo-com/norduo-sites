@@ -1,5 +1,8 @@
 import { z } from 'zod'
 
+/** The Turnstile widget's action; the server only accepts tokens made for it. */
+export const TURNSTILE_ACTION = 'quote'
+
 /**
  * The body of `POST /enquiries`, shared by the API and the form in the browser. Limits keep
  * a bot from filling D1 and the mailbox.
