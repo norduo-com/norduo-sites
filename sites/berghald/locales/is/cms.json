@@ -141,7 +141,7 @@
         },
         "enquiriesTo": {
           "label": "Senda fyrirspurnir á",
-          "help": "Fyrirspurnir af tilboðsforminu eru sendar á þessi netföng."
+          "help": "Fyrirspurnir af tilboðsforminu eru sendar á þessi netföng. Hvert netfang þarf fyrst að vera staðfest hjá Norduo, annars fær það engan póst."
         }
       }
     },
@@ -393,5 +393,19 @@
     "notFound": {
       "label": "Síða fannst ekki (404)"
     }
+  },
+  "enquiryMail": {
+    "subject": "Fyrirspurn: {{job}} – {{name}}",
+    "noJob": "Almenn fyrirspurn",
+    "heading": "Ný fyrirspurn af berghald.is",
+    "locale_is": "Sent á íslensku",
+    "locale_en": "Sent á ensku",
+    "name": "Nafn",
+    "email": "Netfang",
+    "phone": "Sími",
+    "service": "Verk",
+    "message": "Skilaboð",
+    "details": "Svör við spurningum",
+    "replyHint": "Svaraðu þessum pósti til að svara viðskiptavininum."
   }
 }

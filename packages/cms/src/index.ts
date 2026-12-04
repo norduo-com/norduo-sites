@@ -1,4 +1,5 @@
 export * from './define'
+export * from './enquiry'
 export * from './fields'
 export * from './gallery'
 export * from './labels'

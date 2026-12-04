@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from 'react'
 import type cms from '../../cms.config'
 import { Feature, type FeatureBlock } from './blocks/Feature'
 import { Intro, type IntroBlock } from './blocks/Intro'
+import { QuoteForm, type QuoteFormBlock } from './blocks/QuoteForm'
 import { type ProjectCard, RecentProjects, type RecentProjectsBlock } from './blocks/RecentProjects'
 import { Reviews, type ReviewsBlock } from './blocks/Reviews'
 import {
@@ -18,7 +19,7 @@ type StoredBlock = NonNullable<PageOf<typeof cms, 'home'>['blocks']>[number]
 /** A page's blocks as they go to the browser: rich text is turned into HTML on the server. */
 export type RenderedBlock =
   | { type: 'text'; heading?: string; html: string }
-  | { type: 'quoteForm'; eyebrow?: string; heading?: string; lead?: string }
+  | QuoteFormBlock
   | { type: 'serviceList' }
   | { type: 'projectList' }
   | IntroBlock
@@ -198,19 +199,7 @@ export function Blocks({
       case 'projectList':
         return <Fragment key={key}>{slots.projectList}</Fragment>
       case 'quoteForm':
-        // The form itself comes with the quote form ticket; for now its own text.
-        return (
-          <section
-            key={key}
-            id="tilbod"
-            data-block="quoteForm"
-            className="bg-white scroll-mt-24 rounded-box p-in"
-          >
-            {block.eyebrow && <p className="text-sm tracking-widest uppercase">{block.eyebrow}</p>}
-            {block.heading && <h2 className="mt-4 text-3xl">{block.heading}</h2>}
-            {block.lead && <p className="mt-4 max-w-prose">{block.lead}</p>}
-          </section>
-        )
+        return <QuoteForm key={key} block={block} />
     }
   })
 }
