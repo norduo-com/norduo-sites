@@ -148,6 +148,11 @@ export function renderBlocks(
   })
 }
 
+/** Whether a page places a block of this type, for pages that fall back to showing it alone. */
+export function hasBlock(blocks: readonly RenderedBlock[], type: RenderedBlock['type']): boolean {
+  return blocks.some((b) => b.type === type)
+}
+
 /**
  * The blocks of a page, in the order editors set in Vefstjórn. A block whose items come from a
  * collection (Þjónustulisti, Verkefnalisti) is drawn by the page that loaded them and passed in

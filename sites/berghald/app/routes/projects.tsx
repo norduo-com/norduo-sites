@@ -4,7 +4,7 @@ import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 're
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigation } from 'react-router'
 
-import { Blocks, renderBlocks } from '~/components/Blocks'
+import { Blocks, hasBlock, renderBlocks } from '~/components/Blocks'
 import { Icon } from '~/components/Icon'
 import { PageHeader } from '~/components/PageHeader'
 import { Photo } from '~/components/Photo'
@@ -78,8 +78,6 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   return {
     head,
     header,
-    // Before the page is first saved it has no blocks to place the list in, so it shows alone.
-    unsaved: !page,
     blocks: renderBlocks(page?.blocks, cms.blocks.text.fields.body.marks),
     all: base,
     active,
@@ -256,7 +254,8 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
       />
       <main id="main" className="flex flex-col gap-s px-g pt-s2">
         <Blocks blocks={loaderData.blocks} slots={{ projectList: list }} />
-        {loaderData.unsaved && list}
+        {/* A page not yet saved, or saved without a list block, has no place for the list: it shows alone. */}
+        {!hasBlock(loaderData.blocks, 'projectList') && list}
       </main>
     </>
   )
