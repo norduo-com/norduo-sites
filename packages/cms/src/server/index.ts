@@ -142,6 +142,9 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
   const enquiryHooks = hooks.enquiries
   if (enquiryHooks) {
     app.post('/enquiries', async (c) => {
+      // The form's fields add up to well under 16 KB: refuse anything bigger before parsing it.
+      if (Number(c.req.header('content-length') ?? 0) > 16 * 1024)
+        return c.json({ error: 'Rejected' }, 413)
       const body: unknown = await c.req.json().catch(() => null)
       const result = await receiveEnquiry(
         c.env,

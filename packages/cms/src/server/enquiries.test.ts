@@ -182,6 +182,16 @@ describe('POST /enquiries', () => {
     expect((await post(real, body, { TURNSTILE_SECRET: 's' })).status).toBe(403)
   })
 
+  it('refuses a body over 16 KB before reading it', async () => {
+    const app = createCmsApi(cms, { enquiries: hooks() })
+    const res = await app.request(
+      '/enquiries',
+      { method: 'POST', headers: { 'content-length': '20000' }, body: '{}' },
+      { DB: db.d1, MEDIA: db.r2 },
+    )
+    expect(res.status).toBe(413)
+  })
+
   it('is not mounted without the site hooks', async () => {
     const res = await createCmsApi(cms).request('/enquiries', { method: 'POST' }, { DB: db.d1 })
     expect(res.status).toBe(404)
