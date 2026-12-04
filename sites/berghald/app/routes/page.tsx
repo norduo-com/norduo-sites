@@ -2,6 +2,7 @@ import { pageAtPath, seoMeta } from '@norduo/cms'
 import { getPage } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 
+import { Blocks, renderBlocks } from '~/components/Blocks'
 import { PageHeader } from '~/components/PageHeader'
 import { cloudflare } from '~/context'
 import { headTags } from '~/seo'
@@ -11,13 +12,16 @@ import type { Route } from './+types/page'
 
 type PageName = keyof typeof cms.pages
 
+/** Pages a search engine has no use for: the thank-you page is only reached after the form. */
+const NOINDEX: readonly PageName[] = ['thankYou']
+
 export function meta({ loaderData }: Route.MetaArgs) {
   return loaderData.head
 }
 
 /**
- * Any page from cms.config.ts that has no screen of its own yet: its header and SEO from
- * Vefstjórn, in the locale of the path. Each page gets its own route file as it is built.
+ * Any page from cms.config.ts that has no screen of its own: Takk fyrir, Persónuvernd and
+ * Vafrakökur. Its header and SEO from Vefstjórn, then its blocks, in the locale of the path.
  */
 export async function loader({ context, request }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
@@ -27,7 +31,10 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   if (!at) throw new Error(`No page at ${url.pathname}`)
   const name = at.page as PageName
   const page = await getPage(env.DB, cms, name, { locale: at.locale })
-  const head = headTags(seoMeta(cms.pages[name].seo, page ?? {}, { siteName: cms.site.name }), url)
+  const head = [
+    ...headTags(seoMeta(cms.pages[name].seo, page ?? {}, { siteName: cms.site.name }), url),
+    ...(NOINDEX.includes(name) ? [{ name: 'robots', content: 'noindex' }] : []),
+  ]
   // Only the header goes to the browser, not the whole page.
   const header = page && {
     title: page.title,
@@ -35,12 +42,24 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     heading: page.heading,
     lead: page.lead,
   }
-  return { name, head, header }
+  const lastChanged =
+    page && 'lastChanged' in page && typeof page.lastChanged === 'string'
+      ? page.lastChanged
+      : undefined
+  const blocks = renderBlocks(page?.blocks, cms.blocks.text.fields.body.marks)
+  return { name, head, header, blocks, lastChanged }
 }
 
 export default function Page({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation('site')
-  const { name, header } = loaderData
+  const { name, header, blocks, lastChanged } = loaderData
+  // Month names come from the site's own texts: the Worker's Intl has no Icelandic.
+  const date = lastChanged?.split('-').map(Number)
+  const [year, month, day] = date ?? []
+  const written =
+    year && month && day
+      ? t('legal.date', { day, month: t(`projects.months.${String(month)}`), year })
+      : undefined
   return (
     <>
       <PageHeader
@@ -48,7 +67,10 @@ export default function Page({ loaderData }: Route.ComponentProps) {
         heading={header?.heading ?? header?.title ?? t(`pages.${name}`)}
         lead={header?.lead}
       />
-      <main id="main" className="px-g" />
+      <main id="main" className="flex flex-col gap-s2 px-g pt-s2">
+        {written && <p className="text-muted">{t('legal.lastChanged', { date: written })}</p>}
+        <Blocks blocks={blocks} />
+      </main>
     </>
   )
 }

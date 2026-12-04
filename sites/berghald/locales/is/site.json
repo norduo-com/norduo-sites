@@ -5,7 +5,10 @@
   "errors": {
     "notFound": "Síða fannst ekki",
     "generic": "Eitthvað fór úrskeiðis",
-    "home": "Fara á forsíðu"
+    "home": "Fara á forsíðu",
+    "notFoundEyebrow": "Villa 404",
+    "notFoundHeading": "Síða fannst ekki",
+    "notFoundLead": "Síðan sem þú leitaðir að er ekki til eða hefur verið færð."
   },
   "footer": {
     "pages": "Síður",
@@ -84,5 +87,36 @@
       "11": "nóvember",
       "12": "desember"
     }
+  },
+  "cookies": {
+    "name": "Nafn",
+    "setBy": "Sett af",
+    "purpose": "Tilgangur",
+    "lifetime": "Líftími",
+    "type": "Tegund",
+    "rows": {
+      "consent": {
+        "by": "Berghald",
+        "purpose": "Vistar val þitt um vafrakökur",
+        "lifetime": "12 mánuðir",
+        "type": "Nauðsynleg"
+      },
+      "ga": {
+        "by": "Google Analytics",
+        "purpose": "Greinir á milli notenda",
+        "lifetime": "2 ár",
+        "type": "Tölfræði"
+      },
+      "gaSession": {
+        "by": "Google Analytics",
+        "purpose": "Heldur utan um stöðu heimsóknar",
+        "lifetime": "2 ár",
+        "type": "Tölfræði"
+      }
+    }
+  },
+  "legal": {
+    "lastChanged": "Síðast breytt: {{date}}",
+    "date": "{{day}}. {{month}} {{year}}"
   }
 }
