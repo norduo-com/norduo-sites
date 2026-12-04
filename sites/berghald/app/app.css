@@ -328,6 +328,10 @@ html.lenis body {
   .pc .link {
     padding: 6px 6px 0;
   }
+  /* Room for two lines even when shorter, so every project card is the same height. */
+  .project-summary {
+    min-height: 2lh;
+  }
   .season {
     align-self: flex-start;
     margin: 0 6px;

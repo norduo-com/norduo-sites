@@ -55,5 +55,34 @@
     "about": "Um okkur",
     "privacy": "Persónuverndarstefna",
     "cookies": "Vafrakökur"
+  },
+  "projects": {
+    "all": "Allt",
+    "filter": "Sía eftir þjónustu",
+    "loading": "Hleð verkefnum…",
+    "empty": "Engin verkefni fundust.",
+    "readMore": "Lestu meira",
+    "back": "Öll verkefni",
+    "services": "Þjónusta",
+    "period": "Verktími",
+    "year": "Ár",
+    "gallery": "Myndir og myndbönd",
+    "video": "Myndband",
+    "prev": "Fyrra verkefni",
+    "next": "Næsta verkefni",
+    "months": {
+      "1": "janúar",
+      "2": "febrúar",
+      "3": "mars",
+      "4": "apríl",
+      "5": "maí",
+      "6": "júní",
+      "7": "júlí",
+      "8": "ágúst",
+      "9": "september",
+      "10": "október",
+      "11": "nóvember",
+      "12": "desember"
+    }
   }
 }

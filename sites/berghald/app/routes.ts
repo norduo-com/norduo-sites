@@ -7,6 +7,19 @@ import cms from '../cms.config'
 const FILES: Partial<Record<string, string>> = {
   home: 'routes/home.tsx',
   services: 'routes/services.tsx',
+  projects: 'routes/projects.tsx',
+}
+
+/**
+ * Routes under a page's path, with the shared document slug after it (docs/architecture.md §6):
+ * a project, and the project list filtered by a service. The filter is in the path, not the
+ * query, because the edge cache drops query params it doesn't know.
+ */
+const BELOW: Partial<Record<string, readonly { path: string; file: string; id: string }[]>> = {
+  projects: [
+    { path: ':slug', file: 'routes/project.tsx', id: 'project' },
+    { path: 'thjonusta/:service', file: 'routes/projects.tsx', id: 'projects.service' },
+  ],
 }
 
 /**
@@ -14,10 +27,13 @@ const FILES: Partial<Record<string, string>> = {
  * English under /en. Route ids are "<page>.<locale>".
  */
 const pages = pagePaths(cms).flatMap(({ name, paths }) =>
-  Object.entries(paths).map(([locale, path]) => {
+  Object.entries(paths).flatMap(([locale, path]) => {
     const file = FILES[name] ?? 'routes/page.tsx'
     const id = `${name}.${locale}`
-    return path === '/' ? index(file, { id }) : route(path.slice(1), file, { id })
+    const below = (BELOW[name] ?? []).map((r) =>
+      route(`${path.slice(1)}/${r.path}`, r.file, { id: `${r.id}.${locale}` }),
+    )
+    return [path === '/' ? index(file, { id }) : route(path.slice(1), file, { id }), ...below]
   }),
 )
 

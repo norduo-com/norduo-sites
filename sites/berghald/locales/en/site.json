@@ -55,5 +55,34 @@
     "about": "About us",
     "privacy": "Privacy policy",
     "cookies": "Cookies"
+  },
+  "projects": {
+    "all": "All",
+    "filter": "Filter by service",
+    "loading": "Loading projects…",
+    "empty": "No projects found.",
+    "readMore": "Read more",
+    "back": "All projects",
+    "services": "Services",
+    "period": "Work period",
+    "year": "Year",
+    "gallery": "Photos and videos",
+    "video": "Video",
+    "prev": "Previous project",
+    "next": "Next project",
+    "months": {
+      "1": "January",
+      "2": "February",
+      "3": "March",
+      "4": "April",
+      "5": "May",
+      "6": "June",
+      "7": "July",
+      "8": "August",
+      "9": "September",
+      "10": "October",
+      "11": "November",
+      "12": "December"
+    }
   }
 }
