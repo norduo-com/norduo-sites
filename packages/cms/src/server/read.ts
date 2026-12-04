@@ -4,6 +4,7 @@ import { drizzle } from 'drizzle-orm/d1'
 import { siteMeta } from '../db/schema'
 import type { CmsConfig, DocOf, PageOf, SingletonOf } from '../define'
 import { withFallback } from '../locales'
+import type { PreviewGrant } from './preview'
 import { isIdentifier, PAGES_TYPE } from './types'
 
 /*
@@ -30,7 +31,8 @@ export async function contentVersion(db: D1Database): Promise<number> {
  * field (`withFallback`), so an item with no translation yet still shows. `fields` limits what
  * is read; every loaded field is serialized into the hydration payload, so selecting less
  * saves CPU on Workers Free (see issue #8). Missing fields are left out. With `slug`, only
- * that item (an empty list when it is missing or not published).
+ * that item (an empty list when it is missing or not published, unless `preview` is a grant
+ * for it: then its draft too).
  */
 async function readPublished(
   db: D1Database,
@@ -40,6 +42,8 @@ async function readPublished(
     fields?: readonly string[]
     locale: string
     defaultLocale: string
+    /** Also reads `slug` while it is a draft; only with a grant for exactly this document. */
+    preview?: PreviewGrant | undefined
   },
 ): Promise<{ slug: string; data: Record<string, unknown> }[]> {
   const fields = query.fields?.filter(isIdentifier)
@@ -49,13 +53,14 @@ async function readPublished(
       : fields.length
         ? `json_object(${fields.map((f) => `'${f}', json_extract(${alias}.data, '$.${f}')`).join(', ')})`
         : "'{}'"
+  const draftsToo = query.preview?.type === query.type && query.preview.slug === query.slug
   const translated = query.locale !== query.defaultLocale
   const { results } = await db
     .prepare(
       `select d.slug, ${projection('d')} as data${translated ? `, ${projection('l')} as own` : ''}
        from documents d
        ${translated ? "left join documents l on l.type = d.type and l.slug = d.slug and l.locale = ?1 and l.status = 'published'" : ''}
-       where d.type = ?2 and d.locale = ?3 and d.status = 'published'
+       where d.type = ?2 and d.locale = ?3 ${draftsToo ? '' : "and d.status = 'published'"}
        ${query.slug === undefined ? '' : 'and d.slug = ?4'}
        order by d.sort, d.created_at`,
     )
@@ -90,13 +95,14 @@ export async function listPublished<
   db: D1Database,
   config: C,
   type: K,
-  options: { fields: readonly F[]; locale?: string; slug?: string },
+  options: { fields: readonly F[]; locale?: string; slug?: string; preview?: PreviewGrant | null },
 ): Promise<{ slug: string; data: Partial<Pick<DocOf<C, K>, F>> }[]> {
   const known = Object.keys(config.collections[type]?.fields ?? {})
   const rows = await readPublished(db, {
     type,
     ...(options.slug === undefined ? {} : { slug: options.slug }),
     fields: options.fields.filter((f) => known.includes(f)),
+    preview: options.preview ?? undefined,
     locale: options.locale ?? config.site.defaultLocale,
     defaultLocale: config.site.defaultLocale,
   })

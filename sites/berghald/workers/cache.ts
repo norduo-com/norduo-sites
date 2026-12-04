@@ -1,4 +1,4 @@
-import { contentVersion } from '@norduo/cms/server'
+import { contentVersion, PREVIEW_PARAM } from '@norduo/cms/server'
 
 import { seasonOf } from '../app/seasons'
 
@@ -32,6 +32,22 @@ export function cacheUrl(url: URL): URL {
   return out
 }
 
+/**
+ * A page opened with a preview token (Forskoða): never read from or written to the cache, never
+ * stored by a browser or proxy, and never indexed, whatever the status (a bad token's 403 too).
+ */
+async function renderPreview(
+  request: Request,
+  render: (request: Request) => Promise<Response>,
+): Promise<Response> {
+  const response = await render(request)
+  // Responses from the renderer may have immutable headers.
+  const copy = new Response(response.body, response)
+  copy.headers.set('cache-control', 'private, no-store')
+  copy.headers.set('x-robots-tag', 'noindex')
+  return copy
+}
+
 export async function withPageCache(
   request: Request,
   env: Env,
@@ -39,6 +55,8 @@ export async function withPageCache(
   render: (request: Request) => Promise<Response>,
 ): Promise<Response> {
   const url = new URL(request.url)
+  if (request.method === 'GET' && url.searchParams.has(PREVIEW_PARAM))
+    return renderPreview(request, render)
   const cacheable =
     request.method === 'GET' &&
     env.ENVIRONMENT === 'production' &&

@@ -9,6 +9,7 @@ import {
   createCmsApi,
   getPage,
   getSingleton,
+  grantPreview,
   listPublished,
   pageHeaders,
 } from './index'
@@ -32,6 +33,7 @@ const cms = defineCms({
     },
     projects: {
       drafts: true,
+      preview: (doc) => `/verkefni/${doc.slug}`,
       fields: {
         title: text({ required: true, i18n: true }),
         slug: slug({ from: 'title' }),
@@ -399,5 +401,67 @@ describe('order of new items', () => {
     expect(sortOf(a, 'en')).toBe(0)
     expect(sortOf(b, 'is')).toBe(1)
     expect(sortOf(b, 'en')).toBe(1)
+  })
+})
+
+describe('draft preview', () => {
+  const SECRET = 'test-secret'
+  const previewEnv = (secret: string | undefined = SECRET) => ({ ...env(), PREVIEW_SECRET: secret })
+  async function draftProject() {
+    const res = await call('POST', '/admin/content/projects', {
+      status: 'draft',
+      data: { title: 'Hellulögn' },
+    })
+    return (await res.json<{ slug: string }>()).slug
+  }
+  const tokenFor = (type: string, slug: string, e = previewEnv()) =>
+    app.request(`/admin/content/${type}/${slug}/preview`, { method: 'POST' }, e)
+  const titles = (preview: Awaited<ReturnType<typeof grantPreview>>, slug: string) =>
+    listPublished(db.d1, cms, 'projects', { fields: ['title'], slug, preview })
+
+  it('shows a draft through a token for it, and nothing without one', async () => {
+    const slug = await draftProject()
+    const { token } = await (await tokenFor('projects', slug)).json<{ token: string }>()
+    const grant = await grantPreview(SECRET, token, 'projects', slug)
+    expect(grant).not.toBeNull()
+    expect((await titles(grant, slug)).map((p) => p.data.title)).toEqual(['Hellulögn'])
+    expect(await titles(null, slug)).toEqual([])
+  })
+
+  it('shows only the token’s document: lists stay published-only', async () => {
+    const slug = await draftProject()
+    const { token } = await (await tokenFor('projects', slug)).json<{ token: string }>()
+    const grant = await grantPreview(SECRET, token, 'projects', slug)
+    expect(
+      await listPublished(db.d1, cms, 'projects', { fields: ['title'], preview: grant }),
+    ).toEqual([])
+    expect(await titles(grant, 'annad')).toEqual([])
+  })
+
+  it('refuses a token for another document, a bad or expired one and a missing secret', async () => {
+    const slug = await draftProject()
+    const { token } = await (await tokenFor('projects', slug)).json<{ token: string }>()
+    expect(await grantPreview(SECRET, token, 'projects', 'annad')).toBeNull()
+    expect(await grantPreview(SECRET, token, 'equipment', slug)).toBeNull()
+    expect(await grantPreview('other-secret', token, 'projects', slug)).toBeNull()
+    expect(await grantPreview(undefined, token, 'projects', slug)).toBeNull()
+    expect(await grantPreview(SECRET, `${token}0`, 'projects', slug)).toBeNull()
+    expect(await grantPreview(SECRET, 'junk', 'projects', slug)).toBeNull()
+    const later = Date.now() + 61 * 60 * 1000
+    expect(await grantPreview(SECRET, token, 'projects', slug, later)).toBeNull()
+  })
+
+  it('makes tokens only for drafts of collections with a preview, and only with a secret', async () => {
+    const slug = await draftProject()
+    expect((await tokenFor('equipment', await create({ name: 'Kranabíll' }, 'draft'))).status).toBe(
+      404,
+    )
+    expect((await tokenFor('projects', 'finnst-ekki')).status).toBe(404)
+    expect((await tokenFor('projects', slug, previewEnv(''))).status).toBe(503)
+    await call('PUT', `/admin/content/projects/${slug}`, {
+      status: 'published',
+      data: { title: 'Hellulögn' },
+    })
+    expect((await tokenFor('projects', slug)).status).toBe(409)
   })
 })
