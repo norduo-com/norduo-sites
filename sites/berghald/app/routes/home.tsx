@@ -133,6 +133,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         lead={header?.lead}
         wordsLead={header?.wordsLead}
         words={header?.words ?? []}
+        phone="691 8944"
       />
       <main id="main" className="scroll-mt-4 flex flex-col gap-s px-g pt-s">
         <CallButton phone="691 8944" />

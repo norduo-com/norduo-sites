@@ -32,3 +32,35 @@ test('the page never scrolls sideways', async ({ page }) => {
   )
   expect(overflow).toBeLessThanOrEqual(0)
 })
+
+test.describe('the 3D hero', () => {
+  test('loads the scene chunk at idle and fades the canvas in', async ({ page }) => {
+    const chunks: string[] = []
+    page.on('request', (r) => {
+      if (/hero-scene-.*\.js/.test(r.url())) chunks.push(r.url())
+    })
+    await page.goto('/')
+    // The poster is in the server HTML; the canvas starts hidden over it.
+    await expect(page.locator('[data-hero-poster]')).toHaveCount(1)
+    await expect(page.locator('[data-hero-canvas="ready"]')).toBeAttached({ timeout: 15_000 })
+    expect(chunks.length).toBeGreaterThan(0)
+  })
+
+  test('with reduced motion only the poster shows and three is never downloaded', async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ reducedMotion: 'reduce' })
+    const page = await context.newPage()
+    const chunks: string[] = []
+    page.on('request', (r) => {
+      if (/hero-scene-.*\.js/.test(r.url())) chunks.push(r.url())
+    })
+    await page.goto('/')
+    await expect(page.locator('[data-hero-poster]')).toHaveCount(1)
+    // Give the idle callback time to fire.
+    await page.waitForTimeout(4_000)
+    await expect(page.locator('[data-hero-canvas="loading"]')).toBeAttached()
+    expect(chunks).toEqual([])
+    await context.close()
+  })
+})

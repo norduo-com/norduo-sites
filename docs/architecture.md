@@ -138,13 +138,14 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 - **Tailwind CSS**: spacing tokens from `docs/spacing-system.md`, in `packages/ui/src/tokens.css`
 - **React Hook Form + Zod**: quote form and Vefstjórn forms. The Zod schemas are shared with the API.
 - **TanStack Query**: Vefstjórn data fetching, using Hono's typed RPC client
-- **3D hero: React Three Fiber (+ drei)**
-  - The existing three.js animation is ported into R3F components.
-  - Pipeline: Blender → glTF with Draco/Meshopt compression.
-  - Lazy-loaded and client-only, so it's never rendered on the server.
-  - A still image is shown on slow phones and with `prefers-reduced-motion`.
-- **Motion**: scroll and UI animations
-- **Lenis**: smooth scrolling, only if needed
+- **3D hero: plain three.js** (decided in #10; no React Three Fiber, drei or glTF pipeline)
+  - The scene is procedural and imperative (`app/hero-scene/hero-scene.ts`): `mount(canvas, opts)` returns `dispose`, plus `setActive` and `resize`. One client-only component, `HeroScene.tsx`, wraps it in `useEffect`.
+  - The server renders the **hero poster** in the canvas spot; it is the LCP. After hydration, at idle (`requestIdleCallback`), the scene is loaded with a dynamic import and its canvas fades in over the poster after the first frame. It pauses out of view or in a hidden tab, and is disposed on route change.
+  - **Poster only, three never downloaded:** `prefers-reduced-motion`, Save-Data or 2g/slow-2g (`app/hero-scene/poster-only.ts`), no WebGL, or `mount` throwing.
+  - Lighter on small screens: DPR capped at 1.5. No runtime FPS detection.
+  - **Budget:** the `hero-scene-*.js` chunk, with three inlined, may be at most 150 KB gzip. `pnpm --filter berghald build` runs `scripts/check-hero-size.mjs` and fails over budget, so CI's build job enforces it. Keep three imported only from `hero-scene.ts` and keep that file's name, or the check can't find the chunk.
+- **Motion**: scroll and UI animations (`motion/react`)
+- **Lenis**: smooth scrolling, site-wide, off under reduced motion
 
 ## 8. Environments, secrets & backups
 

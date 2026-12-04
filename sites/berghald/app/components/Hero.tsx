@@ -1,6 +1,8 @@
 import { motion, useScroll, useTransform } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 
+import { HeroScene } from '~/hero-scene/HeroScene'
+
 import { Icon } from './Icon'
 import { useAnimated } from './motion'
 import { RotatingWords } from './RotatingWords'
@@ -20,12 +22,15 @@ export function Hero({
   lead,
   wordsLead,
   words,
+  phone,
 }: {
   eyebrow: string
   heading: string
   lead?: string | undefined
   wordsLead?: string | undefined
   words: readonly string[]
+  /** Painted on the truck in the 3D scene. */
+  phone?: string | undefined
 }) {
   const { t } = useTranslation('site')
   const animated = useAnimated()
@@ -37,9 +42,10 @@ export function Hero({
   return (
     <header className="px-g pt-g">
       <motion.div
-        className="bg-panel hero text-white relative overflow-hidden rounded-box pb-in"
+        className="bg-panel hero text-white relative isolate overflow-hidden rounded-box pb-in"
         style={animated ? { scale } : undefined}
       >
+        <HeroScene phone={phone} />
         <SiteNav />
         <div className="hero-body">
           <motion.div style={animated ? { y: lift, opacity: fade } : undefined}>
