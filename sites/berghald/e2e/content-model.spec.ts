@@ -49,7 +49,8 @@ test('every page and singleton opens in Vefstjórn and saves', async ({ page }) 
   }
   for (const [name, label] of Object.entries(pages)) {
     await page.goto(`/vefstjorn/pages/${name}`)
-    const title = page.getByRole('textbox', { name: 'Heiti', exact: true })
+    // The header comes first; blocks below it may have fields with the same label.
+    const title = page.getByRole('textbox', { name: 'Heiti', exact: true }).first()
     if ((await title.inputValue()) === '') await title.fill(label)
     await save(page)
   }

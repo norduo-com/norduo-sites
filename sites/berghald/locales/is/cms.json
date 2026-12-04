@@ -191,7 +191,6 @@
     },
     "story": {
       "label": "Saga",
-      "note": "Sést ekki á vefnum enn.",
       "fields": {
         "image1": {
           "label": "Mynd 1"
@@ -206,7 +205,6 @@
     },
     "values": {
       "label": "Gildi",
-      "note": "Sést ekki á vefnum enn.",
       "fields": {
         "items": {
           "label": "Gildi"
@@ -214,12 +212,10 @@
       }
     },
     "team": {
-      "label": "Teymi",
-      "note": "Sést ekki á vefnum enn."
+      "label": "Teymi"
     },
     "equipment": {
-      "label": "Tæki",
-      "note": "Sést ekki á vefnum enn."
+      "label": "Tæki"
     },
     "serviceList": {
       "label": "Þjónustulisti"

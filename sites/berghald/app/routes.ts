@@ -8,6 +8,7 @@ const FILES: Partial<Record<string, string>> = {
   home: 'routes/home.tsx',
   services: 'routes/services.tsx',
   projects: 'routes/projects.tsx',
+  about: 'routes/about.tsx',
 }
 
 /**

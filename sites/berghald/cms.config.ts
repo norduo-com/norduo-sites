@@ -261,7 +261,7 @@ export default defineCms({
       }),
     }),
     quoteForm: block({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
-    story: notOnSiteYet({
+    story: block({
       image1: image(),
       image2: image(),
       image3: image(),
@@ -270,12 +270,12 @@ export default defineCms({
       text: text({ i18n: true, multiline: true }),
       button: button(),
     }),
-    values: notOnSiteYet({
+    values: block({
       ...intro(),
       items: iconItems(),
     }),
-    team: notOnSiteYet({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
-    equipment: notOnSiteYet({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
+    team: block({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
+    equipment: block({ ...intro(), lead: text({ i18n: true, multiline: true }) }),
     // The services come from the collection; the block only marks where the list goes.
     serviceList: block({}),
     projectList: block({}),
