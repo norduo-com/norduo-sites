@@ -47,5 +47,10 @@ test('the English about page shows the same blocks', async ({ page }) => {
   await page.goto('/en/about')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.locator('[data-block="story"]')).toBeVisible()
+  // The story button's Icelandic link ("/verkefni") points to the English page.
+  await expect(page.locator('[data-block="story"]').getByRole('link').last()).toHaveAttribute(
+    'href',
+    '/en/projects',
+  )
   await expect(page.locator('[data-block="team"]').getByRole('listitem')).toHaveCount(2)
 })

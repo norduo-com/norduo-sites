@@ -1,4 +1,4 @@
-import { seoMeta } from '@norduo/cms'
+import { seoMeta, switchLocalePath } from '@norduo/cms'
 import { getPage } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 
@@ -37,6 +37,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     page?.blocks,
     locale,
     cms.blocks.text.fields.body.marks,
+    (link) => (link.startsWith('/') ? switchLocalePath(cms, link, locale) : link),
   )
   return { head, header, blocks }
 }
@@ -51,7 +52,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         heading={header?.heading ?? header?.title ?? t('pages.about')}
         lead={header?.lead}
       />
-      <main id="main" className="flex flex-col gap-s px-g pt-s">
+      <main id="main" className="flex flex-col gap-s px-g pt-s2">
         <AboutBlocks blocks={blocks} />
       </main>
       <CallButton phone="691 8944" />

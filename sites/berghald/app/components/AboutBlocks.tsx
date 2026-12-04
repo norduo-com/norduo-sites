@@ -39,7 +39,7 @@ export type AboutBlock =
       Lead & {
         type: 'story'
         text?: string | undefined
-        button?: { label?: string | undefined; link?: string | undefined } | undefined
+        button?: { label: string; href: string } | undefined
         images: MediaInfo[]
       })
   | (Intro & {
@@ -65,6 +65,8 @@ export async function loadAboutBlocks(
   blocks: readonly StoredBlock[] = [],
   locale: string,
   marks: Readonly<Record<string, string>>,
+  /** Turns a link written in Icelandic ("/verkefni") into the one for the locale being shown. */
+  href: (link: string) => string,
 ): Promise<AboutBlock[]> {
   const [team, equipment] = await Promise.all([
     blocks.some(isType('team'))
@@ -92,9 +94,20 @@ export async function loadAboutBlocks(
   return blocks.flatMap((block): AboutBlock[] => {
     switch (block.type) {
       case 'story': {
-        const { image1, image2, image3, ...data } = block.data
+        const { image1, image2, image3, button, ...data } = block.data
         const images = [image1, image2, image3].flatMap((i) => photo(i) ?? [])
-        return [{ type: 'story', ...data, images }]
+        // Only a site link or a web, mail or phone address; anything else (`javascript:`) is dropped.
+        const link = button?.link
+        const safe =
+          link !== undefined && (link.startsWith('/') || /^(https?:|mailto:|tel:)/i.test(link))
+        return [
+          {
+            type: 'story',
+            ...data,
+            button: button?.label && safe ? { label: button.label, href: href(link) } : undefined,
+            images,
+          },
+        ]
       }
       case 'values':
         return [{ type: 'values', ...block.data, items: block.data.items ?? [] }]
@@ -145,9 +158,9 @@ export async function loadAboutBlocks(
 
 function BlockIntro({ eyebrow, heading, lead }: Intro & Lead) {
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-2xl" data-reveal="up">
       {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-      {heading && <h2 className="mt-3.5 text-[clamp(32px,4vw,56px)] leading-[1.08]">{heading}</h2>}
+      {heading && <h2 className="h2 mt-4">{heading}</h2>}
       {lead && <p className="lead mt-5 text-muted">{lead}</p>}
     </div>
   )
@@ -163,25 +176,27 @@ export function AboutBlocks({ blocks }: { blocks: readonly AboutBlock[] }) {
           <section key={key} data-block="story" className="flex flex-col gap-s2">
             {block.images.length > 0 && (
               <div className="md:grid-cols-3 grid gap-grid">
-                {block.images.map((m) => (
-                  <Photo
-                    key={m.id}
-                    media={m}
-                    sizes="(min-width: 768px) 33vw, 100vw"
-                    className="aspect-4/3 w-full rounded-card object-cover"
-                  />
+                {block.images.map((m, n) => (
+                  <div key={m.id} data-reveal="up" data-reveal-delay={Math.min(n, 3) * 100}>
+                    <Photo
+                      media={m}
+                      sizes="(min-width: 768px) 33vw, 100vw"
+                      className="aspect-4/3 w-full rounded-card object-cover"
+                    />
+                  </div>
                 ))}
               </div>
             )}
             <div className="md:grid-cols-2 grid gap-s2">
               <BlockIntro eyebrow={block.eyebrow} heading={block.heading} lead={block.lead} />
-              <div className="gap-6 flex flex-col items-start">
+              <div
+                className="gap-4 flex flex-col items-start"
+                data-reveal="up"
+                data-reveal-delay="100"
+              >
                 {block.text && <p className="max-w-prose whitespace-pre-line">{block.text}</p>}
-                {block.button?.label && block.button.link && (
-                  <a
-                    href={block.button.link}
-                    className="bg-panel px-6 py-4 font-medium text-white rounded-full"
-                  >
+                {block.button && (
+                  <a href={block.button.href} className="btn btn-dark">
                     {block.button.label}
                   </a>
                 )}
@@ -195,7 +210,12 @@ export function AboutBlocks({ blocks }: { blocks: readonly AboutBlock[] }) {
             <BlockIntro eyebrow={block.eyebrow} heading={block.heading} />
             <ul className="md:grid-cols-3 grid gap-grid">
               {block.items.map((item, n) => (
-                <li key={`${item.title}-${String(n)}`} className="bg-white rounded-card p-tp">
+                <li
+                  key={`${item.title}-${String(n)}`}
+                  className="bg-white rounded-card p-tp"
+                  data-reveal="up"
+                  data-reveal-delay={Math.min(n, 3) * 100}
+                >
                   {item.icon && <BlockIcon name={item.icon} />}
                   <h3 className="mt-4 text-xl">{item.title}</h3>
                   {item.text && <p className="mt-2 text-muted">{item.text}</p>}
@@ -210,8 +230,13 @@ export function AboutBlocks({ blocks }: { blocks: readonly AboutBlock[] }) {
             <BlockIntro eyebrow={block.eyebrow} heading={block.heading} lead={block.lead} />
             {block.members.length > 0 && (
               <ul className="md:grid-cols-3 grid gap-grid">
-                {block.members.map((m) => (
-                  <li key={m.slug} className="bg-white rounded-card p-cp">
+                {block.members.map((m, n) => (
+                  <li
+                    key={m.slug}
+                    className="bg-white rounded-card p-cp"
+                    data-reveal="up"
+                    data-reveal-delay={Math.min(n, 3) * 100}
+                  >
                     {m.photo && (
                       <Photo
                         media={m.photo}
@@ -241,8 +266,13 @@ export function AboutBlocks({ blocks }: { blocks: readonly AboutBlock[] }) {
             <BlockIntro eyebrow={block.eyebrow} heading={block.heading} lead={block.lead} />
             {block.items.length > 0 && (
               <ul className="md:grid-cols-3 grid gap-grid">
-                {block.items.map((m) => (
-                  <li key={m.slug} className="bg-white rounded-card p-cp">
+                {block.items.map((m, n) => (
+                  <li
+                    key={m.slug}
+                    className="bg-white rounded-card p-cp"
+                    data-reveal="up"
+                    data-reveal-delay={Math.min(n, 3) * 100}
+                  >
                     {m.photo && (
                       <Photo
                         media={m.photo}
