@@ -5,6 +5,7 @@
   "errors": {
     "notFound": "Page not found",
     "generic": "Something went wrong",
+    "preview": "The preview link has expired or is not valid.",
     "home": "Go to the home page"
   },
   "footer": {
