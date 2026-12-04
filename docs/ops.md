@@ -76,11 +76,22 @@ The Cloudflare MCP (`mcp__plugin_cloudflare_cloudflare__execute`, when the sessi
 
 ## Enquiry email
 
-The quote form saves to D1 (`enquiries`), then emails every address in Stillingar → "Senda fyrirspurnir á", one message each, with Worker `send_email` (binding `EMAIL`). A failed send never changes the visitor's answer: the row gets `email_status = 'failed'` (the nightly retry comes with #45).
+The quote form saves to D1 (`enquiries`), then emails every address in Stillingar → "Senda fyrirspurnir á", one message each, with Worker `send_email` (binding `EMAIL`). A failed send never changes the visitor's answer: the row gets `email_status = 'failed'` and the nightly job retries it for 14 days.
 
 - **From:** `ENQUIRY_FROM` in `wrangler.jsonc` (prod and preview). It must be on a domain with Email Routing on, and **never the apex of a domain whose mailbox is elsewhere**: enabling routing replaces its MX records. Use a subdomain (`mail.<domain>`). Turn it on in the dashboard (Email → Email Routing → the domain) before the first send; routing adds MX and SPF records for that subdomain only.
 - **Recipients** must each be a verified destination address (Email → Email Routing → Destination addresses; account-level, 200 per account). An unverified one (`E_RECIPIENT_*`) is skipped and logged; the others still get the mail. Say so when the client adds an address.
 - **Turnstile:** create a widget (Turnstile → Add widget, Managed) for the site's hostnames, preview Worker included. Put the site key in `TURNSTILE_SITE_KEY` (`wrangler.jsonc`, public) and the secret with `wrangler secret put TURNSTILE_SECRET` (also `--env preview`). The placeholder key in `wrangler.jsonc` is Cloudflare's test key; without the secret the Worker refuses every enquiry outside development.
+- **Photos and links:** set `wrangler secret put ENQUIRY_SECRET` (a long random string; also `--env preview`). It signs upload tokens and the links in the email. Without it enquiries still save and send, but photos and the links are dropped (logged). Changing it breaks every link already sent. Photos live in R2 under `enquiries/<id>/` of the media bucket; no lifecycle rule covers them, the nightly job deletes them.
+- **Retention:** the 03:00 UTC cron deletes enquiries after 12 months (4 years from "Merkja sem verk"), sends those whose browser stopped before finishing and retries failed emails. The preview Worker has no cron.
+- **Delete an enquiry on request (GDPR Art. 17):** find its id, then call the admin route, which deletes the photos and the row:
+
+  ```sh
+  npx wrangler d1 execute berghald --remote --command "select id, created_at from enquiries where email = '<address>'"
+  scripts/access.sh -X DELETE https://berghald.is/api/cms/admin/enquiries/<id>
+  ```
+
+  The client's own mailbox copies are the client's. Time Travel keeps D1 for 30 days.
+
 - **Locally:** `.dev.vars` has an empty `TURNSTILE_SITE_KEY`: the form skips the widget, the Worker skips the check (only while `ENVIRONMENT=development`), and the email is printed in the Worker's log instead of sent.
 - **Test it:** send an enquiry on the PR preview or the live site, then `npx wrangler d1 execute berghald --remote --command "select id, email_status, locale from enquiries order by created_at desc limit 3"`. Never copy an enquiry's contents into an issue or PR.
 

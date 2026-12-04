@@ -55,7 +55,9 @@
     "verify": "Staðfestingin tókst ekki. Reyndu aftur.",
     "privacy": "Með því að senda samþykkir þú að við geymum fyrirspurnina samkvæmt persónuverndarstefnunni.",
     "questions": {
-      "area": { "label": "Stærð svæðis (m²)" },
+      "area": {
+        "label": "Stærð svæðis (m²)"
+      },
       "state": {
         "label": "Hvernig er svæðið núna?",
         "options": {
@@ -67,29 +69,69 @@
       },
       "timing": {
         "label": "Hvenær á verkið að hefjast?",
-        "options": { "asap": "Sem fyrst", "season": "Á þessu tímabili", "flexible": "Sveigjanlegt" }
+        "options": {
+          "asap": "Sem fyrst",
+          "season": "Á þessu tímabili",
+          "flexible": "Sveigjanlegt"
+        }
       },
-      "count": { "label": "Fjöldi trjáa" },
+      "count": {
+        "label": "Fjöldi trjáa"
+      },
       "height": {
         "label": "Hæð trjánna",
-        "options": { "low": "Undir 5 m", "medium": "5–10 m", "high": "Yfir 10 m" }
+        "options": {
+          "low": "Undir 5 m",
+          "medium": "5–10 m",
+          "high": "Yfir 10 m"
+        }
       },
       "work": {
         "label": "Hvað á að gera?",
-        "options": { "fell": "Fella", "trim": "Grisja eða snyrta", "stump": "Fjarlægja stubba" }
+        "options": {
+          "fell": "Fella",
+          "trim": "Grisja eða snyrta",
+          "stump": "Fjarlægja stubba"
+        }
       },
       "place": {
         "label": "Hvar á að moka?",
-        "options": { "driveway": "Innkeyrsla", "lot": "Bílastæði", "roof": "Þak" }
+        "options": {
+          "driveway": "Innkeyrsla",
+          "lot": "Bílastæði",
+          "roof": "Þak"
+        }
       },
       "frequency": {
         "label": "Hversu oft?",
-        "options": { "once": "Einu sinni", "season": "Allan veturinn" }
+        "options": {
+          "once": "Einu sinni",
+          "season": "Allan veturinn"
+        }
       },
-      "load": { "label": "Hvað á að lyfta?" },
-      "weight": { "label": "Þyngd (kg)" },
-      "address": { "label": "Hvar er verkið?" },
-      "date": { "label": "Hvenær hentar?" }
+      "load": {
+        "label": "Hvað á að lyfta?"
+      },
+      "weight": {
+        "label": "Þyngd (kg)"
+      },
+      "address": {
+        "label": "Hvar er verkið?"
+      },
+      "date": {
+        "label": "Hvenær hentar?"
+      }
+    },
+    "photos": {
+      "label": "Myndir (valfrjálst, allt að {{max}})",
+      "preparing": "Undirbý myndir…",
+      "remove": "Fjarlægja",
+      "sending": "Sendi myndir ({{done}} af {{total}})…",
+      "tooMany": "Hægt er að senda allt að {{max}} myndir.",
+      "tooBig": "{{name}} er of stór (hámark 20 MB).",
+      "rawTooBig": "{{name}} er of stór (hámark 8 MB). Vistaðu hana sem JPEG og reyndu aftur.",
+      "unsupported": "{{name}} er ekki mynd sem við getum tekið við (JPG, PNG, WebP eða HEIC).",
+      "failed": "Ekki tókst að undirbúa {{name}}."
     }
   },
   "seasons": {

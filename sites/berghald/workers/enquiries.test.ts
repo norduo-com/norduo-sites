@@ -14,7 +14,7 @@ vi.mock('@norduo/cms/server', async (importOriginal) => ({
 const { enquiryHooks } = await import('./enquiries')
 
 // The hooks only pass `DB` on to the (mocked) readers.
-const env = { DB: undefined as unknown as D1Database }
+const env = { DB: undefined as unknown as D1Database, MEDIA: undefined as unknown as R2Bucket }
 const form = {
   name: 'Jón',
   email: 'jon@example.com',
@@ -54,8 +54,11 @@ describe('Berghald enquiry hooks', () => {
         emailStatus: 'pending',
         createdAt: new Date(),
         emailedAt: null,
+        origin: 'https://example.com',
+        jobAt: null,
       },
       env,
+      { photos: [] },
     )
     expect(mail.subject).toBe('Fyrirspurn: Hellulögn – Jón <script>')
     expect(mail.text).toContain('Sent á ensku')
@@ -64,6 +67,54 @@ describe('Berghald enquiry hooks', () => {
     expect(mail.html).not.toContain('<script>')
     expect(mail.html).not.toContain('<img')
     expect(mail.html).toContain('&lt;script&gt;')
+  })
+
+  it('shows each photo as a thumbnail linking to it, or as a text link, and the job link', async () => {
+    const mail = await enquiryHooks.mail(
+      {
+        id: '1',
+        name: 'Jón',
+        email: 'jon@example.com',
+        phone: null,
+        service: null,
+        message: 'x',
+        locale: 'is',
+        answers: null,
+        emailStatus: 'pending',
+        createdAt: new Date(),
+        emailedAt: null,
+        origin: 'https://example.com',
+        jobAt: null,
+      },
+      env,
+      {
+        photos: [
+          {
+            n: 0,
+            type: 'image/jpeg',
+            full: 'https://e.test/p/0/full?sig=a',
+            thumb: 'https://e.test/p/0/thumb?sig=b',
+          },
+          { n: 1, type: 'image/heic', full: 'https://e.test/p/1/full?sig=c' },
+        ],
+        job: 'https://e.test/p/job?sig=d',
+      },
+    )
+    expect(mail.html).toContain(
+      '<a href="https://e.test/p/0/full?sig=a"><img src="https://e.test/p/0/thumb?sig=b"',
+    )
+    expect(mail.html).toContain('<a href="https://e.test/p/1/full?sig=c">Mynd 2</a>')
+    expect(mail.html).toContain('>Merkja sem verk</a>')
+    expect(mail.text).toContain('Mynd 1: https://e.test/p/0/full?sig=a')
+    expect(mail.text).toContain('Merkja sem verk: https://e.test/p/job?sig=d')
+  })
+
+  it('writes the job page in Icelandic', async () => {
+    expect(await enquiryHooks.jobPage('confirm', env)).toMatchObject({
+      lang: 'is',
+      button: 'Merkja sem verk',
+    })
+    expect((await enquiryHooks.jobPage('done', env)).button).toBeUndefined()
   })
 
   it('keeps a newline out of the subject', async () => {
@@ -80,8 +131,11 @@ describe('Berghald enquiry hooks', () => {
         emailStatus: 'pending',
         createdAt: new Date(),
         emailedAt: null,
+        origin: 'https://example.com',
+        jobAt: null,
       },
       env,
+      { photos: [] },
     )
     expect(mail.subject).not.toMatch(/[\r\n]/)
   })
