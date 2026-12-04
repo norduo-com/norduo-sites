@@ -13,6 +13,7 @@ import { sentryOptions } from '../app/sentry'
 import cms from '../cms.config'
 import { backupToR2 } from './backup'
 import { withPageCache } from './cache'
+import { enquiryHooks } from './enquiries'
 import { withRobots } from './robots'
 
 const requestHandler = createRequestHandler(
@@ -35,7 +36,7 @@ app.onError((error, c) => {
   return c.text('Internal Server Error', 500)
 })
 
-app.route('/api/cms', createCmsApi(cms))
+app.route('/api/cms', createCmsApi(cms, { enquiries: enquiryHooks }))
 
 // Photos at the fixed widths, made from the master and cached at the edge.
 app.route('/img', createImageRoute())

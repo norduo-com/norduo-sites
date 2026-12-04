@@ -43,6 +43,7 @@
   },
   "dependencies": {
     "@fontsource/outfit": "5.2.8",
+    "@hookform/resolvers": "^7.0.10",
     "@norduo/cms": "workspace:*",
     "@norduo/ui": "workspace:*",
     "@sentry/cloudflare": "11.16.0",
@@ -54,7 +55,9 @@
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.92.0",
     "react-i18next": "18.0.3",
-    "react-router": "^8.5.1"
+    "react-router": "^8.5.1",
+    "zod": "^4.6.7"
   }
 }
