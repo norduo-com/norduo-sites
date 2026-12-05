@@ -129,9 +129,10 @@ test('three photos go up one by one at ≤ 2048 px with no EXIF, with a thumbnai
 
   await page.goto('/verkefni')
   const form = page.locator('[data-block="quoteForm"] form')
-  await form.getByLabel('Nafn', { exact: true }).fill('Prófun Jónsdóttir')
-  await form.getByLabel('Netfang', { exact: true }).fill('profun@example.com')
-  await form.getByLabel('Segðu okkur frá verkinu').fill('Prufufyrirspurn með myndum')
+  await form.getByLabel(/^Nafn/).fill('Prófun Jónsdóttir')
+  await form.getByLabel(/^Sími/).fill('555 0100')
+  await form.getByLabel(/^Netfang/).fill('profun@example.com')
+  await form.getByLabel(/^Lýsing á verki/).fill('Prufufyrirspurn með myndum')
   const photo = await photoWithExif(page)
   expect(photo.includes('GPSLatitude')).toBe(true)
   await form.getByLabel(/^Myndir/).setInputFiles(
