@@ -81,7 +81,8 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   const made = seo.image
     ? null
     : await shareImagePath(
-        env.MEDIA,
+        env,
+        cms,
         shareSpec,
         { type: 'projects', slug: params.slug, locale },
         project.data,

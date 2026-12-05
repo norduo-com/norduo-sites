@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 
 import type { CmsConfig } from '../define'
-import { type ShareImageSpec, shareKey, sharePath } from '../share'
+import { type ShareImageSpec, shareKey, sharePath, type ShareShown } from '../share'
 import { listPublished } from './read'
 
 /*
@@ -18,9 +18,7 @@ export interface ShareBindings {
   IMAGES?: ImagesBinding
 }
 
-export interface ShareRenderInput {
-  title: string
-  coverId: string | null
+export interface ShareRenderInput extends ShareShown {
   /** The site's own origin, for assets (fonts) the Images binding fetches by URL. */
   origin: string
   env: ShareBindings
@@ -30,6 +28,31 @@ export interface ShareImageHook {
   spec: ShareImageSpec
   /** The finished JPEG. */
   render(input: ShareRenderInput): Promise<Uint8Array>
+}
+
+/** What an item's image shows in one locale: its data, with the relation's names looked up. */
+async function describeItem(
+  config: CmsConfig,
+  db: D1Database,
+  spec: ShareImageSpec,
+  locale: string,
+  data: Record<string, unknown>,
+): Promise<ShareShown | null> {
+  const { labels } = spec
+  let names: string[] = []
+  const slugs = labels ? data[labels.field] : undefined
+  if (labels && Array.isArray(slugs) && slugs.length > 0) {
+    const all = await listPublished(db, config, labels.collection, {
+      fields: [labels.from],
+      locale,
+    })
+    const byslug = new Map(all.map((r) => [r.slug, r.data[labels.from]]))
+    names = slugs.flatMap((s) => {
+      const name = typeof s === 'string' ? byslug.get(s) : undefined
+      return typeof name === 'string' && name ? [name] : []
+    })
+  }
+  return spec.describe(data, names)
 }
 
 /** Makes the missing share images of one published item, default locale first. */
@@ -53,7 +76,7 @@ export async function makeShareImages(
         locale,
         slug: item.slug,
       })
-      const shown = row && spec.describe(row.data)
+      const shown = row && (await describeItem(config, env.DB, spec, locale, row.data))
       if (!shown) continue
       const key = shareKey(spec, { ...item, locale }, shown)
       if (await env.MEDIA.head(key)) continue
@@ -70,15 +93,16 @@ export async function makeShareImages(
  * points `og:image` at a file that isn't there. One R2 HEAD; pages are cached at the edge.
  */
 export async function shareImagePath(
-  media: R2Bucket,
+  env: Pick<ShareBindings, 'DB' | 'MEDIA'>,
+  config: CmsConfig,
   spec: ShareImageSpec,
   item: { type: string; slug: string; locale: string },
   data: Record<string, unknown>,
 ): Promise<string | null> {
-  const shown = spec.describe(data)
+  const shown = await describeItem(config, env.DB, spec, item.locale, data)
   if (!shown) return null
   const key = shareKey(spec, item, shown)
-  return (await media.head(key)) ? sharePath(key) : null
+  return (await env.MEDIA.head(key)) ? sharePath(key) : null
 }
 
 const FILE = /^[a-z0-9-]+\.[a-z]{2}\.[0-9a-f]{8}\.jpg$/

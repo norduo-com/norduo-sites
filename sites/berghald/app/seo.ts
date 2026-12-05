@@ -23,6 +23,13 @@ export function headTags(meta: SeoMeta, url: URL, shareImage?: string | null): M
   // The editor's own pick wins; else the image made at publish (or whatever the page falls back to).
   const image = meta.image ? imageUrl(meta.image.mediaId, 1440) : shareImage
   if (image) tags.push({ property: 'og:image', content: `${url.origin}${image}` })
+  // The made image is always 1200 × 630, so scrapers needn't fetch it to lay out the card.
+  if (!meta.image && shareImage) {
+    tags.push(
+      { property: 'og:image:width', content: '1200' },
+      { property: 'og:image:height', content: '630' },
+    )
+  }
 
   const locale = localeOfPath(cms, url.pathname)
   const alternates = localeAlternates(cms, url.pathname)

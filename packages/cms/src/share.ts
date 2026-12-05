@@ -14,8 +14,24 @@ export interface ShareImageSpec {
   fields: readonly string[]
   /** Bump when the layout changes, so every image is made again under a new key. */
   version: string
-  /** What the picture shows, from an item's data in one locale; null for no picture. */
-  describe(data: Record<string, unknown>): { title: string; coverId: string | null } | null
+  /**
+   * A relation field whose targets' names the picture shows (e.g. a project's services as
+   * its category): `field` holds slugs of `collection`, `from` is the name field there.
+   */
+  labels?: { field: string; collection: string; from: string }
+  /**
+   * What the picture shows, from an item's data in one locale and the names `labels` found
+   * (in the relation's order); null for no picture.
+   */
+  describe(data: Record<string, unknown>, labels: readonly string[]): ShareShown | null
+}
+
+/** What a share image shows; all of it goes into the key's hash. */
+export interface ShareShown {
+  title: string
+  coverId: string | null
+  /** e.g. a category line. */
+  label?: string
 }
 
 /** 32-bit FNV-1a as 8 hex digits: enough to tell two versions of one item apart. */
@@ -29,9 +45,9 @@ function fnv(text: string): string {
 export function shareKey(
   spec: Pick<ShareImageSpec, 'version'>,
   item: { type: string; slug: string; locale: string },
-  shown: { title: string; coverId: string | null },
+  shown: ShareShown,
 ): string {
-  const hash = fnv(JSON.stringify([spec.version, shown.title, shown.coverId]))
+  const hash = fnv(JSON.stringify([spec.version, shown.title, shown.coverId, shown.label ?? null]))
   return `share/${item.type}/${item.slug}.${item.locale}.${hash}.jpg`
 }
 

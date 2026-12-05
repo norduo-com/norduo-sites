@@ -19,6 +19,7 @@
     "db:migrate:preview": "wrangler d1 migrations apply berghald-preview --remote --env preview",
     "deploy:preview": "wrangler d1 migrations apply berghald-preview --remote --env preview && ./scripts/sourcemaps.sh && wrangler versions upload --preview-alias \"$PREVIEW_ALIAS\" --message \"$PREVIEW_ALIAS\"",
     "share:glyphs": "tsx scripts/share-glyphs.ts",
+    "share:card": "tsx scripts/share-card.ts",
     "seed": "tsx scripts/seed.ts",
     "seed:prod": "node --env-file=../../.env.access --import tsx scripts/seed.ts --target prod"
   },

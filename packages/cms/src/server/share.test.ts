@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { defineCms } from '../define'
-import { text } from '../fields'
+import { relation, text } from '../fields'
 import { type ShareImageSpec, shareKey } from '../share'
 import { testDatabase } from '../test/d1'
 import { createCmsApi, createShareRoute, fakeTranslator, shareImagePath } from './index'
@@ -17,19 +17,29 @@ const cms = defineCms({
   collections: {
     projects: {
       drafts: true,
-      fields: { title: text({ required: true, i18n: true }), cover: text() },
+      fields: {
+        title: text({ required: true, i18n: true }),
+        cover: text(),
+        kinds: relation('kinds', { many: true }),
+      },
     },
+    kinds: { fields: { name: text({ required: true, i18n: true }) } },
     equipment: { fields: { name: text({ required: true, i18n: true }) } },
   },
 })
 
 const spec: ShareImageSpec = {
   collections: ['projects'],
-  fields: ['title', 'cover'],
+  fields: ['title', 'cover', 'kinds'],
+  labels: { field: 'kinds', collection: 'kinds', from: 'name' },
   version: 'v1',
-  describe: (data) =>
+  describe: (data, labels) =>
     typeof data.title === 'string' && typeof data.cover === 'string'
-      ? { title: data.title, coverId: data.cover }
+      ? {
+          title: data.title,
+          coverId: data.cover,
+          ...(labels.length ? { label: labels.join(' · ') } : {}),
+        }
       : null,
 }
 
@@ -87,11 +97,23 @@ describe('share images at publish', () => {
         .bind('projects', slug, locale)
         .all<{ data: string }>()
       const data = JSON.parse(rows.results[0]?.data ?? '{}') as Record<string, unknown>
-      const path = await shareImagePath(db.r2, spec, { type: 'projects', slug, locale }, data)
+      const path = await shareImagePath(env(), cms, spec, { type: 'projects', slug, locale }, data)
       expect(path).toMatch(new RegExp(`^/share/projects/${slug}\\.${locale}\\.[0-9a-f]{8}\\.jpg$`))
     }
     expect(render).toHaveBeenCalledTimes(2)
     expect(render.mock.calls[0]?.[0]).toMatchObject({ title: 'Hellulögn í Þingholtum' })
+  })
+
+  it('shows the names of the related items as the label, in each locale', async () => {
+    const res = await save('kinds', { name: 'Hellulögn' }, 'published')
+    const kind = (await res.json<{ slug: string }>()).slug
+    await save('projects', { title: 'Stétt', cover: 'c1', kinds: [kind] }, 'published')
+    await vi.waitFor(() => {
+      expect(render).toHaveBeenCalledTimes(2)
+    })
+    const labels = render.mock.calls.map((c) => (c[0] as { label?: string }).label)
+    expect(labels[0]).toBe('Hellulögn')
+    expect(labels[1]).toEqual(expect.any(String))
   })
 
   it('makes none for a draft, an item with no cover, or another collection', async () => {
