@@ -125,17 +125,48 @@ test('an unknown path shows the 404 page with a 404 status, in the path locale',
   ).toHaveAttribute('href', '/en')
 })
 
-test('a long Icelandic page heading fits a 360px screen', async ({ page }) => {
+const PAGES = ['/personuvernd', '/vafrakokur', '/takk-fyrir', '/nope']
+const PAGES_EN = ['/en/privacy', '/en/cookies', '/en/thank-you', '/en/nope']
+
+for (const width of [320, 360, 390, 430]) {
+  test(`the small pages never scroll sideways at ${String(width)}px, in both languages`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 740 })
+    for (const path of [...PAGES, ...PAGES_EN]) {
+      await page.goto(path)
+      const h1 = page.getByRole('heading', { level: 1 })
+      await expect(h1).toBeVisible()
+      // A long Icelandic heading wraps inside its box.
+      expect(await h1.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true)
+    }
+  })
+}
+
+test('long words and links in the policy text wrap instead of widening the page', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 360, height: 740 })
-  for (const path of ['/personuvernd', '/vafrakokur', '/takk-fyrir', '/nope']) {
-    await page.goto(path)
-    const h1 = page.getByRole('heading', { level: 1 })
-    await expect(h1).toBeVisible()
-    expect(await h1.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-      ),
-    ).toBe(true)
-  }
+  await page.goto('/vafrakokur')
+  await page.evaluate(() => {
+    const long = 'a'.repeat(120)
+    document
+      .querySelector('[data-block="text"] div')
+      ?.insertAdjacentHTML(
+        'beforeend',
+        `<p><a href="https://example.com/${long}">https://example.com/${long}</a></p><ul><li>${long}</li></ul>`,
+      )
+    document
+      .querySelector('.toc')
+      ?.insertAdjacentHTML('beforeend', `<a href="#">Langur kafli ${long}</a>`)
+  })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  )
+  // The cookie table scrolls inside its own box.
+  const wrap = page.locator('.tablewrap')
+  expect(await wrap.evaluate((el) => el.scrollWidth >= el.clientWidth)).toBe(true)
 })

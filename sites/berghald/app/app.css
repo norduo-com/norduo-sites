@@ -252,9 +252,17 @@ html.lenis body {
   /* Privacy and cookie pages: a contents list beside the text. */
   .legalgrid {
     display: grid;
-    grid-template-columns: 260px 1fr;
+    grid-template-columns: 260px minmax(0, 1fr);
     gap: var(--spacing-in);
     align-items: start;
+  }
+  .toc,
+  .prose {
+    overflow-wrap: anywhere;
+  }
+  .prose section,
+  .prose section > * {
+    min-width: 0;
   }
   .toc {
     position: sticky;
@@ -321,6 +329,8 @@ html.lenis body {
   }
   .ctable {
     width: 100%;
+    min-width: 560px;
+    overflow-wrap: normal;
     border-collapse: collapse;
     border-radius: 16px;
     background: #fff;
@@ -349,6 +359,8 @@ html.lenis body {
   }
   .done-txt {
     display: flex;
+    min-width: 0;
+    overflow-wrap: anywhere;
     max-width: 860px;
     flex-direction: column;
     align-items: center;
@@ -718,7 +730,7 @@ html.lenis body {
   }
   @media (max-width: 960px) {
     .legalgrid {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
     .toc {
       position: static;
