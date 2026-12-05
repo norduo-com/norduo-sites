@@ -116,6 +116,22 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
   const [photoProblem, setPhotoProblem] = useState<string | null>(null)
   const [preparing, setPreparing] = useState(false)
   const [uploaded, setUploaded] = useState<number | null>(null)
+  const [dragging, setDragging] = useState(false)
+  // Small previews of the photos about to be sent (a HEIC the browser can't decode has none).
+  const previews = useMemo(
+    () =>
+      photos.map((photo) => ({
+        photo,
+        url: photo.thumb ? URL.createObjectURL(photo.thumb) : null,
+      })),
+    [photos],
+  )
+  useEffect(
+    () => () => {
+      for (const { url } of previews) if (url) URL.revokeObjectURL(url)
+    },
+    [previews],
+  )
 
   async function pick(files: FileList | null) {
     setPhotoProblem(null)
@@ -373,43 +389,76 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
         </div>
 
         <div className="fld">
-          <label htmlFor={`${ids}-photos`}>{t('quote.photos.label', { max: MAX_PHOTOS })}</label>
-          <input
-            id={`${ids}-photos`}
-            type="file"
-            multiple
-            accept={PHOTO_ACCEPT}
-            disabled={preparing || photos.length >= MAX_PHOTOS}
-            onChange={(e) => {
-              void pick(e.target.files)
-              e.target.value = ''
+          <label htmlFor={`${ids}-photos`}>{t('quote.photos.label')}</label>
+          <div
+            className={dragging ? 'drop over' : 'drop'}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragging(true)
             }}
-            className="inp"
-          />
-          {preparing && <span className="note">{t('quote.photos.preparing')}</span>}
+            onDragLeave={() => {
+              setDragging(false)
+            }}
+            onDrop={(e) => {
+              e.preventDefault()
+              setDragging(false)
+              void pick(e.dataTransfer.files)
+            }}
+          >
+            <span>
+              <Icon name="photo" size={26} />
+              {t('quote.photos.drop')}
+            </span>
+            <input
+              id={`${ids}-photos`}
+              type="file"
+              multiple
+              accept={PHOTO_ACCEPT}
+              disabled={preparing || photos.length >= MAX_PHOTOS}
+              onChange={(e) => {
+                void pick(e.target.files)
+                e.target.value = ''
+              }}
+              className="sr-only"
+            />
+            <label
+              htmlFor={`${ids}-photos`}
+              className="btn btn-line btn-sm cursor-pointer"
+              aria-hidden="true"
+            >
+              <Icon name="upload" />
+              {t('quote.photos.choose')}
+            </label>
+            {photos.length > 0 && (
+              <ul className="files" data-testid="photos">
+                {previews.map(({ photo, url }, i) => (
+                  <li key={`${photo.name}-${String(i)}`} title={photo.name}>
+                    {url ? <img src={url} alt="" /> : <span>HEIC</span>}
+                    <button
+                      type="button"
+                      aria-label={t('quote.photos.remove', { name: photo.name })}
+                      onClick={() => {
+                        setPhotos((current) => current.filter((_, j) => j !== i))
+                      }}
+                    >
+                      <Icon name="close" size={12} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {preparing && (
+            <span className="note" role="status">
+              {t('quote.photos.preparing')}
+            </span>
+          )}
           {photoProblem && (
             <span role="alert" className="err">
               {photoProblem}
             </span>
           )}
-          {photos.length > 0 && (
-            <ul className="gap-1 text-sm flex flex-col" data-testid="photos">
-              {photos.map((photo, i) => (
-                <li key={`${photo.name}-${String(i)}`} className="gap-3 flex items-center">
-                  <span className="truncate">{photo.name}</span>
-                  <button
-                    type="button"
-                    className="underline"
-                    onClick={() => {
-                      setPhotos((current) => current.filter((_, j) => j !== i))
-                    }}
-                  >
-                    {t('quote.photos.remove')}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          <span className="note">{t('quote.photos.hint', { max: MAX_PHOTOS })}</span>
         </div>
 
         {siteKey && <div ref={widget} data-testid="turnstile" />}

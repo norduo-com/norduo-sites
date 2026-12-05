@@ -56,9 +56,16 @@
     "verify": "The verification failed. Please try again.",
     "privacy": "We only use this information to answer your enquiry and give you a quote. More in the <a>privacy policy</a>.",
     "questions": {
-      "location": { "label": "Location", "placeholder": "Address or town" },
-      "area": { "label": "Estimated size (m²)" },
-      "count": { "label": "Number of trees" },
+      "location": {
+        "label": "Location",
+        "placeholder": "Address or town"
+      },
+      "area": {
+        "label": "Estimated size (m²)"
+      },
+      "count": {
+        "label": "Number of trees"
+      },
       "height": {
         "label": "Height of the trees",
         "options": {
@@ -104,15 +111,18 @@
       }
     },
     "photos": {
-      "label": "Photos (optional, up to {{max}})",
+      "label": "Photos",
       "preparing": "Preparing photos…",
-      "remove": "Remove",
+      "remove": "Remove {{name}}",
       "sending": "Sending photos ({{done}} of {{total}})…",
       "tooMany": "You can send up to {{max}} photos.",
       "tooBig": "{{name}} is too big (20 MB at most).",
       "rawTooBig": "{{name}} is too big (8 MB at most). Save it as a JPEG and try again.",
       "unsupported": "{{name}} isn't a photo we can take (JPG, PNG, WebP or HEIC).",
-      "failed": "We couldn't prepare {{name}}."
+      "failed": "We couldn't prepare {{name}}.",
+      "drop": "Drag photos here or choose files",
+      "choose": "Choose photos",
+      "hint": "Photos help us estimate the job without visiting first. Up to {{max}} photos."
     }
   },
   "seasons": {

@@ -56,9 +56,16 @@
     "verify": "Staðfestingin tókst ekki. Reyndu aftur.",
     "privacy": "Við notum upplýsingarnar eingöngu til að svara fyrirspurninni og gera tilboð. Nánar í <a>persónuverndarstefnunni</a>.",
     "questions": {
-      "location": { "label": "Staðsetning", "placeholder": "Heimilisfang eða bæjarfélag" },
-      "area": { "label": "Áætluð stærð (m²)" },
-      "count": { "label": "Fjöldi trjáa" },
+      "location": {
+        "label": "Staðsetning",
+        "placeholder": "Heimilisfang eða bæjarfélag"
+      },
+      "area": {
+        "label": "Áætluð stærð (m²)"
+      },
+      "count": {
+        "label": "Fjöldi trjáa"
+      },
       "height": {
         "label": "Hæð trjánna",
         "options": {
@@ -104,15 +111,18 @@
       }
     },
     "photos": {
-      "label": "Myndir (valfrjálst, allt að {{max}})",
+      "label": "Myndir",
       "preparing": "Undirbý myndir…",
-      "remove": "Fjarlægja",
+      "remove": "Fjarlægja {{name}}",
       "sending": "Sendi myndir ({{done}} af {{total}})…",
       "tooMany": "Hægt er að senda allt að {{max}} myndir.",
       "tooBig": "{{name}} er of stór (hámark 20 MB).",
       "rawTooBig": "{{name}} er of stór (hámark 8 MB). Vistaðu hana sem JPEG og reyndu aftur.",
       "unsupported": "{{name}} er ekki mynd sem við getum tekið við (JPG, PNG, WebP eða HEIC).",
-      "failed": "Ekki tókst að undirbúa {{name}}."
+      "failed": "Ekki tókst að undirbúa {{name}}.",
+      "drop": "Dragðu myndir hingað eða veldu skrár",
+      "choose": "Velja myndir",
+      "hint": "Myndir hjálpa okkur að meta verkið án þess að koma á staðinn. Allt að {{max}} myndir."
     }
   },
   "seasons": {
