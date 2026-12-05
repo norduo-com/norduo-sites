@@ -2,17 +2,24 @@
   "data": {
     "title": "Takk fyrir",
     "heading": "Takk fyrir fyrirspurnina",
-    "lead": "Prufutexti: við höfum fengið skilaboðin og höfum samband fljótlega.",
+    "lead": "Prufutexti: við höfum fengið skilaboðin og höfum samband fljótlega. Ef málið er brýnt geturðu hringt beint í 555 0100.",
     "blocks": [
       {
         "type": "nextSteps",
         "data": {
-          "eyebrow": "Næstu skref",
-          "heading": "Hvað gerist næst?",
           "steps": [
-            { "title": "Við förum yfir fyrirspurnina", "text": "Prufutexti um fyrsta skref." },
-            { "title": "Við höfum samband", "text": "Prufutexti um annað skref." },
-            { "title": "Þú færð tilboð", "text": "Prufutexti um þriðja skref." }
+            {
+              "title": "Við förum yfir fyrirspurnina",
+              "text": "Prufutexti um fyrsta skref."
+            },
+            {
+              "title": "Við höfum samband",
+              "text": "Prufutexti um annað skref."
+            },
+            {
+              "title": "Þú færð tilboð",
+              "text": "Prufutexti um þriðja skref."
+            }
           ]
         }
       }
@@ -22,17 +29,24 @@
     "en": {
       "title": "Thank you",
       "heading": "Thanks for your enquiry",
-      "lead": "Sample text: we have received your message and will be in touch soon.",
+      "lead": "Sample text: we have received your message and will be in touch soon. If it is urgent, call 555 0100.",
       "blocks": [
         {
           "type": "nextSteps",
           "data": {
-            "eyebrow": "Next steps",
-            "heading": "What happens next?",
             "steps": [
-              { "title": "We review your enquiry", "text": "Sample text about the first step." },
-              { "title": "We get in touch", "text": "Sample text about the second step." },
-              { "title": "You get a quote", "text": "Sample text about the third step." }
+              {
+                "title": "We review your enquiry",
+                "text": "Sample text about the first step."
+              },
+              {
+                "title": "We get in touch",
+                "text": "Sample text about the second step."
+              },
+              {
+                "title": "You get a quote",
+                "text": "Sample text about the third step."
+              }
             ]
           }
         }

@@ -13,8 +13,10 @@ export function Footer() {
   const { t } = useTranslation('site')
   const shell = useShell()
   const { footer, settings } = shell
-  // A page can leave the quote box out (the 404 page) with `handle.hideCta`.
-  const hideCta = useMatches().some((m) => (m.handle as { hideCta?: boolean } | undefined)?.hideCta)
+  // A page can leave the quote box out: its loader returns `hideCta: true`.
+  const hideCta = useMatches().some(
+    (m) => (m.loaderData as { hideCta?: boolean } | undefined)?.hideCta === true,
+  )
   const cta = hideCta ? undefined : footer?.cta
   return (
     <>

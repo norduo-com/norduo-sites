@@ -9,14 +9,54 @@
         "type": "text",
         "data": {
           "heading": "Ábyrgðaraðili",
-          "body": [{ "type": "p", "children": [{ "text": "Prufutexti um ábyrgðaraðila." }] }]
+          "body": [
+            {
+              "type": "p",
+              "children": [
+                {
+                  "text": "Prufutexti um ábyrgðaraðila."
+                },
+                {
+                  "text": " Skrifaðu okkur á "
+                },
+                {
+                  "text": "prufa@example.com",
+                  "href": "mailto:prufa@example.com"
+                }
+              ]
+            },
+            {
+              "type": "ul",
+              "items": [
+                [
+                  {
+                    "text": "Nafn og símanúmer"
+                  }
+                ],
+                [
+                  {
+                    "text": "Netfang og lýsing á verki"
+                  }
+                ]
+              ]
+            }
+          ]
         }
       },
       {
         "type": "text",
         "data": {
           "heading": "Hversu lengi geymum við upplýsingarnar?",
-          "body": [{ "type": "p", "children": [{ "text": "Prufutexti um geymslutíma." }] }]
+          "body": [
+            {
+              "type": "p",
+              "children": [
+                {
+                  "text": "Prufutexti um geymslutíma."
+                }
+              ]
+            }
+          ]
         }
       }
     ]
@@ -31,14 +71,54 @@
           "type": "text",
           "data": {
             "heading": "Controller",
-            "body": [{ "type": "p", "children": [{ "text": "Sample text about the controller." }] }]
+            "body": [
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "Sample text about the controller."
+                  },
+                  {
+                    "text": " Write to us at "
+                  },
+                  {
+                    "text": "prufa@example.com",
+                    "href": "mailto:prufa@example.com"
+                  }
+                ]
+              },
+              {
+                "type": "ul",
+                "items": [
+                  [
+                    {
+                      "text": "Name and phone number"
+                    }
+                  ],
+                  [
+                    {
+                      "text": "Email and a description of the job"
+                    }
+                  ]
+                ]
+              }
+            ]
           }
         },
         {
           "type": "text",
           "data": {
             "heading": "How long do we keep your information?",
-            "body": [{ "type": "p", "children": [{ "text": "Sample text about retention." }] }]
+            "body": [
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "Sample text about retention."
+                  }
+                ]
+              }
+            ]
           }
         }
       ]

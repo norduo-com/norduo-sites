@@ -82,14 +82,22 @@ const COMMON_BLOCKS = [
 const page = <const B extends readonly string[]>(
   route: { is: string; en: string } | undefined,
   blocks: B,
-  extra: { note?: boolean; fields?: Fields } = {},
+  extra: { note?: boolean } = {},
 ) => ({
   ...(route === undefined ? {} : { route: route.is, localeRoutes: { en: route.en } }),
-  fields: { ...header(), ...extra.fields },
+  fields: header(),
   seo: seo({ titleFrom: 'title', descriptionFrom: 'lead' }),
   blocks,
-  ...(extra.note ? { note: true } : {}),
+  ...extra,
 })
+
+/** A page with fields of its own after the header's. */
+const pageWith = <const B extends readonly string[], F extends Fields>(
+  route: { is: string; en: string } | undefined,
+  blocks: B,
+  fields: F,
+  extra: { note?: boolean } = {},
+) => ({ ...page(route, blocks, extra), fields: { ...header(), ...fields } })
 
 /**
  * Berghald's content model. Vefstjórn builds its screens from this file;
@@ -302,13 +310,19 @@ export default defineCms({
     projects: page({ is: '/verkefni', en: '/projects' }, [...COMMON_BLOCKS, 'projectList']),
     about: page({ is: '/um-okkur', en: '/about' }, COMMON_BLOCKS),
     thankYou: page({ is: '/takk-fyrir', en: '/thank-you' }, COMMON_BLOCKS),
-    privacy: page({ is: '/personuvernd', en: '/privacy' }, COMMON_BLOCKS, {
-      fields: { lastChanged: date() },
+    privacy: pageWith({ is: '/personuvernd', en: '/privacy' }, COMMON_BLOCKS, {
+      lastChanged: date(),
     }),
-    cookies: page({ is: '/vafrakokur', en: '/cookies' }, COMMON_BLOCKS, {
-      note: true,
-      fields: { lastChanged: date() },
+    cookies: pageWith(
+      { is: '/vafrakokur', en: '/cookies' },
+      COMMON_BLOCKS,
+      { lastChanged: date() },
+      { note: true },
+    ),
+    // The photo and the white note on it, under the heading.
+    notFound: pageWith(undefined, COMMON_BLOCKS, {
+      image: image(),
+      imageNote: text({ i18n: true, max: 60 }),
     }),
-    notFound: page(undefined, COMMON_BLOCKS),
   },
 })

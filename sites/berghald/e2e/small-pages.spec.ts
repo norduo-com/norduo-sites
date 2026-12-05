@@ -2,45 +2,97 @@ import { expect, test } from '@playwright/test'
 
 // Content from seed/fixtures (pages/thankYou.json, privacy.json, cookies.json, notFound.json).
 
-test('the thank-you page shows the next steps and is kept out of search', async ({ page }) => {
+const QUOTE_BOX = 'Viltu fá tilboð?'
+
+test('the thank-you page is a centred hero with the numbered steps and two buttons', async ({
+  page,
+}) => {
   await page.goto('/takk-fyrir')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Takk fyrir fyrirspurnina')
   const steps = page.locator('[data-block="steps"]')
-  await expect(steps.getByRole('heading', { level: 3 })).toHaveCount(3)
-  // Plain cards: no icons, no 01 02 03.
-  await expect(steps.locator('svg')).toHaveCount(0)
-  await expect(steps.getByText(/^0\d$/)).toHaveCount(0)
+  await expect(steps.getByRole('listitem')).toHaveCount(3)
+  await expect(steps.getByText('01', { exact: true })).toBeVisible()
+  await expect(steps.getByText('03', { exact: true })).toBeVisible()
+  // The phone number in the lead is a link.
+  await expect(page.getByRole('link', { name: '555 0100', exact: true })).toHaveAttribute(
+    'href',
+    'tel:+3545550100',
+  )
+  await expect(
+    page.getByRole('link', { name: 'Skoða verkefnin okkar', exact: true }),
+  ).toHaveAttribute('href', '/verkefni')
+  await expect(page.getByRole('link', { name: 'Til baka á forsíðu', exact: true })).toHaveAttribute(
+    'href',
+    '/',
+  )
+  // The hero fills the screen, and no quote box comes before the footer.
+  const hero = await page.locator('.done').boundingBox()
+  expect(hero?.height).toBeGreaterThan(500)
+  await expect(page.getByRole('heading', { name: QUOTE_BOX, exact: true })).toHaveCount(0)
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex')
 })
 
-test('the privacy page shows its text and the date set by hand', async ({ page }) => {
+test('the privacy page has a contents list beside its text, bullets and underlined links', async ({
+  page,
+}) => {
   await page.goto('/personuvernd')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Persónuverndarstefna')
   await expect(page.getByRole('heading', { name: 'Ábyrgðaraðili', exact: true })).toBeVisible()
   await expect(page.getByText('Síðast breytt: 1. desember 2026', { exact: true })).toBeVisible()
+
+  const toc = page.getByRole('navigation', { name: 'Efnisyfirlit', exact: true })
+  await expect(toc.getByRole('link')).toHaveCount(2)
+  await expect(toc.getByRole('link', { name: 'Ábyrgðaraðili', exact: true })).toHaveAttribute(
+    'href',
+    '#abyrgdaradili',
+  )
+  await expect(page.locator('#hversu-lengi-geymum-vid-upplysingarnar')).toBeVisible()
+
+  const prose = page.locator('.prose')
+  await expect(prose.getByRole('listitem')).toHaveCount(2)
+  expect(await prose.locator('ul').evaluate((e) => getComputedStyle(e).listStyleType)).toBe('disc')
+  const mail = prose.getByRole('link', { name: 'prufa@example.com', exact: true })
+  expect(await mail.evaluate((e) => getComputedStyle(e).textDecorationLine)).toBe('underline')
+  await expect(page.getByRole('heading', { name: QUOTE_BOX, exact: true })).toHaveCount(0)
 })
 
-test('the cookie page lists the cookies the site sets', async ({ page }) => {
+test('the cookie page lists the cookies the site sets and ends with a settings button', async ({
+  page,
+}) => {
   await page.goto('/vafrakokur')
   const table = page.locator('[data-block="cookieTable"]')
   await expect(table.getByRole('row')).toHaveCount(4)
-  await expect(
-    table.getByRole('rowheader', { name: 'berghald_samthykki', exact: true }),
-  ).toBeVisible()
-  await expect(table.getByRole('rowheader', { name: '_ga_<ID>', exact: true })).toBeVisible()
+  for (const col of ['Heiti', 'Aðili', 'Tilgangur', 'Gildistími', 'Flokkur']) {
+    await expect(table.getByRole('columnheader', { name: col, exact: true })).toBeVisible()
+  }
+  await expect(table.getByRole('cell', { name: 'berghald_samthykki', exact: true })).toBeVisible()
+  await expect(table.getByRole('cell', { name: '_ga_<ID>', exact: true })).toBeVisible()
+  // The table sits in the text column, beside the contents list.
+  const column = await page.locator('.prose').boundingBox()
+  const tableBox = await table.boundingBox()
+  expect(tableBox?.width).toBeLessThanOrEqual((column?.width ?? 0) + 1)
   await expect(page.getByText('Síðast breytt: 1. desember 2026', { exact: true })).toBeVisible()
+  // Inert until the consent banner is built (its own issue).
+  await expect(
+    page.getByRole('button', { name: 'Breyta stillingum vafrakaka', exact: true }),
+  ).toBeDisabled()
+  await expect(page.getByRole('heading', { name: QUOTE_BOX, exact: true })).toHaveCount(0)
 })
 
 test('the English policy pages use English labels and dates', async ({ page }) => {
   await page.goto('/en/cookies')
   await expect(page.getByText('Last changed: 1 December 2026', { exact: true })).toBeVisible()
   await expect(
-    page
-      .locator('[data-block="cookieTable"]')
-      .getByRole('columnheader', { name: 'Lifetime', exact: true }),
+    page.locator('[data-block="cookieTable"]').getByRole('columnheader', {
+      name: 'Duration',
+      exact: true,
+    }),
   ).toBeVisible()
   await page.goto('/en/privacy')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Privacy policy')
+  await expect(
+    page.getByRole('navigation', { name: 'Contents', exact: true }).getByRole('link'),
+  ).toHaveCount(2)
 })
 
 test('an unknown path shows the 404 page with a 404 status, in the path locale', async ({
@@ -48,29 +100,42 @@ test('an unknown path shows the 404 page with a 404 status, in the path locale',
 }) => {
   const response = await page.goto('/thetta-er-ekki-til')
   expect(response?.status()).toBe(404)
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Þessi síða er ekki til')
-  // No way back and no quote box: just the page and the footer.
-  await expect(page.getByRole('link', { name: 'Fara á forsíðu', exact: true })).toHaveCount(0)
-  await expect(page.getByRole('heading', { name: 'Viltu fá tilboð?', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Hér er ekkert að sjá')
+  await expect(page.getByRole('link', { name: 'Fara á forsíðu', exact: true })).toHaveAttribute(
+    'href',
+    '/',
+  )
+  await expect(page.getByRole('link', { name: 'Skoða verkefni', exact: true })).toHaveAttribute(
+    'href',
+    '/verkefni',
+  )
+  // The photo with its white note, and no quote box before the footer.
+  const figure = page.locator('figure.dogfig')
+  await expect(figure.getByRole('img')).toBeVisible()
+  await expect(figure.getByText('Villa 404', { exact: true })).toBeVisible()
+  await expect(figure.getByText(/Hér stóð síða einu sinni./)).toBeVisible()
+  await expect(page.getByRole('heading', { name: QUOTE_BOX, exact: true })).toHaveCount(0)
   await expect(page.getByRole('contentinfo')).toBeVisible()
 
   const en = await page.goto('/en/nope')
   expect(en?.status()).toBe(404)
-  await expect(page.getByRole('heading', { level: 1 })).toContainText("This page doesn't exist")
-  await expect(page.getByRole('link', { name: 'Go to the home page', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Nothing to see here')
+  await expect(
+    page.getByRole('link', { name: 'Go to the home page', exact: true }),
+  ).toHaveAttribute('href', '/en')
 })
 
 test('a long Icelandic page heading fits a 360px screen', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
-  for (const path of ['/personuvernd', '/vafrakokur', '/takk-fyrir']) {
+  for (const path of ['/personuvernd', '/vafrakokur', '/takk-fyrir', '/nope']) {
     await page.goto(path)
     const h1 = page.getByRole('heading', { level: 1 })
     await expect(h1).toBeVisible()
-    const fits = await h1.evaluate((el) => el.scrollWidth <= el.clientWidth)
-    expect(fits).toBe(true)
-    const noSideScroll = await page.evaluate(
-      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-    )
-    expect(noSideScroll).toBe(true)
+    expect(await h1.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true)
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+    ).toBe(true)
   }
 })

@@ -8,8 +8,8 @@ export interface StepsBlock {
   type: 'steps'
   eyebrow?: string | undefined
   heading?: string | undefined
-  /** Next steps: plain cards, with no icons, numbers or rail. */
-  plain?: boolean | undefined
+  /** Next steps in the thank-you hero: a numbered row on the green box, no icons or rail. */
+  inHero?: boolean | undefined
   steps: { icon?: string | undefined; title: string; text?: string | undefined }[]
 }
 
@@ -21,27 +21,17 @@ export function Steps({ block }: { block: StepsBlock }) {
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 60%', 'end 55%'] })
   useMotionValueEvent(scrollYProgress, 'change', setProgress)
   const last = Math.max(1, block.steps.length - 1)
-  if (block.plain) {
+  if (block.inHero) {
     return (
-      <section data-block="steps" className="flex flex-col gap-s2">
-        <div className="max-w-2xl" data-reveal="up">
-          {block.eyebrow && <p className="eyebrow text-green">{block.eyebrow}</p>}
-          {block.heading && <h2 className="h2 mt-4">{block.heading}</h2>}
-        </div>
-        <ol className="md:grid-cols-3 grid gap-grid">
-          {block.steps.map((step, i) => (
-            <li
-              key={i}
-              className="bg-white rounded-card p-tp"
-              data-reveal="up"
-              data-reveal-delay={Math.min(i, 3) * 100}
-            >
-              <h3 className="text-xl">{step.title}</h3>
-              {step.text && <p className="mt-2 text-muted">{step.text}</p>}
-            </li>
-          ))}
-        </ol>
-      </section>
+      <ol data-block="steps" className="next">
+        {block.steps.map((step, i) => (
+          <li key={i}>
+            <small>{String(i + 1).padStart(2, '0')}</small>
+            <b>{step.title}</b>
+            {step.text && <p>{step.text}</p>}
+          </li>
+        ))}
+      </ol>
     )
   }
   return (

@@ -402,7 +402,16 @@
       }
     },
     "notFound": {
-      "label": "Síða fannst ekki (404)"
+      "label": "Síða fannst ekki (404)",
+      "fields": {
+        "image": {
+          "label": "Mynd"
+        },
+        "imageNote": {
+          "label": "Texti á myndinni",
+          "help": "Birtist í hvítum miða á myndinni, undir „Villa 404“."
+        }
+      }
     }
   }
 }

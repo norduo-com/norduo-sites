@@ -209,6 +209,8 @@
   "pages.notFound.blocks.values": "block",
   "pages.notFound.eyebrow": "text?",
   "pages.notFound.heading": "text?",
+  "pages.notFound.image": "image?",
+  "pages.notFound.imageNote": "text?",
   "pages.notFound.lead": "text?",
   "pages.notFound.seo": "seo?",
   "pages.notFound.seo.description": "text?",

@@ -4,6 +4,7 @@ import { COOKIES } from '../../cookies'
 
 export interface CookieTableBlock {
   type: 'cookieTable'
+  id?: string
   heading?: string | undefined
 }
 
@@ -11,14 +12,14 @@ export interface CookieTableBlock {
 export function CookieTable({ block }: { block: CookieTableBlock }) {
   const { t } = useTranslation('site')
   return (
-    <section data-block="cookieTable" className="flex flex-col gap-s2">
-      {block.heading && <h2 className="text-3xl">{block.heading}</h2>}
-      <div className="bg-white overflow-x-auto rounded-card">
-        <table className="w-full text-left">
+    <section id={block.id} data-block="cookieTable">
+      {block.heading && <h2>{block.heading}</h2>}
+      <div className="tablewrap">
+        <table className="ctable">
           <thead>
             <tr>
               {(['name', 'setBy', 'purpose', 'lifetime', 'type'] as const).map((col) => (
-                <th key={col} scope="col" className="font-medium p-cp">
+                <th key={col} scope="col">
                   {t(`cookies.${col}`)}
                 </th>
               ))}
@@ -26,14 +27,12 @@ export function CookieTable({ block }: { block: CookieTableBlock }) {
           </thead>
           <tbody>
             {COOKIES.map((c) => (
-              <tr key={c.id} className="border-black/10 border-t">
-                <th scope="row" className="font-mono text-sm font-medium p-cp">
-                  {c.name}
-                </th>
-                <td className="p-cp">{t(`cookies.rows.${c.id}.by`)}</td>
-                <td className="p-cp">{t(`cookies.rows.${c.id}.purpose`)}</td>
-                <td className="p-cp">{t(`cookies.rows.${c.id}.lifetime`)}</td>
-                <td className="p-cp">{t(`cookies.rows.${c.id}.type`)}</td>
+              <tr key={c.id}>
+                <td>{c.name}</td>
+                <td>{t(`cookies.rows.${c.id}.by`)}</td>
+                <td>{t(`cookies.rows.${c.id}.purpose`)}</td>
+                <td>{t(`cookies.rows.${c.id}.lifetime`)}</td>
+                <td>{t(`cookies.rows.${c.id}.type`)}</td>
               </tr>
             ))}
           </tbody>
