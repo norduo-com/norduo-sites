@@ -3,6 +3,7 @@ import { listPublished, mediaByIds } from '@norduo/cms/server'
 
 import { BlockIcon } from '~/components/BlockIcon'
 import { Blocks, renderBlocks, type RenderedBlock } from '~/components/Blocks'
+import { Icon } from '~/components/Icon'
 import { Photo } from '~/components/Photo'
 import type { BLOCK_ICONS } from '~/content'
 import { telHref } from '~/shell'
@@ -156,12 +157,23 @@ export async function loadAboutBlocks(
   })
 }
 
-function BlockIntro({ eyebrow, heading, lead }: Intro & Lead) {
+/** Eyebrow, heading and an optional lead beside it (below it on mobile), as the prototype's section head. */
+function SectionHead({
+  eyebrow,
+  heading,
+  lead,
+  leadClass = 'max-w-sm',
+  dark = false,
+}: Intro & Lead & { leadClass?: string; dark?: boolean }) {
   return (
-    <div className="max-w-2xl" data-reveal="up">
-      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-      {heading && <h2 className="h2 mt-4">{heading}</h2>}
-      {lead && <p className="lead mt-5 text-muted">{lead}</p>}
+    <div className="sechead" data-reveal="up">
+      <div>
+        {eyebrow && <p className={`eyebrow ${dark ? 'text-acc' : 'text-green'}`}>{eyebrow}</p>}
+        {heading && <h2 className="h2">{heading}</h2>}
+      </div>
+      {lead && (
+        <p className={`lead ${dark ? 'text-white/60' : 'text-muted'} ${leadClass}`}>{lead}</p>
+      )}
     </div>
   )
 }
@@ -173,52 +185,58 @@ export function AboutBlocks({ blocks }: { blocks: readonly AboutBlock[] }) {
     switch (block.type) {
       case 'story':
         return (
-          <section key={key} data-block="story" className="flex flex-col gap-s2">
+          <section
+            key={key}
+            data-block="story"
+            className="md:grid-cols-[1.1fr_1fr] grid items-center gap-in"
+          >
             {block.images.length > 0 && (
-              <div className="md:grid-cols-3 grid gap-grid">
-                {block.images.map((m, n) => (
-                  <div key={m.id} data-reveal="up" data-reveal-delay={Math.min(n, 3) * 100}>
-                    <Photo
-                      media={m}
-                      sizes="(min-width: 768px) 33vw, 100vw"
-                      className="aspect-4/3 w-full rounded-card object-cover"
-                    />
-                  </div>
+              <div className="collage" data-reveal="up">
+                {block.images.map((m) => (
+                  <Photo
+                    key={m.id}
+                    media={m}
+                    sizes="(min-width: 768px) 30vw, 50vw"
+                    className="h-full w-full"
+                  />
                 ))}
               </div>
             )}
-            <div className="md:grid-cols-2 grid gap-s2">
-              <BlockIntro eyebrow={block.eyebrow} heading={block.heading} lead={block.lead} />
-              <div
-                className="gap-4 flex flex-col items-start"
-                data-reveal="up"
-                data-reveal-delay="100"
-              >
-                {block.text && <p className="max-w-prose whitespace-pre-line">{block.text}</p>}
-                {block.button && (
-                  <a href={block.button.href} className="btn btn-dark">
+            <div className="gap-4 flex flex-col" data-reveal="up" data-reveal-delay="100">
+              {block.eyebrow && <p className="eyebrow text-green">{block.eyebrow}</p>}
+              {block.heading && <h2 className="h2">{block.heading}</h2>}
+              {block.lead && <p className="lead text-muted">{block.lead}</p>}
+              {block.text && <p className="text-muted whitespace-pre-line">{block.text}</p>}
+              {block.button && (
+                <div>
+                  <a href={block.button.href} className="btn btn-line">
                     {block.button.label}
+                    <Icon name="arrow" size={18} />
                   </a>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </section>
         )
       case 'values':
         return (
-          <section key={key} data-block="values" className="flex flex-col gap-s2">
-            <BlockIntro eyebrow={block.eyebrow} heading={block.heading} />
+          <section key={key} data-block="values">
+            <SectionHead eyebrow={block.eyebrow} heading={block.heading} />
             <ul className="md:grid-cols-3 grid gap-grid">
               {block.items.map((item, n) => (
                 <li
                   key={`${item.title}-${String(n)}`}
-                  className="bg-white rounded-card p-tp"
+                  className="bg-white gap-3 flex flex-col rounded-card p-tp"
                   data-reveal="up"
                   data-reveal-delay={Math.min(n, 3) * 100}
                 >
-                  {item.icon && <BlockIcon name={item.icon} />}
-                  <h3 className="mt-4 text-xl">{item.title}</h3>
-                  {item.text && <p className="mt-2 text-muted">{item.text}</p>}
+                  {item.icon && (
+                    <span className="bg-sage text-green mb-1.5 size-13 flex items-center justify-center rounded-full">
+                      <BlockIcon name={item.icon} size={24} />
+                    </span>
+                  )}
+                  <h3 className="text-[22px]">{item.title}</h3>
+                  {item.text && <p className="text-muted text-[15px]">{item.text}</p>}
                 </li>
               ))}
             </ul>
@@ -226,14 +244,14 @@ export function AboutBlocks({ blocks }: { blocks: readonly AboutBlock[] }) {
         )
       case 'team':
         return (
-          <section key={key} data-block="team" className="flex flex-col gap-s2">
-            <BlockIntro eyebrow={block.eyebrow} heading={block.heading} lead={block.lead} />
+          <section key={key} data-block="team">
+            <SectionHead eyebrow={block.eyebrow} heading={block.heading} lead={block.lead} />
             {block.members.length > 0 && (
-              <ul className="md:grid-cols-3 grid gap-grid">
+              <ul className="team-grid">
                 {block.members.map((m, n) => (
                   <li
                     key={m.slug}
-                    className="bg-white rounded-card p-cp"
+                    className="bg-white gap-1.5 pb-6 flex flex-col rounded-card p-cp"
                     data-reveal="up"
                     data-reveal-delay={Math.min(n, 3) * 100}
                   >
@@ -241,19 +259,21 @@ export function AboutBlocks({ blocks }: { blocks: readonly AboutBlock[] }) {
                       <Photo
                         media={m.photo}
                         alt={m.photo.alt ?? m.name}
-                        sizes="(min-width: 768px) 33vw, 100vw"
-                        className="mb-4 aspect-4/3 w-full rounded-img object-cover"
+                        sizes="(min-width: 768px) 25vw, 100vw"
+                        className="mb-2.5 aspect-4/5 w-full rounded-img object-cover object-[50%_20%]"
                       />
                     )}
-                    <div className="px-2 pb-2">
-                      <h3 className="text-xl">{m.name}</h3>
-                      {m.role && <p className="mt-2 text-muted">{m.role}</p>}
-                      {m.phone && (
-                        <a href={telHref(m.phone)} className="mt-2 font-medium inline-block">
-                          {m.phone}
-                        </a>
-                      )}
-                    </div>
+                    <h3 className="px-1.5 text-xl">{m.name}</h3>
+                    {m.role && <p className="px-1.5 text-muted text-[15px]">{m.role}</p>}
+                    {m.phone && (
+                      <a
+                        href={telHref(m.phone)}
+                        className="mt-1.5 gap-2 px-1.5 text-muted flex items-center text-[15px]"
+                      >
+                        <Icon name="phone" size={15} />
+                        {m.phone}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -262,28 +282,34 @@ export function AboutBlocks({ blocks }: { blocks: readonly AboutBlock[] }) {
         )
       case 'equipment':
         return (
-          <section key={key} data-block="equipment" className="flex flex-col gap-s2">
-            <BlockIntro eyebrow={block.eyebrow} heading={block.heading} lead={block.lead} />
+          <section key={key} data-block="equipment" className="bg-ink text-white rounded-box p-in">
+            <SectionHead
+              eyebrow={block.eyebrow}
+              heading={block.heading}
+              lead={block.lead}
+              leadClass="max-w-md"
+              dark
+            />
             {block.items.length > 0 && (
-              <ul className="md:grid-cols-3 grid gap-grid">
+              <ul className="tool-grid">
                 {block.items.map((m, n) => (
                   <li
                     key={m.slug}
-                    className="bg-white rounded-card p-cp"
+                    className="gap-2 bg-white/6 pb-6 flex flex-col rounded-card p-cp"
                     data-reveal="up"
                     data-reveal-delay={Math.min(n, 3) * 100}
                   >
                     {m.photo && (
                       <Photo
                         media={m.photo}
-                        sizes="(min-width: 768px) 33vw, 100vw"
-                        className="mb-4 aspect-4/3 w-full rounded-img object-cover"
+                        sizes="(min-width: 768px) 25vw, 100vw"
+                        className="mb-2 aspect-4/3 w-full rounded-img object-cover"
                       />
                     )}
-                    <div className="px-2 pb-2">
-                      <h3 className="text-xl">{m.name}</h3>
-                      {m.description && <p className="mt-2 text-muted">{m.description}</p>}
-                    </div>
+                    <h3 className="px-1.5 text-xl">{m.name}</h3>
+                    {m.description && (
+                      <p className="px-1.5 text-white/70 text-[15px]">{m.description}</p>
+                    )}
                   </li>
                 ))}
               </ul>
