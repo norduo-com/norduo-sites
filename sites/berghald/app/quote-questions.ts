@@ -44,8 +44,10 @@ export function questionsFor(set: string | undefined): readonly Question[] {
 
 /**
  * The answers a question set accepts: keys from the set only, by their key (a choice by its
- * option key, never its label). A number is digits with an optional decimal; anything that
- * doesn't fit, or is empty, is dropped.
+ * option key, never its label). A number is free text too ("1.500 kg", "ca. 40" are fine; its
+ * type only picks a numeric keypad), so a visitor's answer is never silently lost. Only an empty
+ * answer, an unknown key or a choice that isn't an option is dropped; the form's inputs and the
+ * shared schema already cap the length.
  */
 export function cleanAnswers(
   set: string | undefined,
@@ -56,9 +58,10 @@ export function cleanAnswers(
     const value = (answers[q.key] ?? '').trim()
     if (!value) continue
     if (q.type === 'choice' && !q.options.includes(value)) continue
-    if (q.type === 'number' && !/^\d{1,7}([.,]\d{1,2})?$/.test(value)) continue
-    if (q.type === 'text' && value.length > 200) continue
     out[q.key] = value
   }
   return out
 }
+
+/** The longest answer the form lets a visitor type (the shared schema allows 500). */
+export const ANSWER_MAX = 500

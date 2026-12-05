@@ -7,7 +7,7 @@ import { Link, useNavigate, useRouteLoaderData } from 'react-router'
 import type { z } from 'zod'
 
 import cms from '../../../cms.config'
-import { questionsFor } from '../../quote-questions'
+import { ANSWER_MAX, questionsFor } from '../../quote-questions'
 import type { loader } from '../../routes/layout'
 import { QUOTE_ANCHOR, telHref, useShell } from '../../shell'
 import { Icon } from '../Icon'
@@ -304,6 +304,7 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
                       id={id}
                       type="text"
                       inputMode={q.type === 'number' ? 'decimal' : 'text'}
+                      maxLength={ANSWER_MAX}
                       placeholder={t(`quote.questions.${q.key}.placeholder`, { defaultValue: '' })}
                       className="inp"
                       {...register(`answers.${q.key}`)}
