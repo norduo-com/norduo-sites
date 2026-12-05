@@ -11,14 +11,14 @@ import {
   sendPhotos,
   TURNSTILE_ACTION,
 } from '@norduo/cms'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, useNavigate, useRouteLoaderData } from 'react-router'
 import type { z } from 'zod'
 
 import cms from '../../../cms.config'
-import { questionsFor } from '../../quote-questions'
+import { ANSWER_MAX, questionsFor } from '../../quote-questions'
 import type { loader } from '../../routes/layout'
 import { QUOTE_ANCHOR, telHref, useShell } from '../../shell'
 import { Icon } from '../Icon'
@@ -160,6 +160,14 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
     setPreparing(false)
   }
 
+  // Until React has hydrated, a submit would be a native one. The button stays disabled until
+  // then, and the form has method="post", so the details never end up in the URL.
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  )
+
   // ?job=<service> (the "Fáðu tilboð" links) picks the service. Query params never reach the
   // cached page, so it is read here in the browser.
   useEffect(() => {
@@ -211,6 +219,8 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
   }, [siteKey, setValue])
 
   async function send(values: Values) {
+    // Photos still being prepared would be left out of the enquiry.
+    if (preparing) return
     setFailure(null)
     // Only the chosen service's questions: answers to a service picked before are dropped.
     const answers = Object.fromEntries(
@@ -319,7 +329,12 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
         )}
       </div>
 
-      <form noValidate onSubmit={(e) => void handleSubmit(send)(e)} className="form-card">
+      <form
+        method="post"
+        noValidate
+        onSubmit={(e) => void handleSubmit(send)(e)}
+        className="form-card"
+      >
         <p className="note">
           <Trans t={t} i18nKey="quote.required" components={{ star: <span className="req" /> }} />
         </p>
@@ -365,6 +380,7 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
                       id={id}
                       type="text"
                       inputMode={q.type === 'number' ? 'decimal' : 'text'}
+                      maxLength={ANSWER_MAX}
                       placeholder={t(`quote.questions.${q.key}.placeholder`, { defaultValue: '' })}
                       className="inp"
                       {...register(`answers.${q.key}`)}
@@ -473,7 +489,11 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
           </p>
         )}
         <div>
-          <button type="submit" disabled={isSubmitting} className="btn btn-dark">
+          <button
+            type="submit"
+            disabled={!mounted || isSubmitting || preparing}
+            className="btn btn-dark"
+          >
             {uploaded !== null
               ? t('quote.photos.sending', { done: uploaded, total: photos.length })
               : isSubmitting

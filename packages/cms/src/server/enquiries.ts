@@ -493,8 +493,16 @@ export async function deleteEnquiry(env: EnquiryBindings, id: string): Promise<v
   await drizzle(env.DB).delete(enquiries).where(eq(enquiries.id, id))
 }
 
-/** Per night, so one run stays inside the free plan's limit on calls from a Worker. */
-const NIGHTLY_BATCH = 8
+/*
+ * Per night, so one run stays inside the free plan's 50 D1 queries per invocation. The cron
+ * also runs the backup (4 queries) and the translation retry, in the same invocation. A
+ * delivery costs about 5 queries (claim, recipients, services twice, status), a deletion 1,
+ * plus 3 selects: 4 × 5 + 6 + 3 = 29, so about 33 with the backup. Whatever is left over waits
+ * for the next night.
+ */
+const DELETE_BATCH = 6
+/** Emails sent per night, failed ones first, then enquiries whose browser stopped. */
+const DELIVER_BATCH = 4
 /** A pending enquiry this old will not get its finish call: send what arrived. */
 const PENDING_GRACE_MS = 2 * 60 * 60 * 1000
 /** A failed email is retried for this long, then left (the client can still read it in D1). */
@@ -531,7 +539,7 @@ export async function runEnquiryJobs(
         and(isNotNull(enquiries.jobAt), lt(enquiries.jobAt, yearsBefore(now, JOB_YEARS))),
       ),
     )
-    .limit(NIGHTLY_BATCH)
+    .limit(DELETE_BATCH)
   for (const { id } of expired) {
     await deleteEnquiry(env, id).catch((error: unknown) => {
       console.error('Enquiry not deleted', error)
@@ -547,8 +555,13 @@ export async function runEnquiryJobs(
         gt(enquiries.createdAt, new Date(now.getTime() - RETRY_DAYS * DAY)),
       ),
     )
-    .limit(NIGHTLY_BATCH)
-  for (const { id } of failed) await deliver(env, hooks, id, 'failed')
+    .limit(DELIVER_BATCH)
+  // One enquiry that throws must not stop the rest of the run.
+  const attempt = (id: string, from: 'pending' | 'failed') =>
+    deliver(env, hooks, id, from).catch((error: unknown) => {
+      console.error('Enquiry email not sent', error)
+    })
+  for (const { id } of failed) await attempt(id, 'failed')
 
   const stale = await db
     .select({ id: enquiries.id })
@@ -559,6 +572,6 @@ export async function runEnquiryJobs(
         lt(enquiries.createdAt, new Date(now.getTime() - PENDING_GRACE_MS)),
       ),
     )
-    .limit(NIGHTLY_BATCH)
-  for (const { id } of stale) await deliver(env, hooks, id, 'pending')
+    .limit(DELIVER_BATCH - failed.length)
+  for (const { id } of stale) await attempt(id, 'pending')
 }

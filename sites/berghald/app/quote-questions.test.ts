@@ -49,11 +49,12 @@ describe('cleanAnswers', () => {
     expect(cleanAnswers('trees', { height: 'high', work: 'Fella' })).toEqual({ height: 'high' })
   })
 
-  it('rejects non-numbers for a number question and long text', () => {
-    expect(cleanAnswers('garden', { area: '<b>40</b>' })).toEqual({})
-    expect(cleanAnswers('crane', { load: 'x'.repeat(201), weight: '900' })).toEqual({
-      weight: '900',
+  it('keeps a number answer written the way a person writes it, instead of losing it', () => {
+    expect(cleanAnswers('crane', { weight: '1.500 kg', load: 'x'.repeat(300) })).toEqual({
+      weight: '1.500 kg',
+      load: 'x'.repeat(300),
     })
+    expect(cleanAnswers('garden', { area: 'ca. 40 fm' })).toEqual({ area: 'ca. 40 fm' })
   })
 
   it('keeps only the location for the general set', () => {
