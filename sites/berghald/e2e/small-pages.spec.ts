@@ -25,6 +25,8 @@ test('the thank-you page is a centred hero with the numbered steps and two butto
     'href',
     '/',
   )
+  // The skip link's target exists.
+  await expect(page.locator('#main')).toHaveCount(1)
   // The hero fills the screen, and no quote box comes before the footer.
   const hero = await page.locator('.done').boundingBox()
   expect(hero?.height).toBeGreaterThan(500)

@@ -115,11 +115,10 @@ function ThankYou({
           </div>
         </div>
       </PageHeader>
-      {rest.length > 0 && (
-        <main id="main" className="flex flex-col gap-s2 px-g pt-s2">
-          <Blocks blocks={rest} />
-        </main>
-      )}
+      {/* Always there, so the skip link has a target; padded only when it has content. */}
+      <main id="main" className={rest.length > 0 ? 'flex flex-col gap-s2 px-g pt-s2' : undefined}>
+        <Blocks blocks={rest} />
+      </main>
     </>
   )
 }
