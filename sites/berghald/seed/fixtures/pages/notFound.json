@@ -1,6 +1,16 @@
 {
   "data": {
     "title": "Síða fannst ekki",
-    "heading": "Þessi síða er ekki til"
+    "eyebrow": "Villa 404",
+    "heading": "Þessi síða er ekki til",
+    "lead": "Síðan sem þú leitaðir að er ekki til eða hefur verið færð."
+  },
+  "locales": {
+    "en": {
+      "title": "Page not found",
+      "eyebrow": "Error 404",
+      "heading": "This page doesn't exist",
+      "lead": "The page you were looking for doesn't exist or has moved."
+    }
   }
 }

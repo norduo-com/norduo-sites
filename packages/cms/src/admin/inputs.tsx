@@ -47,6 +47,7 @@ const SUPPORTED = new Set([
   'url',
   'tel',
   'year',
+  'date',
   'toggle',
   'select',
   'multiSelect',
@@ -212,6 +213,20 @@ export function FieldInput(props: FieldInputProps) {
         type={field.kind}
         inputMode={field.kind}
         autoComplete="off"
+        value={str}
+        onChange={(e) => {
+          onChange(orUndefined(e.target.value))
+        }}
+      />,
+    )
+  }
+
+  if (field.kind === 'date') {
+    return labelled(
+      <input
+        {...common}
+        type="date"
+        className={`${inputClass} w-44`}
         value={str}
         onChange={(e) => {
           onChange(orUndefined(e.target.value))

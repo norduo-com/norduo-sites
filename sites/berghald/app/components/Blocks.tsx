@@ -2,6 +2,7 @@ import { type MediaInfo, type PageOf, richTextToHtml, type RichTextValue } from 
 import { Fragment, type ReactNode } from 'react'
 
 import type cms from '../../cms.config'
+import { CookieTable, type CookieTableBlock } from './blocks/CookieTable'
 import { Feature, type FeatureBlock } from './blocks/Feature'
 import { Intro, type IntroBlock } from './blocks/Intro'
 import { type ProjectCard, RecentProjects, type RecentProjectsBlock } from './blocks/RecentProjects'
@@ -27,6 +28,7 @@ export type RenderedBlock =
   | RecentProjectsBlock
   | StepsBlock
   | ReviewsBlock
+  | CookieTableBlock
 
 /** What the blocks that show other content (services, projects, photos) need from the loader. */
 export interface RenderContext {
@@ -137,6 +139,13 @@ export function renderBlocks(
         return block.data.steps?.length
           ? [{ type: 'steps', ...block.data, steps: block.data.steps }]
           : []
+      case 'nextSteps':
+        // Plain cards: no icons, numbers or rail.
+        return block.data.steps?.length
+          ? [{ type: 'steps', plain: true, ...block.data, steps: block.data.steps }]
+          : []
+      case 'cookieTable':
+        return [{ type: 'cookieTable', heading: block.data.heading }]
       case 'reviews':
         // Hidden until a review is added.
         return block.data.items?.length
@@ -178,6 +187,8 @@ export function Blocks({
         return <RecentProjects key={key} block={block} />
       case 'steps':
         return <Steps key={key} block={block} />
+      case 'cookieTable':
+        return <CookieTable key={key} block={block} />
       case 'reviews':
         return <Reviews key={key} block={block} />
       case 'text':

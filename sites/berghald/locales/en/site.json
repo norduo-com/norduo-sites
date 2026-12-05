@@ -5,7 +5,10 @@
   "errors": {
     "notFound": "Page not found",
     "generic": "Something went wrong",
-    "home": "Go to the home page"
+    "home": "Go to the home page",
+    "notFoundEyebrow": "Error 404",
+    "notFoundHeading": "Page not found",
+    "notFoundLead": "The page you were looking for doesn't exist or has moved."
   },
   "footer": {
     "pages": "Pages",
@@ -84,5 +87,36 @@
       "11": "November",
       "12": "December"
     }
+  },
+  "cookies": {
+    "name": "Name",
+    "setBy": "Set by",
+    "purpose": "Purpose",
+    "lifetime": "Lifetime",
+    "type": "Type",
+    "rows": {
+      "consent": {
+        "by": "Berghald",
+        "purpose": "Stores your cookie choice",
+        "lifetime": "12 months",
+        "type": "Necessary"
+      },
+      "ga": {
+        "by": "Google Analytics",
+        "purpose": "Tells users apart",
+        "lifetime": "2 years",
+        "type": "Statistics"
+      },
+      "gaSession": {
+        "by": "Google Analytics",
+        "purpose": "Keeps track of the state of a visit",
+        "lifetime": "2 years",
+        "type": "Statistics"
+      }
+    }
+  },
+  "legal": {
+    "lastChanged": "Last changed: {{date}}",
+    "date": "{{day}} {{month}} {{year}}"
   }
 }

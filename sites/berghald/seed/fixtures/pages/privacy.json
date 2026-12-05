@@ -1,0 +1,47 @@
+{
+  "data": {
+    "title": "Persónuvernd",
+    "eyebrow": "Persónuvernd",
+    "heading": "Persónuverndarstefna",
+    "lastChanged": "2026-12-01",
+    "blocks": [
+      {
+        "type": "text",
+        "data": {
+          "heading": "Ábyrgðaraðili",
+          "body": [{ "type": "p", "children": [{ "text": "Prufutexti um ábyrgðaraðila." }] }]
+        }
+      },
+      {
+        "type": "text",
+        "data": {
+          "heading": "Hversu lengi geymum við upplýsingarnar?",
+          "body": [{ "type": "p", "children": [{ "text": "Prufutexti um geymslutíma." }] }]
+        }
+      }
+    ]
+  },
+  "locales": {
+    "en": {
+      "title": "Privacy",
+      "eyebrow": "Privacy",
+      "heading": "Privacy policy",
+      "blocks": [
+        {
+          "type": "text",
+          "data": {
+            "heading": "Controller",
+            "body": [{ "type": "p", "children": [{ "text": "Sample text about the controller." }] }]
+          }
+        },
+        {
+          "type": "text",
+          "data": {
+            "heading": "How long do we keep your information?",
+            "body": [{ "type": "p", "children": [{ "text": "Sample text about retention." }] }]
+          }
+        }
+      ]
+    }
+  }
+}

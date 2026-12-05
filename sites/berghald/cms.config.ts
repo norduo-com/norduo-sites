@@ -1,5 +1,6 @@
 import {
   block,
+  date,
   defineCms,
   email,
   type Fields,
@@ -50,12 +51,6 @@ const iconItems = () =>
 /** Rich text with Berghald's grey mark ("Grátt"), used for the second half of a heading. */
 const formatted = () => richText({ i18n: true, marks: { muted: 'text-muted' } })
 
-/**
- * A block with no component on the site yet (app/components/Blocks.tsx): Vefstjórn says so
- * under it. Each switches to `block()` with its page's ticket.
- */
-const notOnSiteYet = <F extends Fields>(fields: F) => block(fields, { note: true })
-
 /** The eyebrow and heading most blocks start with. */
 const intro = () => ({
   eyebrow: text({ i18n: true }),
@@ -87,13 +82,13 @@ const COMMON_BLOCKS = [
 const page = <const B extends readonly string[]>(
   route: { is: string; en: string } | undefined,
   blocks: B,
-  extra: { note?: boolean } = {},
+  extra: { note?: boolean; fields?: Fields } = {},
 ) => ({
   ...(route === undefined ? {} : { route: route.is, localeRoutes: { en: route.en } }),
-  fields: header(),
+  fields: { ...header(), ...extra.fields },
   seo: seo({ titleFrom: 'title', descriptionFrom: 'lead' }),
   blocks,
-  ...extra,
+  ...(extra.note ? { note: true } : {}),
 })
 
 /**
@@ -279,7 +274,7 @@ export default defineCms({
     // The services come from the collection; the block only marks where the list goes.
     serviceList: block({}),
     projectList: block({}),
-    nextSteps: notOnSiteYet({
+    nextSteps: block({
       ...intro(),
       steps: repeater({
         title: text({ required: true, i18n: true }),
@@ -291,7 +286,7 @@ export default defineCms({
       body: formatted(),
     }),
     // The rows are written in the site's code, next to the cookies they describe.
-    cookieTable: notOnSiteYet({ heading: text({ i18n: true }) }),
+    cookieTable: block({ heading: text({ i18n: true }) }),
   },
   pages: {
     home: {
@@ -307,8 +302,13 @@ export default defineCms({
     projects: page({ is: '/verkefni', en: '/projects' }, [...COMMON_BLOCKS, 'projectList']),
     about: page({ is: '/um-okkur', en: '/about' }, COMMON_BLOCKS),
     thankYou: page({ is: '/takk-fyrir', en: '/thank-you' }, COMMON_BLOCKS),
-    privacy: page({ is: '/personuvernd', en: '/privacy' }, COMMON_BLOCKS),
-    cookies: page({ is: '/vafrakokur', en: '/cookies' }, COMMON_BLOCKS, { note: true }),
+    privacy: page({ is: '/personuvernd', en: '/privacy' }, COMMON_BLOCKS, {
+      fields: { lastChanged: date() },
+    }),
+    cookies: page({ is: '/vafrakokur', en: '/cookies' }, COMMON_BLOCKS, {
+      note: true,
+      fields: { lastChanged: date() },
+    }),
     notFound: page(undefined, COMMON_BLOCKS),
   },
 })
