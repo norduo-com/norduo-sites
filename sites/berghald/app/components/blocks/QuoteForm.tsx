@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { enquirySchema, pagePath, TURNSTILE_ACTION } from '@norduo/cms'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, useNavigate, useRouteLoaderData } from 'react-router'
@@ -101,6 +101,13 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
     },
   })
   const [failure, setFailure] = useState<'failed' | 'verify' | null>(null)
+  // Until React has hydrated, a submit would be a native one. The button stays disabled until
+  // then, and the form has method="post", so the details never end up in the URL.
+  const mounted = useSyncExternalStore(
+    () => () => undefined,
+    () => true,
+    () => false,
+  )
 
   // ?job=<service> (the "Fáðu tilboð" links) picks the service. Query params never reach the
   // cached page, so it is read here in the browser.
@@ -246,7 +253,12 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
         )}
       </div>
 
-      <form noValidate onSubmit={(e) => void handleSubmit(send)(e)} className="form-card">
+      <form
+        method="post"
+        noValidate
+        onSubmit={(e) => void handleSubmit(send)(e)}
+        className="form-card"
+      >
         <p className="note">
           <Trans t={t} i18nKey="quote.required" components={{ star: <span className="req" /> }} />
         </p>
@@ -327,7 +339,7 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
           </p>
         )}
         <div>
-          <button type="submit" disabled={isSubmitting} className="btn btn-dark">
+          <button type="submit" disabled={!mounted || isSubmitting} className="btn btn-dark">
             {isSubmitting ? t('quote.sending') : t('quote.submit')}
             {!isSubmitting && <Icon name="arrow" />}
           </button>
