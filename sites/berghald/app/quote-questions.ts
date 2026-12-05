@@ -14,16 +14,17 @@ export type Question =
 
 export const QUESTIONS: Record<QuestionSet, readonly Question[]> = {
   garden: [
+    { key: 'location', type: 'text' },
     { key: 'area', type: 'number' },
-    { key: 'state', type: 'choice', options: ['bare', 'lawn', 'paving', 'other'] },
-    { key: 'timing', type: 'choice', options: ['asap', 'season', 'flexible'] },
   ],
   trees: [
+    { key: 'location', type: 'text' },
     { key: 'count', type: 'number' },
     { key: 'height', type: 'choice', options: ['low', 'medium', 'high'] },
     { key: 'work', type: 'choice', options: ['fell', 'trim', 'stump'] },
   ],
   snow: [
+    { key: 'location', type: 'text' },
     { key: 'area', type: 'number' },
     { key: 'place', type: 'choice', options: ['driveway', 'lot', 'roof'] },
     { key: 'frequency', type: 'choice', options: ['once', 'season'] },
@@ -34,7 +35,7 @@ export const QUESTIONS: Record<QuestionSet, readonly Question[]> = {
     { key: 'address', type: 'text' },
     { key: 'date', type: 'text' },
   ],
-  general: [],
+  general: [{ key: 'location', type: 'text' }],
 }
 
 export function questionsFor(set: string | undefined): readonly Question[] {

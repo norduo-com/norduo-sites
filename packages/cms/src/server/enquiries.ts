@@ -131,7 +131,7 @@ export async function receiveEnquiry(
       id,
       name: form.name,
       email: form.email,
-      phone: form.phone ?? null,
+      phone: form.phone,
       service: checked.service ?? null,
       message: form.message,
       locale: form.locale,

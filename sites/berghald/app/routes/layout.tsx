@@ -22,7 +22,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     getSingleton(env.DB, cms, 'footer', { locale }),
     getSingleton(env.DB, cms, 'settings', {
       locale,
-      fields: ['company', 'kennitala', 'phone', 'email'],
+      fields: ['company', 'kennitala', 'phone', 'email', 'contactName'],
     }),
     // What the quote form lets a visitor pick, and the extra questions each one asks.
     listPublished(env.DB, cms, 'services', { fields: ['name', 'questions'], locale }),

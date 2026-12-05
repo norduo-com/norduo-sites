@@ -12,7 +12,7 @@ export function enquirySchema(locales: readonly string[]) {
   return z.object({
     name: line(100).min(1),
     email: z.string().trim().max(200).pipe(z.email()),
-    phone: line(40).optional(),
+    phone: line(40).min(1),
     service: line(100).optional(),
     message: line(4000).min(1),
     locale: z.enum(locales as [string, ...string[]]),

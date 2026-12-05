@@ -28,8 +28,8 @@ describe('question sets', () => {
   })
 
   it('fall back to the general set for an unknown or missing one', () => {
-    expect(questionsFor(undefined)).toEqual([])
-    expect(questionsFor('nope')).toEqual([])
+    expect(questionsFor(undefined)).toEqual(QUESTIONS.general)
+    expect(questionsFor('nope')).toEqual(QUESTIONS.general)
   })
 })
 
@@ -37,13 +37,16 @@ describe('cleanAnswers', () => {
   it('keeps only the set’s questions, by key, and drops what does not fit', () => {
     expect(
       cleanAnswers('garden', {
+        location: 'Garðabær',
         area: '40,5',
-        state: 'lawn',
-        timing: 'Á þessu tímabili', // a label, not an option key
         count: '3', // belongs to another set
         extra: 'x',
       }),
-    ).toEqual({ area: '40,5', state: 'lawn' })
+    ).toEqual({ location: 'Garðabær', area: '40,5' })
+  })
+
+  it('takes a choice by its option key, not its label', () => {
+    expect(cleanAnswers('trees', { height: 'high', work: 'Fella' })).toEqual({ height: 'high' })
   })
 
   it('rejects non-numbers for a number question and long text', () => {
@@ -53,7 +56,9 @@ describe('cleanAnswers', () => {
     })
   })
 
-  it('keeps nothing for the general set', () => {
-    expect(cleanAnswers('general', { area: '4' })).toEqual({})
+  it('keeps only the location for the general set', () => {
+    expect(cleanAnswers('general', { area: '4', location: 'Kópavogur' })).toEqual({
+      location: 'Kópavogur',
+    })
   })
 })

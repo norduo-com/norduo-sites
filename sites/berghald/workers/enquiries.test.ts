@@ -20,16 +20,19 @@ const form = {
   email: 'jon@example.com',
   message: 'Halló',
   locale: 'en',
-  answers: { area: '40', state: 'lawn', count: '9' },
+  answers: { location: 'Garðabær', area: '40', count: '9' },
 }
 
 describe('Berghald enquiry hooks', () => {
   it('accept a published service and keep only its question set’s answers', async () => {
     expect(await enquiryHooks.check({ ...form, service: 'hellulogn' }, env)).toEqual({
       service: 'hellulogn',
-      answers: { area: '40', state: 'lawn' },
+      answers: { location: 'Garðabær', area: '40' },
     })
-    expect(await enquiryHooks.check(form, env)).toEqual({ service: undefined, answers: {} })
+    expect(await enquiryHooks.check(form, env)).toEqual({
+      service: undefined,
+      answers: { location: 'Garðabær' },
+    })
   })
 
   it('refuse a service that is not published', async () => {
@@ -50,7 +53,7 @@ describe('Berghald enquiry hooks', () => {
         service: 'hellulogn',
         message: 'Lína 1\nLína 2 <img src=x>',
         locale: 'en',
-        answers: { area: '40', state: 'lawn' },
+        answers: { location: 'Garðabær', area: '40' },
         emailStatus: 'pending',
         createdAt: new Date(),
         emailedAt: null,
@@ -59,8 +62,8 @@ describe('Berghald enquiry hooks', () => {
     )
     expect(mail.subject).toBe('Fyrirspurn: Hellulögn – Jón <script>')
     expect(mail.text).toContain('Sent á ensku')
-    expect(mail.text).toContain('Stærð svæðis (m²): 40')
-    expect(mail.text).toContain('Hvernig er svæðið núna?: Gras')
+    expect(mail.text).toContain('Áætluð stærð (m²): 40')
+    expect(mail.text).toContain('Staðsetning: Garðabær')
     expect(mail.html).not.toContain('<script>')
     expect(mail.html).not.toContain('<img')
     expect(mail.html).toContain('&lt;script&gt;')

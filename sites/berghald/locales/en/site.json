@@ -41,38 +41,23 @@
   "quote": {
     "name": "Name",
     "email": "Email",
-    "phone": "Phone (optional)",
-    "service": "What do you need?",
-    "serviceNone": "Choose a service (optional)",
+    "phone": "Phone",
+    "service": "Type of job",
     "serviceOther": "Something else",
-    "message": "Tell us about the job",
-    "details": "More about the job",
-    "optional": "optional",
+    "message": "Description of the job",
+    "messagePlaceholder": "What would you like done? E.g. paving a driveway and a path to the house.",
+    "required": "Fields marked <star>*</star> are required.",
+    "call": "Or call us directly",
+    "callName": "Or call us directly",
     "submit": "Send enquiry",
     "sending": "Sending…",
-    "invalid": "Please check this field.",
+    "invalid": "Please fill in this field.",
     "failed": "Your enquiry didn't go through. Try again or give us a call.",
     "verify": "The verification failed. Please try again.",
-    "privacy": "By sending this you agree that we keep your enquiry as described in the privacy policy.",
+    "privacy": "We only use this information to answer your enquiry and give you a quote. More in the <a>privacy policy</a>.",
     "questions": {
-      "area": { "label": "Size of the area (m²)" },
-      "state": {
-        "label": "What is the area like now?",
-        "options": {
-          "bare": "Bare ground",
-          "lawn": "Lawn",
-          "paving": "Old paving",
-          "other": "Something else"
-        }
-      },
-      "timing": {
-        "label": "When should the work start?",
-        "options": {
-          "asap": "As soon as possible",
-          "season": "This season",
-          "flexible": "Flexible"
-        }
-      },
+      "location": { "label": "Location", "placeholder": "Address or town" },
+      "area": { "label": "Estimated size (m²)" },
       "count": { "label": "Number of trees" },
       "height": {
         "label": "Height of the trees",

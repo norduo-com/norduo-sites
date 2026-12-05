@@ -2,14 +2,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { enquirySchema, pagePath, TURNSTILE_ACTION } from '@norduo/cms'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { useTranslation } from 'react-i18next'
-import { useNavigate, useRouteLoaderData } from 'react-router'
+import { Trans, useTranslation } from 'react-i18next'
+import { Link, useNavigate, useRouteLoaderData } from 'react-router'
 import type { z } from 'zod'
 
 import cms from '../../../cms.config'
 import { questionsFor } from '../../quote-questions'
 import type { loader } from '../../routes/layout'
-import { QUOTE_ANCHOR, useShell } from '../../shell'
+import { QUOTE_ANCHOR, telHref, useShell } from '../../shell'
+import { Icon } from '../Icon'
 
 export interface QuoteFormBlock {
   type: 'quoteForm'
@@ -64,17 +65,16 @@ function loadTurnstile(): Promise<TurnstileApi> {
   })
 }
 
-const input =
-  'mt-2 h-12 w-full rounded-full border border-neutral-400 bg-white px-5 aria-invalid:border-red-600'
-
 /**
- * The quote form (Tilboðsform): contact details, the service, that service's own questions
- * (`quote-questions.ts`) and a Turnstile check. It posts to `/api/cms/enquiries` and, once the
- * enquiry is saved, goes to the thank-you page. Without JavaScript there is no form to send.
+ * The quote form (Tilboðsform), as in the prototype: a green panel with the text and the
+ * phone number on the left and the form in a light card on the right. The visitor picks the
+ * kind of job (a chip per service), then answers that service's own questions
+ * (`quote-questions.ts`). It posts to `/api/cms/enquiries` and, once the enquiry is saved,
+ * goes to the thank-you page. Without JavaScript there is no form to send.
  */
 export function QuoteForm({ block }: { block: QuoteFormBlock }) {
   const { t } = useTranslation('site')
-  const { locale } = useShell()
+  const { locale, settings } = useShell()
   const data = useRouteLoaderData<typeof loader>('routes/layout')?.quote
   const navigate = useNavigate()
   const ids = useId()
@@ -182,83 +182,104 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
     }
   }
 
-  const field = (
-    name: 'name' | 'email' | 'phone',
-    label: string,
-    props: { type?: string; auto?: string },
-  ) => {
+  const star = (
+    <span className="req" aria-hidden="true">
+      {' *'}
+    </span>
+  )
+
+  const field = (name: 'name' | 'email' | 'phone', props: { type?: string; auto: string }) => {
     const id = `${ids}-${name}`
     const invalid = name in errors
     return (
-      <div>
-        <label htmlFor={id} className="text-sm">
-          {label}
+      <div className="fld">
+        <label htmlFor={id}>
+          {t(`quote.${name}`)}
+          {star}
         </label>
         <input
           id={id}
           type={props.type ?? 'text'}
           autoComplete={props.auto}
+          aria-required="true"
           aria-invalid={invalid}
           aria-describedby={invalid ? `${id}-error` : undefined}
-          className={input}
+          className="inp"
           {...register(name)}
         />
         {invalid && (
-          <p id={`${id}-error`} className="mt-1 text-sm text-red-700">
+          <span id={`${id}-error`} className="err">
             {t('quote.invalid')}
-          </p>
+          </span>
         )}
       </div>
     )
   }
 
-  return (
-    <section
-      id={QUOTE_ANCHOR}
-      data-block="quoteForm"
-      className="bg-white scroll-mt-24 rounded-box p-in"
-    >
-      {block.eyebrow && <p className="text-sm tracking-widest uppercase">{block.eyebrow}</p>}
-      {block.heading && <h2 className="mt-4 text-3xl">{block.heading}</h2>}
-      {block.lead && <p className="mt-4 max-w-prose">{block.lead}</p>}
+  const privacy = pagePath(cms, 'privacy', locale) ?? '/'
+  const phone = settings?.phone
+  const email = settings?.email
+  const contactName = settings?.contactName
 
-      <form
-        noValidate
-        onSubmit={(e) => void handleSubmit(send)(e)}
-        className="mt-6 max-w-2xl gap-4 flex flex-col"
-      >
-        <div className="gap-4 sm:grid-cols-2 grid">
-          {field('name', t('quote.name'), { auto: 'name' })}
-          {field('email', t('quote.email'), { type: 'email', auto: 'email' })}
-          {field('phone', t('quote.phone'), { type: 'tel', auto: 'tel' })}
-          <div>
-            <label htmlFor={`${ids}-service`} className="text-sm">
-              {t('quote.service')}
-            </label>
-            <select id={`${ids}-service`} className={input} {...register('service')}>
-              <option value="">{t('quote.serviceNone')}</option>
-              {data?.services.map((s) => (
-                <option key={s.slug} value={s.slug}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
+  return (
+    <section id={QUOTE_ANCHOR} data-block="quoteForm" className="scroll-mt-24 contact">
+      <div className="gap-4 flex flex-col">
+        {block.eyebrow && <p className="eyebrow">{block.eyebrow}</p>}
+        {block.heading && <h2 className="h2">{block.heading}</h2>}
+        {block.lead && <p className="lead">{block.lead}</p>}
+        {(phone ?? email) && (
+          <div className="mt-3 gap-1.5 flex flex-col">
+            <span className="text-sm text-white/70">
+              {contactName ? t('quote.callName', { name: contactName }) : t('quote.call')}
+            </span>
+            {phone && (
+              <a className="big" href={telHref(phone)}>
+                {phone}
+              </a>
+            )}
+            {email && (
+              <a className="text-lg" href={`mailto:${email}`}>
+                {email}
+              </a>
+            )}
           </div>
+        )}
+      </div>
+
+      <form noValidate onSubmit={(e) => void handleSubmit(send)(e)} className="form-card">
+        <p className="note">
+          <Trans t={t} i18nKey="quote.required" components={{ star: <span className="req" /> }} />
+        </p>
+        <div className="form-row">
+          {field('name', { auto: 'name' })}
+          {field('phone', { type: 'tel', auto: 'tel' })}
         </div>
+        {field('email', { type: 'email', auto: 'email' })}
+
+        <fieldset className="fld">
+          <legend className="mb-2">{t('quote.service')}</legend>
+          <div className="opts">
+            {[
+              ...(data?.services ?? []).map((s) => ({ value: s.slug, label: s.name })),
+              { value: '', label: t('quote.serviceOther') },
+            ].map((o) => (
+              <label key={o.value} className="opt">
+                <input type="radio" value={o.value} {...register('service')} />
+                {o.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         {questions.length > 0 && (
-          <fieldset className="gap-4 sm:grid-cols-2 grid" data-testid="questions">
-            <legend className="sr-only">{t('quote.details')}</legend>
+          <div className="form-row" data-testid="questions">
             {questions.map((q) => {
               const id = `${ids}-q-${q.key}`
-              const label = t(`quote.questions.${q.key}.label`)
               return (
-                <div key={`${questionSet ?? 'general'}-${q.key}`}>
-                  <label htmlFor={id} className="text-sm">
-                    {label}
-                  </label>
+                <div key={`${questionSet ?? 'general'}-${q.key}`} className="fld">
+                  <label htmlFor={id}>{t(`quote.questions.${q.key}.label`)}</label>
                   {q.type === 'choice' ? (
-                    <select id={id} className={input} {...register(`answers.${q.key}`)}>
+                    <select id={id} className="inp" {...register(`answers.${q.key}`)}>
                       <option value="">–</option>
                       {q.options.map((o) => (
                         <option key={o} value={o}>
@@ -271,43 +292,49 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
                       id={id}
                       type="text"
                       inputMode={q.type === 'number' ? 'decimal' : 'text'}
-                      className={input}
+                      placeholder={t(`quote.questions.${q.key}.placeholder`, { defaultValue: '' })}
+                      className="inp"
                       {...register(`answers.${q.key}`)}
                     />
                   )}
                 </div>
               )
             })}
-          </fieldset>
+          </div>
         )}
 
-        <div>
-          <label htmlFor={`${ids}-message`} className="text-sm">
+        <div className="fld">
+          <label htmlFor={`${ids}-message`}>
             {t('quote.message')}
+            {star}
           </label>
           <textarea
             id={`${ids}-message`}
-            rows={5}
+            aria-required="true"
             aria-invalid={'message' in errors}
-            className="mt-2 border-neutral-400 bg-white p-5 aria-invalid:border-red-600 w-full rounded-card border"
+            placeholder={t('quote.messagePlaceholder')}
+            className="inp"
             {...register('message')}
           />
-          {'message' in errors && <p className="mt-1 text-sm text-red-700">{t('quote.invalid')}</p>}
+          {'message' in errors && <span className="err">{t('quote.invalid')}</span>}
         </div>
 
-        <div ref={widget} data-testid="turnstile" />
-        {'token' in errors && <p className="text-sm text-red-700">{t('quote.verify')}</p>}
+        {siteKey && <div ref={widget} data-testid="turnstile" />}
+        {'token' in errors && <p className="err">{t('quote.verify')}</p>}
         {failure && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="err">
             {t(`quote.${failure}`)}
           </p>
         )}
-        <p className="text-sm text-muted">{t('quote.privacy')}</p>
         <div>
-          <button type="submit" disabled={isSubmitting} className="btn bg-ink text-white">
+          <button type="submit" disabled={isSubmitting} className="btn btn-dark">
             {isSubmitting ? t('quote.sending') : t('quote.submit')}
+            {!isSubmitting && <Icon name="arrow" />}
           </button>
         </div>
+        <p className="note">
+          <Trans t={t} i18nKey="quote.privacy" components={{ a: <Link to={privacy} /> }} />
+        </p>
       </form>
     </section>
   )

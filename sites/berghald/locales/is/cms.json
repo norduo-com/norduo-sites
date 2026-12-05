@@ -107,7 +107,8 @@
           "label": "Sími"
         },
         "contactName": {
-          "label": "Tengiliður"
+          "label": "Tengiliður",
+          "help": "Birtist á tilboðsforminu sem „Eða hringdu beint í …“. Skrifaðu nafnið eins og það á að standa á eftir „í“, t.d. „Hjalta“."
         },
         "social": {
           "label": "Samfélagsmiðlar",

@@ -41,34 +41,23 @@
   "quote": {
     "name": "Nafn",
     "email": "Netfang",
-    "phone": "Sími (valfrjálst)",
-    "service": "Hvað vantar þig?",
-    "serviceNone": "Veldu þjónustu (valfrjálst)",
+    "phone": "Sími",
+    "service": "Tegund verks",
     "serviceOther": "Annað",
-    "message": "Segðu okkur frá verkinu",
-    "details": "Nánar um verkið",
-    "optional": "valfrjálst",
+    "message": "Lýsing á verki",
+    "messagePlaceholder": "Hvað viltu láta gera? T.d. hellulögn á innkeyrslu og stíg að húsinu.",
+    "required": "Reitir merktir <star>*</star> þarf að fylla út.",
+    "call": "Eða hringdu beint",
+    "callName": "Eða hringdu beint í {{name}}",
     "submit": "Senda fyrirspurn",
     "sending": "Sendi…",
-    "invalid": "Athugaðu þennan reit.",
+    "invalid": "Vinsamlegast fylltu út þennan reit.",
     "failed": "Fyrirspurnin fór ekki af stað. Reyndu aftur eða hringdu í okkur.",
     "verify": "Staðfestingin tókst ekki. Reyndu aftur.",
-    "privacy": "Með því að senda samþykkir þú að við geymum fyrirspurnina samkvæmt persónuverndarstefnunni.",
+    "privacy": "Við notum upplýsingarnar eingöngu til að svara fyrirspurninni og gera tilboð. Nánar í <a>persónuverndarstefnunni</a>.",
     "questions": {
-      "area": { "label": "Stærð svæðis (m²)" },
-      "state": {
-        "label": "Hvernig er svæðið núna?",
-        "options": {
-          "bare": "Ónýtt svæði",
-          "lawn": "Gras",
-          "paving": "Eldri hellulögn",
-          "other": "Annað"
-        }
-      },
-      "timing": {
-        "label": "Hvenær á verkið að hefjast?",
-        "options": { "asap": "Sem fyrst", "season": "Á þessu tímabili", "flexible": "Sveigjanlegt" }
-      },
+      "location": { "label": "Staðsetning", "placeholder": "Heimilisfang eða bæjarfélag" },
+      "area": { "label": "Áætluð stærð (m²)" },
       "count": { "label": "Fjöldi trjáa" },
       "height": {
         "label": "Hæð trjánna",

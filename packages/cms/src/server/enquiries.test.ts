@@ -60,6 +60,7 @@ function hooks(overrides: Partial<EnquiryHooks> = {}): EnquiryHooks {
 const body = {
   name: 'Jón',
   email: 'jon@example.com',
+  phone: '555 0100',
   message: 'Vantar hellulögn',
   locale: 'en',
   service: 'garden',
@@ -141,6 +142,7 @@ describe('POST /enquiries', () => {
     for (const payload of [
       { ...body, email: 'nope' },
       { ...body, name: '' },
+      { ...body, phone: '' },
       { ...body, message: 'x'.repeat(4001) },
       { ...body, locale: 'de' },
       { ...body, service: 'unknown' },
