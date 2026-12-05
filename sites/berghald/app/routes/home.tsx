@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next'
 import { blockMediaIds, Blocks, renderBlocks } from '~/components/Blocks'
 import type { ProjectCard } from '~/components/blocks/RecentProjects'
 import type { ServiceCard } from '~/components/blocks/ServicesCarousel'
-import { CallButton } from '~/components/CallButton'
 import { Hero } from '~/components/Hero'
 import { Photo } from '~/components/Photo'
 import { HOME_PROJECTS } from '~/content'
@@ -135,7 +134,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         words={header?.words ?? []}
       />
       <main id="main" className="scroll-mt-4 flex flex-col gap-s px-g pt-s">
-        <CallButton phone="691 8944" />
         <Blocks blocks={loaderData.blocks} />
         {loaderData.equipment.length > 0 && (
           <section aria-labelledby="equipment-heading">

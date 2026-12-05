@@ -7,7 +7,7 @@ import type { loader } from './routes/layout'
 
 type PageName = keyof typeof cms.pages
 
-/** Pages in the main menu and in the footer's legal line, in order. */
+/** Pages in the main menu and in the footer's legal line, in order (legal ones keep a fixed label). */
 export const MENU: readonly PageName[] = ['services', 'projects', 'about']
 export const LEGAL: readonly PageName[] = ['privacy', 'cookies']
 
@@ -39,7 +39,7 @@ export function useShell() {
     home,
     quote: `${home}#${QUOTE_ANCHOR}`,
     menu: MENU.map(link),
-    legal: LEGAL.map(link),
+    legal: LEGAL.map((name) => ({ ...link(name), label: t(`pages.${name}`) })),
     /** The current page in the other language, query string kept (the hash isn't sent to SSR). */
     switchTo: { locale: other, href: switchLocalePath(cms, pathname + search, other) },
     footer: data?.footer ?? null,
