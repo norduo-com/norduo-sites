@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { useMatches } from 'react-router'
 
 import { telHref, useShell } from '~/shell'
 
@@ -12,7 +13,9 @@ export function Footer() {
   const { t } = useTranslation('site')
   const shell = useShell()
   const { footer, settings } = shell
-  const cta = footer?.cta
+  // A page can leave the quote box out (the 404 page) with `handle.hideCta`.
+  const hideCta = useMatches().some((m) => (m.handle as { hideCta?: boolean } | undefined)?.hideCta)
+  const cta = hideCta ? undefined : footer?.cta
   return (
     <>
       {cta?.heading && (

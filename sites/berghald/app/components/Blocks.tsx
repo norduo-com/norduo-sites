@@ -140,9 +140,9 @@ export function renderBlocks(
           ? [{ type: 'steps', ...block.data, steps: block.data.steps }]
           : []
       case 'nextSteps':
-        // Drawn like Skref, without icons.
+        // Plain cards: no icons, numbers or rail.
         return block.data.steps?.length
-          ? [{ type: 'steps', ...block.data, steps: block.data.steps }]
+          ? [{ type: 'steps', plain: true, ...block.data, steps: block.data.steps }]
           : []
       case 'cookieTable':
         return [{ type: 'cookieTable', heading: block.data.heading }]

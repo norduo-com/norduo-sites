@@ -1,14 +1,16 @@
-import { pagePath } from '@norduo/cms'
 import { getPage } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 import { data } from 'react-router'
 
 import { PageHeader } from '~/components/PageHeader'
 import { cloudflare } from '~/context'
-import { localeOf, useLocale } from '~/locale'
+import { localeOf } from '~/locale'
 
 import cms from '../../cms.config'
 import type { Route } from './+types/not-found'
+
+/** The footer leaves out its quote box on this page. */
+export const handle = { hideCta: true }
 
 export function meta() {
   return [{ title: `404 · ${cms.site.name}` }, { name: 'robots', content: 'noindex' }]
@@ -28,7 +30,6 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 
 export default function NotFound({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation('site')
-  const locale = useLocale()
   const { header } = loaderData
   return (
     <>
@@ -37,11 +38,6 @@ export default function NotFound({ loaderData }: Route.ComponentProps) {
         heading={header?.heading ?? t('errors.notFoundHeading')}
         lead={header?.lead ?? t('errors.notFoundLead')}
       />
-      <main id="main" className="px-g pt-s2">
-        <a href={pagePath(cms, 'home', locale)} className="btn btn-dark">
-          {t('errors.home')}
-        </a>
-      </main>
     </>
   )
 }
