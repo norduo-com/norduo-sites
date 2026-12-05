@@ -135,7 +135,8 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
 
   async function pick(files: FileList | null) {
     setPhotoProblem(null)
-    if (!files?.length) return
+    // A drop while the last batch is still being prepared is ignored, like the disabled input.
+    if (!files?.length || preparing) return
     setPreparing(true)
     const added: PreparedPhoto[] = []
     let problem: string | null = null
@@ -151,7 +152,10 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
         problem = t(`quote.photos.${code}`, { name: file.name })
       }
     }
-    setPhotos((current) => [...current, ...added])
+    // The cap holds whatever `photos` was when this started.
+    const room = MAX_PHOTOS - photos.length
+    if (added.length > room) problem = t('quote.photos.tooMany', { max: MAX_PHOTOS })
+    setPhotos((current) => [...current, ...added].slice(0, MAX_PHOTOS))
     setPhotoProblem(problem)
     setPreparing(false)
   }
