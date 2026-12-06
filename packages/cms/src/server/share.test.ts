@@ -4,7 +4,13 @@ import { defineCms } from '../define'
 import { relation, text } from '../fields'
 import { type ShareImageSpec, shareKey } from '../share'
 import { testDatabase } from '../test/d1'
-import { createCmsApi, createShareRoute, fakeTranslator, shareImagePath } from './index'
+import {
+  createCmsApi,
+  createShareRoute,
+  fakeTranslator,
+  retryTranslations,
+  shareImagePath,
+} from './index'
 
 const cms = defineCms({
   site: {
@@ -114,6 +120,47 @@ describe('share images at publish', () => {
     const labels = render.mock.calls.map((c) => (c[0] as { label?: string }).label)
     expect(labels[0]).toBe('Hellulögn')
     expect(labels[1]).toEqual(expect.any(String))
+  })
+
+  it('makes the images again when a related item is renamed', async () => {
+    const res = await save('kinds', { name: 'Hellulögn' }, 'published')
+    const kind = (await res.json<{ slug: string }>()).slug
+    await save('projects', { title: 'Stétt', cover: 'c1', kinds: [kind] }, 'published')
+    await vi.waitFor(async () => {
+      expect(await keys()).toHaveLength(2)
+    })
+    await app.request(
+      `/admin/content/kinds/${kind}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ status: 'published', data: { name: 'Torflögn' } }),
+        headers: { 'content-type': 'application/json' },
+      },
+      env(),
+    )
+    await vi.waitFor(() => {
+      expect(render.mock.calls.map((c) => (c[0] as { label?: string }).label)).toContain('Torflögn')
+    })
+  })
+
+  it("makes the translated locale's image when the nightly retry translates it", async () => {
+    await app.request(
+      '/admin/content/projects?translate=0',
+      {
+        method: 'POST',
+        body: JSON.stringify({ status: 'published', data: { title: 'Garður', cover: 'c1' } }),
+        headers: { 'content-type': 'application/json' },
+      },
+      env(),
+    )
+    await vi.waitFor(async () => {
+      expect(await keys()).toHaveLength(2)
+    })
+    await retryTranslations(cms, env(), {
+      translator: fakeTranslator,
+      shareImage: { spec, render },
+    })
+    expect(await keys()).toHaveLength(3)
   })
 
   it('makes none for a draft, an item with no cover, or another collection', async () => {

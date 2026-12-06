@@ -18,7 +18,7 @@ import { deleteMedia, listMedia, mediaUses, setAlt } from './library'
 import { masterFromRaw, type MediaFailure, putRaw, storeBrowserMaster } from './media'
 import { getOverview } from './overview'
 import { resetContent } from './reset'
-import { makeShareImages, type ShareImageHook } from './share'
+import { makeShareImagesFor, type ShareImageHook } from './share'
 import {
   bumpContentVersion,
   fakeTranslator,
@@ -38,6 +38,7 @@ export { contentVersion, getPage, getSingleton, listPublished, pageHeaders } fro
 export {
   createShareRoute,
   makeShareImages,
+  makeShareImagesFor,
   type ShareImageHook,
   shareImagePath,
   type ShareRenderInput,
@@ -95,8 +96,18 @@ function translatorFor(config: CmsConfig, env: CmsBindings, hooks: CmsHooks): Tr
 export async function retryTranslations(config: CmsConfig, env: CmsBindings, hooks: CmsHooks = {}) {
   const translate = translatorFor(config, env, hooks)
   if (!translate) return
-  await retryPendingTranslations(env.DB, config, translate, (type, slug) =>
-    fieldsOfDocument(config, type, slug),
+  const { shareImage } = hooks
+  await retryPendingTranslations(
+    env.DB,
+    config,
+    translate,
+    (type, slug) => fieldsOfDocument(config, type, slug),
+    // A translated title changes the English image's key, so it is made now.
+    shareImage &&
+      (async (type, slug) => {
+        await makeShareImagesFor(config, env, shareImage, { type, slug }, config.site.url)
+        await bumpContentVersion(drizzle(env.DB)).run()
+      }),
   )
 }
 
@@ -207,7 +218,13 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
         )
       }
       if (shareImage) {
-        await makeShareImages(config, c.env, shareImage, { type, slug }, new URL(c.req.url).origin)
+        await makeShareImagesFor(
+          config,
+          c.env,
+          shareImage,
+          { type, slug },
+          new URL(c.req.url).origin,
+        )
         await bumpContentVersion(drizzle(c.env.DB)).run()
       }
     })().catch((error: unknown) => {

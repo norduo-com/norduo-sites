@@ -64,7 +64,7 @@ export default Sentry.withSentry(
     scheduled(_controller, env, ctx) {
       ctx.waitUntil(backupToR2(env))
       // After the 00:00 UTC reset of the free AI allowance: translations left pending.
-      ctx.waitUntil(retryTranslations(cms, env))
+      ctx.waitUntil(retryTranslations(cms, env, { shareImage }))
     },
   } satisfies ExportedHandler<Env>,
 )

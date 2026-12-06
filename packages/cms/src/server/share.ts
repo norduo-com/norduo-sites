@@ -89,6 +89,32 @@ export async function makeShareImages(
 }
 
 /**
+ * Makes the missing images an item's change affects: its own, and, when it is what other items
+ * show as their label (a service renamed), those items'. A changed name changes their key.
+ */
+export async function makeShareImagesFor(
+  config: CmsConfig,
+  env: ShareBindings,
+  hook: ShareImageHook,
+  item: { type: string; slug: string },
+  origin: string,
+): Promise<void> {
+  await makeShareImages(config, env, hook, item, origin)
+  const { spec } = hook
+  const labels = spec.labels
+  if (labels?.collection !== item.type) return
+  const { field } = labels
+  for (const type of spec.collections) {
+    const all = await listPublished(env.DB, config, type, { fields: [field] })
+    for (const other of all) {
+      const used = other.data[field]
+      if (Array.isArray(used) && used.includes(item.slug))
+        await makeShareImages(config, env, hook, { type, slug: other.slug }, origin)
+    }
+  }
+}
+
+/**
  * The path of an item's share image if it has been made, else null, so a loader never
  * points `og:image` at a file that isn't there. One R2 HEAD; pages are cached at the edge.
  */
