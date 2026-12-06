@@ -2,7 +2,7 @@ import { type MediaInfo, type PageOf, richTextToHtml, type RichTextValue } from 
 import { Fragment, type ReactNode } from 'react'
 
 import type cms from '../../cms.config'
-import { anchorOf } from '../anchors'
+import { uniqueAnchors } from '../anchors'
 import { CookieTable, type CookieTableBlock } from './blocks/CookieTable'
 import { Feature, type FeatureBlock } from './blocks/Feature'
 import { Intro, type IntroBlock } from './blocks/Intro'
@@ -69,6 +69,7 @@ export function renderBlocks(
   marks: Readonly<Record<string, string>> = {},
   ctx: RenderContext = {},
 ): RenderedBlock[] {
+  const anchor = uniqueAnchors()
   const href = ctx.href ?? ((link: string) => link)
   const button = (b: { label?: string; link?: string } | undefined) =>
     b?.label && b.link ? { label: b.label, href: href(b.link) } : undefined
@@ -78,7 +79,7 @@ export function renderBlocks(
         return [
           {
             type: 'text',
-            ...(block.data.heading ? { id: anchorOf(block.data.heading) } : {}),
+            ...(block.data.heading ? { id: anchor(block.data.heading) } : {}),
             heading: block.data.heading,
             html: richTextToHtml(block.data.body ?? [], marks),
           },
@@ -150,7 +151,7 @@ export function renderBlocks(
         return [
           {
             type: 'cookieTable',
-            ...(block.data.heading ? { id: anchorOf(block.data.heading) } : {}),
+            ...(block.data.heading ? { id: anchor(block.data.heading) } : {}),
             heading: block.data.heading,
           },
         ]
