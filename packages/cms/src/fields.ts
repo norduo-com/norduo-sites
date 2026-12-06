@@ -73,6 +73,11 @@ export function year<R extends boolean | undefined = undefined>(options: PlainOp
   return make('year', z.number().int().min(1900).max(2100), options)
 }
 
+/** A calendar date as `YYYY-MM-DD`, set by hand (not derived from when a document was saved). */
+export function date<R extends boolean | undefined = undefined>(options: PlainOptions<R> = {}) {
+  return make('date', z.iso.date(), options)
+}
+
 const month = z.number().int().min(1).max(12)
 export const monthRangeValue = z.object({ from: month, to: month })
 export type MonthRangeValue = z.infer<typeof monthRangeValue>

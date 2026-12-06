@@ -224,15 +224,14 @@
       "label": "Verkefnalisti"
     },
     "nextSteps": {
-      "label": "Næstu skref",
-      "note": "Sést ekki á vefnum enn."
+      "label": "Næstu skref"
     },
     "text": {
       "label": "Texti"
     },
     "cookieTable": {
       "label": "Vafrakökutafla",
-      "note": "Sést ekki á vefnum enn."
+      "note": "Aðeins fyrirsögnin er breytanleg hér. Raðirnar eru skrifaðar í kóða vefsins og Norduo breytir þeim."
     }
   },
   "marks": {
@@ -384,14 +383,35 @@
       "label": "Takk fyrir"
     },
     "privacy": {
-      "label": "Persónuverndarstefna"
+      "label": "Persónuverndarstefna",
+      "fields": {
+        "lastChanged": {
+          "label": "Síðast breytt",
+          "help": "Dagsetningin sem birtist á síðunni. Breyttu henni þegar efni stefnunnar breytist, ekki við smávægilegar leiðréttingar."
+        }
+      }
     },
     "cookies": {
       "label": "Vafrakökur",
-      "note": "Ekki breytanlegt hér: vafrakökutaflan er skrifuð í kóða vefsins, svo hún passi alltaf við kökurnar sem hann setur. Norduo breytir henni."
+      "note": "Ekki breytanlegt hér: vafrakökutaflan er skrifuð í kóða vefsins, svo hún passi alltaf við kökurnar sem hann setur. Norduo breytir henni.",
+      "fields": {
+        "lastChanged": {
+          "label": "Síðast breytt",
+          "help": "Dagsetningin sem birtist á síðunni. Breyttu henni þegar efni stefnunnar breytist, ekki við smávægilegar leiðréttingar."
+        }
+      }
     },
     "notFound": {
-      "label": "Síða fannst ekki (404)"
+      "label": "Síða fannst ekki (404)",
+      "fields": {
+        "image": {
+          "label": "Mynd"
+        },
+        "imageNote": {
+          "label": "Texti á myndinni",
+          "help": "Birtist í hvítum miða á myndinni, undir „Villa 404“."
+        }
+      }
     }
   }
 }

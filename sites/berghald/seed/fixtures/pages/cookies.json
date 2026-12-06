@@ -1,0 +1,35 @@
+{
+  "data": {
+    "title": "Vafrakökur",
+    "eyebrow": "Vafrakökur",
+    "heading": "Vafrakökustefna",
+    "lastChanged": "2026-12-01",
+    "blocks": [
+      {
+        "type": "text",
+        "data": {
+          "heading": "Hvað eru vafrakökur?",
+          "body": [{ "type": "p", "children": [{ "text": "Prufutexti um vafrakökur." }] }]
+        }
+      },
+      { "type": "cookieTable", "data": { "heading": "Vafrakökur sem við notum" } }
+    ]
+  },
+  "locales": {
+    "en": {
+      "title": "Cookies",
+      "eyebrow": "Cookies",
+      "heading": "Cookie policy",
+      "blocks": [
+        {
+          "type": "text",
+          "data": {
+            "heading": "What are cookies?",
+            "body": [{ "type": "p", "children": [{ "text": "Sample text about cookies." }] }]
+          }
+        },
+        { "type": "cookieTable", "data": { "heading": "The cookies we use" } }
+      ]
+    }
+  }
+}
