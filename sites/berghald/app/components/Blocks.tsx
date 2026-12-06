@@ -178,9 +178,12 @@ export function hasBlock(blocks: readonly RenderedBlock[], type: RenderedBlock['
 export function Blocks({
   blocks,
   slots = {},
+  inProse = false,
 }: {
   blocks: readonly RenderedBlock[]
   slots?: { serviceList?: ReactNode; projectList?: ReactNode }
+  /** Inside a `.prose` column (privacy, cookies), which styles text blocks itself. */
+  inProse?: boolean
 }) {
   return blocks.map((block, i) => {
     const key = `${block.type}-${String(i)}`
@@ -201,11 +204,16 @@ export function Blocks({
         return <Reviews key={key} block={block} />
       case 'text':
         return (
-          <section key={key} id={block.id} data-block="text">
-            {block.heading && <h2>{block.heading}</h2>}
+          <section
+            key={key}
+            id={block.id}
+            data-block="text"
+            className={inProse ? undefined : 'max-w-prose'}
+          >
+            {block.heading && <h2 className={inProse ? undefined : 'text-3xl'}>{block.heading}</h2>}
             {block.html && (
               <div
-                className="gap-4 flex flex-col"
+                className={`gap-4 flex flex-col ${inProse ? '' : 'mt-4'}`}
                 // richTextToHtml escapes every value, so this is never raw editor markup.
                 dangerouslySetInnerHTML={{ __html: block.html }}
               />

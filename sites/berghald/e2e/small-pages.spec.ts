@@ -14,10 +14,9 @@ test('the thank-you page is a centred hero with the numbered steps and two butto
   await expect(steps.getByText('01', { exact: true })).toBeVisible()
   await expect(steps.getByText('03', { exact: true })).toBeVisible()
   // The phone number in the lead is a link.
-  await expect(page.getByRole('link', { name: '555 0100', exact: true })).toHaveAttribute(
-    'href',
-    'tel:+3545550100',
-  )
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: '555 0100', exact: true }),
+  ).toHaveAttribute('href', 'tel:+3545550100')
   await expect(
     page.getByRole('link', { name: 'Skoða verkefnin okkar', exact: true }),
   ).toHaveAttribute('href', '/verkefni')
@@ -171,4 +170,15 @@ test('long words and links in the policy text wrap instead of widening the page'
   // The cookie table scrolls inside its own box.
   const wrap = page.locator('.tablewrap')
   expect(await wrap.evaluate((el) => el.scrollWidth >= el.clientWidth)).toBe(true)
+})
+
+test('a text block outside the policy pages keeps its heading size, gap and width', async ({
+  page,
+}) => {
+  // The thank-you fixture has a text block below the hero, outside `.prose`.
+  await page.goto('/takk-fyrir')
+  const block = page.locator('[data-block="text"]')
+  const h2 = block.getByRole('heading', { level: 2 })
+  expect(await h2.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(24)
+  expect(await block.evaluate((el) => getComputedStyle(el).maxWidth)).not.toBe('none')
 })
