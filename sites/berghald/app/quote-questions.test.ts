@@ -49,6 +49,11 @@ describe('cleanAnswers', () => {
     expect(cleanAnswers('trees', { height: 'high', work: 'Fella' })).toEqual({ height: 'high' })
   })
 
+  it('offers Annað (other) instead of a roof when clearing snow', () => {
+    expect(cleanAnswers('snow', { place: 'other' })).toEqual({ place: 'other' })
+    expect(cleanAnswers('snow', { place: 'roof' })).toEqual({})
+  })
+
   it('keeps a number answer written the way a person writes it, instead of losing it', () => {
     expect(cleanAnswers('crane', { weight: '1.500 kg', load: 'x'.repeat(300) })).toEqual({
       weight: '1.500 kg',

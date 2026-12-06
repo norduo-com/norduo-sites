@@ -26,7 +26,7 @@ export const QUESTIONS: Record<QuestionSet, readonly Question[]> = {
   snow: [
     { key: 'location', type: 'text' },
     { key: 'area', type: 'number' },
-    { key: 'place', type: 'choice', options: ['driveway', 'lot', 'roof'] },
+    { key: 'place', type: 'choice', options: ['driveway', 'lot', 'other'] },
     { key: 'frequency', type: 'choice', options: ['once', 'season'] },
   ],
   crane: [

@@ -249,6 +249,198 @@ html.lenis body {
     border: 1px solid currentcolor;
     font-weight: 400;
   }
+  /* Privacy and cookie pages: a contents list beside the text. */
+  .legalgrid {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: var(--spacing-in);
+    align-items: start;
+  }
+  .toc,
+  .prose {
+    overflow-wrap: anywhere;
+  }
+  .prose section,
+  .prose section > * {
+    min-width: 0;
+  }
+  .toc {
+    position: sticky;
+    top: 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 15px;
+  }
+  .toc a {
+    padding: 8px 12px;
+    border-radius: 10px;
+    color: var(--color-muted);
+  }
+  .toc a:hover {
+    background: #fff;
+    color: var(--color-ink);
+  }
+  .prose {
+    display: flex;
+    min-width: 0;
+    max-width: 760px;
+    flex-direction: column;
+    gap: clamp(28px, 3vw, 40px);
+  }
+  .prose section {
+    display: flex;
+    scroll-margin-top: 96px;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .prose h2 {
+    font-size: clamp(24px, 2.4vw, 30px);
+  }
+  .prose p,
+  .prose li {
+    color: #3a413d;
+    font-size: 17px;
+  }
+  .prose ul {
+    display: flex;
+    margin: 0;
+    padding-left: 22px;
+    flex-direction: column;
+    gap: 6px;
+    list-style: disc;
+  }
+  .prose ol {
+    padding-left: 22px;
+    list-style: decimal;
+  }
+  .prose a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color 0.2s;
+  }
+  .prose a:hover {
+    color: var(--color-green);
+    text-decoration-thickness: 2px;
+  }
+  .tablewrap {
+    overflow-x: auto;
+    border-radius: 16px;
+  }
+  .ctable {
+    width: 100%;
+    min-width: 560px;
+    overflow-wrap: normal;
+    border-collapse: collapse;
+    border-radius: 16px;
+    background: #fff;
+    font-size: 15px;
+  }
+  .ctable th,
+  .ctable td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--color-line);
+    text-align: left;
+    vertical-align: top;
+  }
+  .ctable th {
+    background: #edefea;
+    font-weight: 500;
+  }
+
+  /* Takk fyrir: the centred hero on the green box. */
+  .done {
+    display: flex;
+    min-height: min(820px, calc(100svh - 32px));
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-s2) var(--spacing-in) var(--spacing-in);
+    text-align: center;
+  }
+  .done-txt {
+    display: flex;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    max-width: 860px;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+  .done .lead a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .tick {
+    display: flex;
+    width: 112px;
+    height: 112px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--color-acc);
+    color: var(--color-ink);
+    box-shadow: 0 0 0 14px rgb(221 242 140 / 0.14);
+  }
+  .next {
+    display: grid;
+    width: 100%;
+    margin: 8px 0 4px;
+    padding: 26px 0 0;
+    border-top: 1px solid rgb(255 255 255 / 0.25);
+    grid-template-columns: repeat(3, 1fr);
+    gap: 28px;
+    list-style: none;
+  }
+  .next b {
+    display: block;
+    margin: 4px 0;
+    font-weight: 500;
+  }
+  .next small {
+    color: var(--color-acc);
+    font-size: 12px;
+  }
+  .next p {
+    color: rgb(255 255 255 / 0.75);
+    font-size: 14px;
+  }
+  .done-btns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  /* 404: the photo with its white chip. */
+  .dogfig {
+    position: relative;
+    overflow: hidden;
+    min-height: clamp(280px, 40vw, 520px);
+    margin: 0 var(--spacing-in);
+    border-radius: var(--radius-card);
+  }
+  .dogfig img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .dogfig figcaption {
+    position: absolute;
+    bottom: 14px;
+    left: 14px;
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: #fff;
+    color: var(--color-ink);
+    font-size: 14px;
+  }
+  .dogfig figcaption b {
+    display: block;
+    font-size: 16px;
+    font-weight: 500;
+  }
   .link {
     display: inline-flex;
     align-items: center;
@@ -587,6 +779,14 @@ html.lenis body {
       border-color 0.2s,
       box-shadow 0.2s;
   }
+  select.inp {
+    appearance: none;
+    padding-right: 44px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%231a1f1a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 16px center;
+    cursor: pointer;
+  }
   textarea.inp {
     height: 120px;
     padding: 12px 14px;
@@ -755,7 +955,31 @@ html.lenis body {
       display: none;
     }
   }
+  @media (max-width: 960px) {
+    .legalgrid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .toc {
+      position: static;
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .next {
+      grid-template-columns: 1fr;
+    }
+  }
   @media (max-width: 760px) {
+    .opts {
+      gap: 6px;
+    }
+    .opt {
+      min-height: 36px;
+      padding: 0 12px;
+    }
+    .fld label.opt {
+      padding: 0 12px;
+      font-size: 14px;
+    }
     .hero {
       min-height: calc(100svh - 8px);
     }
