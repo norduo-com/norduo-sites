@@ -129,7 +129,7 @@ Spacing and radius are fixed by `docs/spacing-system.md` (tokens in `packages/ui
 - **Container:** prototype content sits in `.wrap` = `padding: 0 g; max-width: 1440px; margin: auto`. Page headers and footer boxes are inside the gutter only. The repo currently uses `px-g` with no 1440px cap (see differences).
 - **Page rhythm:** header box → `s2` → first block → `s` between sections → CTA box (`mt-s`) → footer box (`mt-s2`, black) → "made by" line.
 - **Grids** (16px gap): services carousel (flex, snap-x, card `clamp(270px,26vw,340px)`); project grid `1.25fr 1fr 1fr` with first card spanning two rows; 3-up for values, reviews, project list; steps 4-up with a dashed rail; feature `1fr 1.1fr`; quote `0.8fr 1.2fr`; policy `260px 1fr`; project page `1fr 340px` (facts card sticky at `top: 96px`).
-- **Breakpoints:** prototype uses two: **1100px** (tablet: nav folds to menu, feature/story/quote/policy/project grids go single column, project grid and 3-up go 2-up, steps 2-up, rail hidden) and **760px** (mobile: see section 8). Tokens switch at `max-width: 767px`. The repo mixes Tailwind `lg` (1024), `md` (768) and `app.css` queries at 1100/960/760. For new CSS in `app.css` use 1100 and 760 to match the prototype; for utilities use `lg:`/`md:`.
+- **Breakpoints:** prototype uses two: **1100px** (tablet: nav folds to menu; feature, story, quote, policy and project-body grids go single column; project grid and project list go 2-up; steps 2-up, rail hidden; service rows stay two-column) and **760px** (mobile: see section 9). Tokens switch at `max-width: 767px`. The repo mixes Tailwind `lg` (1024), `md` (768) and `app.css` queries at 1100/960/760. For new CSS in `app.css` use 1100 and 760 to match the prototype; for utilities use `lg:`/`md:`.
 
 ## 5. Components
 
@@ -148,23 +148,25 @@ Spacing and radius are fixed by `docs/spacing-system.md` (tokens in `packages/ui
 
 - Pairs: on dark/green, `btn-acc` + `btn-line` (phone, with phone icon). On light, `btn-dark` + `btn-line`. One filled button per group.
 - Labels are verbs or the offer: "Fáðu tilboð", "Sjá öll verkefni", "Senda fyrirspurn", with `arrow` icon for forward moves.
-- No disabled style is defined in the prototype; submitting swaps the label to "Sendi…" and disables the button. Give disabled buttons `opacity-60` and `cursor-not-allowed` if needed.
-- Focus: prototype uses a 2px `ink` ring, offset 3px, radius 8, switching to `acc` inside dark/green boxes. The repo uses `currentColor`, which is equivalent on both.
+- The prototype defines no disabled style; submitting swaps the label to "Sendi…" and disables the button. The repo uses `disabled:opacity-50` (policy page); keep that.
+- Focus: prototype uses a 2px `ink` ring, offset 3px, radius 8, switching to `acc` inside dark/green boxes. The repo uses `currentColor` (white on dark boxes, no radius): a deliberate simplification, see Known differences.
 
 ### Links
 
 Inline links in prose and leads: underline, `underline-offset: 3px`, hover `green` (on dark: `acc`) with thicker underline. Nav links: underline on hover and `aria-current=page`.
 
-### Cards (built)
+### Cards
+
+Tags per card: service and project cards on the home page are **built** (`scard`, `pc`); the others are **built, differs** or **not built** as noted.
 
 - **Service card (`scard`)**: white, `rounded-card`, `p-cp` (24px bottom), 4:3 image `rounded-img`, `h3` 24, text 15 `muted`, `link`. Optional season chip: pill, 12/500, `#E6EFF9`/`#1F477F`.
 - **Project card (`pc`)**: same shell; image fills remaining height (min 180px) with a `cnt` chip bottom-right (`ink/75` pill, white 12px, photo icon + count); category label (12 uppercase `green`), `h3` 22, text 15, `link`.
 - **Hover:** card lifts `-6px` with `0 18px 40px rgb(20 24 26 / .08)`; photo scales 1.05-1.06 over 0.8s. Only clickable cards do this. Text-only cards (value, review, facts) do not move.
-- **Value card**: white, `p-tp`, 52px pale-green circle icon (`green` line icon 24px, stroke 1.5), `h3` 22, text 15 `muted`.
-- **Review**: white, `p-tp`, quote 18, name 500 + place 14 `muted`.
-- **Team person** (about): image card, portrait 4:5 photo (`rounded-img`), name 20/400, role 15 `muted`, optional phone link. Grid `auto-fill minmax(260px,1fr)`, max 760px (differs: repo uses 3-up 4:3).
-- **Tool card** on the dark tools box: `white/6` fill, image 4:3, name 20/400, text `white/70`.
-- **Facts card** (project): white, `p-tp`, `dl` with 12px uppercase `muted` terms, sticky.
+- **Value card** (built, differs): white, `p-tp`, 52px pale-green circle icon (`green` line icon 24px, stroke 1.5), `h3` 22, text 15 `muted`. Repo: `h3` is `text-xl` (20), body text is default size, no circle behind the icon.
+- **Review** (built): white, `p-tp`, quote 18, name 500 + place 14 `muted`.
+- **Team person** (about, differs): image card, portrait 4:5 photo (`rounded-img`), name 20/400, role 15 `muted`, optional phone link. Grid `auto-fill minmax(260px,1fr)`, max 760px. Repo: 3-up, 4:3 photo.
+- **Tool card** (differs): on the dark tools box, `white/6` fill, image 4:3, name 20/400, text `white/70`. Repo: equipment cards are white on the page background, no dark box.
+- **Facts card** (project, differs): white, `p-tp`, `dl` with 12px uppercase `muted` terms, sticky at `top: 96px`. Repo: same card, not sticky, terms use the 14px `eyebrow` style, sits in a `1fr 2fr` grid instead of `1fr 340px`.
 
 ### Navigation
 
@@ -202,22 +204,22 @@ The quote form sits in `bg-bg` `rounded-card` `p-tp` (18px on mobile) with `gap 
 
 Each page is a header box followed by sections; every section starts with an eyebrow + `.h2` (the `sechead` pattern: heading block left, an action `btn` or arrows right, wraps on narrow screens, `mb` `clamp(28px,4vw,48px)`).
 
-- **Hero (home, built, differs):** `bg-panel` `rounded-box`, min height `min(860px, 100svh - 16px)` (`100svh - 8px` on mobile). Nav on top; text block (max 620px) pinned to the bottom: kicker (uppercase 15), `h1`, optional lead, a row "Við sjáum um [rotating-words pill]" (pill 48px, `white/60` border, 22px words rolling up every 2.5s; first word only under reduced motion). Foot: "scroll down" `round` with bobbing arrow, plus social `round`s (hidden on mobile). A WebGL scene is meant to play over the gradient (prototype `canvas`; a separate ticket). While scrolling one viewport height the box scales to 0.94, radius grows 36 → 60, text lifts 140px and fades.
-- **Page header:** `PageHeader`: `bg-panel` box with the nav, then `pt-s2` row: eyebrow (`acc`), `h1` (max ~760px) left, `lead` (max 440px, `white/80`) right, bottom-aligned; box has `pb-in`. Detail pages add a back crumb ("Öll verkefni", 14px) above the eyebrow.
-- **Intro:** centred eyebrow, big text where words light up from 16% opacity to `ink` as it scrolls, then a `btn-line`.
-- **Services carousel:** section head with "see all" button and two `icon-btn` arrows (hidden on mobile where a full-width `btn-dark` follows the track); snap-x row of service cards that bleeds to the screen edge (negative `g` margin); drag to scroll with a mouse.
-- **Crane / feature box:** `bg-ink` `rounded-box` `p-in`, text left (eyebrow `acc`, `.h2`, lead `white/78`, outlined list pills 15/400 `white/40`, buttons `btn-acc` + `btn-line`), 4:3 `rounded-card` photo right that drifts slightly on scroll (photo is 115% tall). Single column below 1100. Light variant: white box, `green` eyebrow, `btn-dark`.
-- **Recent projects:** project grid (see layout), "see all" `btn-line` in the head.
-- **Steps:** four columns, 96px pale-green icon circles joined by a dashed rail. As the section scrolls, the rail fills `ink` and reached circles turn `ink` with an `acc` icon. Number (14/500 `green`) top. Mobile: one column, each step is a row (72px icon, title, number right, text below), no rail.
-- **Reviews:** 3-up cards; mobile = horizontal snap row at 85% width. Missing reviews are placeholders, never invented.
-- **Quote / contact box:** `bg-deep` box with `id` for anchor links (`scroll-mt`); left: eyebrow, `.h2`, lead, "or call" label, phone number at display size, email at 18px; right: the form (section 5).
+- **Hero (home, built, differs):** `bg-panel` `rounded-box`, min height `min(860px, 100svh - 16px)` (`100svh - 8px` on mobile). Nav on top; text block (max 620px) pinned to the bottom: kicker (uppercase 15), `h1`, optional lead, a row "[short lead-in] [rotating-words pill]" (pill 48px, `white/60` border, 22px words rolling up every 2.5s; first word only under reduced motion). Foot: "scroll down" `round` with bobbing arrow, plus social `round`s (hidden on mobile). A WebGL scene is meant to play over the gradient (prototype `canvas`; a separate ticket). While scrolling one viewport height the box scales to 0.94, radius grows 36 → 60, text lifts 140px and fades.
+- **Page header (built):** `PageHeader`: `bg-panel` box with the nav, then `pt-s2` row: eyebrow (`acc`), `h1` (max ~760px) left, `lead` (max 440px, `white/80`) right, bottom-aligned; box has `pb-in`. Detail pages add a back crumb ("Öll verkefni", 14px) above the eyebrow.
+- **Intro (built):** centred eyebrow, big text where words light up from 16% opacity to `ink` as it scrolls, then a `btn-line`.
+- **Services carousel (built):** section head with "see all" button and two `icon-btn` arrows (hidden on mobile where a full-width `btn-dark` follows the track); snap-x row of service cards that bleeds to the screen edge (negative `g` margin); drag to scroll with a mouse.
+- **Crane / feature box (built):** `bg-ink` `rounded-box` `p-in`, text left (eyebrow `acc`, `.h2`, lead `white/78`, outlined list pills 15/400 `white/40`, buttons `btn-acc` + `btn-line`), 4:3 `rounded-card` photo right that drifts slightly on scroll (photo is 115% tall). Single column below 1100. Light variant: white box, `green` eyebrow, `btn-dark`.
+- **Recent projects (built):** project grid (see layout), "see all" `btn-line` in the head.
+- **Steps (built):** four columns, 96px pale-green icon circles joined by a dashed rail. As the section scrolls, the rail fills `ink` and reached circles turn `ink` with an `acc` icon. Number (14/500 `green`) top. Mobile: one column, each step is a row (72px icon, title, number right, text below), no rail.
+- **Reviews (built):** 3-up cards; mobile = horizontal snap row at 85% width. Missing reviews are placeholders, never invented.
+- **Quote / contact box (not built):** `bg-deep` box with `id` for anchor links (`scroll-mt`); left: eyebrow, `.h2`, lead, "or call" label, phone number at display size, email at 18px; right: the form (section 5).
 - **CTA box:** `bg-deep` `rounded-box` `p-in`, `mt-s`, flex row aligned to bottom: eyebrow + `.h2` + lead (max 640px) left; `btn-acc` quote + `btn-line` phone right. Repo version has heading + one button only (differs).
 - **About: story/collage (built, differs):** two columns `1.1fr 1fr`, centre-aligned: collage (one tall photo spanning two rows + two stacked, gap 12, height `clamp(340px,36vw,520px)`, 420px on mobile, photos `rounded-card`) and text (eyebrow, `.h2`, lead, muted paragraph, `btn-line`).
-- **About: values:** 3 value cards. **Team:** see cards; section head has a short lead right. **Equipment/tools:** `bg-ink` box, `p-in`, head with lead, grid `auto-fill minmax(240px,1fr)` of tool cards.
-- **Services page:** a row of anchor pills (40px, 14px) then alternating service rows (`svc`): white `rounded-card` `p-cp`, 1:1 columns, 4:3 photo `rounded-img` and text (season chip, `h2` 30-40, text `muted`, 2-column check list with green check icons, `btn-line btn-sm` "see projects" + primary button). Every other row mirrors. The crane row is dark. Mobile: one column, photo first.
-- **Projects page:** filter chips, then 3-up `pc` grid (2-up ≤1100, 1-up ≤760); filtering hides cards in place and re-reveals the rest.
-- **Project page:** media grid `2fr 1fr` (one large + two small tiles, `rounded-card`, height `clamp(320px,42vw,600px)`; 1 or 2 photos reflow; a video tile gets a 64px `acc` play button; tiles open the lightbox; a white pill caption bottom-left), then body `1fr 340px` (eyebrow, `h2`, paragraphs 18px `muted` | sticky facts card), prev/next row under a `line` hairline (12px uppercase labels, titles, right-aligned next), then "more projects" 3-up.
-- **Thank-you (built):** the green panel with nav and a centred block (min height `min(820px, 100svh - 32px)`): 112px `acc` circle with a drawn check and two expanding rings, `h1`, `lead` (`white/85`, links underlined), a 3-column "what happens next" list under a `white/25` rule (small `acc` number, 500 title, 14px `white/75` text; stacks on mobile), then `btn-acc` + `btn-line`. Items fade in staggered.
+- **About: values, team, equipment (built, differs):** 3 value cards. **Team:** see cards; section head has a short lead right. **Equipment/tools:** `bg-ink` box, `p-in`, head with lead, grid `auto-fill minmax(240px,1fr)` of tool cards.
+- **Services page (built, close):** a row of anchor pills (40px, 14px) then alternating service rows (`svc`): white `rounded-card` `p-cp`, 1:1 columns, 4:3 photo `rounded-img` and text (season chip, `h2` 30-40, text `muted`, 2-column check list with green check icons, `btn-line btn-sm` "see projects" + primary button). Every other row mirrors. The crane row is dark. Mobile: one column, photo first.
+- **Projects page (built, differs):** filter chips (44px), then 3-up `pc` grid (2-up ≤1100, 1-up ≤760); filtering hides cards in place and re-reveals the rest. Repo: filter links, `md` 2-up and `lg` 3-up, plain cards (no category label or photo-count chip, 4px lift, no shadow or photo zoom) and a spinner overlay while loading.
+- **Project page (built, differs):** media grid `2fr 1fr` (one large + two small tiles, `rounded-card`, height `clamp(320px,42vw,600px)`; 1 or 2 photos reflow; a video tile gets a 64px `acc` play button; tiles open the lightbox; a white pill caption bottom-left), then body `1fr 340px` (eyebrow, `h2`, paragraphs 18px `muted` | sticky facts card), prev/next row under a `line` hairline (12px uppercase labels, titles, right-aligned next), then "more projects" 3-up. Repo: gallery is a plain 2-column grid (first tile spans both), no lightbox, no fixed height; facts left and text right; prev/next are underlined links with no hairline or labels; no "more projects".
+- **Thank-you (built, differs):** the green panel with nav and a centred block (min height `min(820px, 100svh - 32px)`): 112px `acc` circle with a drawn check and two expanding rings (repo: static circle and check), `h1` (`clamp(40px,5.4vw,80px)` / 1.05), `lead` (`white/85`, links underlined), a 3-column "what happens next" list under a `white/25` rule (small `acc` number, 500 title, 14px `white/75` text; stacks on mobile), then `btn-acc` + `btn-line`. Items fade in staggered (not built).
 - **404 (built):** panel header with eyebrow, `h1`, lead and `btn-acc` + `btn-line`; below, a `rounded-card` photo (min height `clamp(280px,40vw,520px)`) with a white caption chip bottom-left (16px/500 title, 14px text, 16px radius).
 - **Policy pages (built):** panel header, then `260px` sticky contents list (links 15, `muted`, hover white pill) beside prose (max 760px). Cookie table: white, 16px radius, 15px, `#EDEFEA` header, `line` row rules, horizontal scroll under 560px. Stacks at 960 (repo) / 1100 (prototype), contents list becoming wrapped pills.
 
@@ -229,7 +231,7 @@ Each page is a header box followed by sections; every section starts with an eye
 - Crop with `object-position` per image when a face or subject is near an edge; never stretch.
 - Alt text is real Icelandic description of the scene, written in Vefstjórn; decorative repeats (tool photos next to their name) use empty alt.
 - Videos: poster image, `controls autoplay muted playsinline loop` only inside the lightbox.
-- Icons: 24px viewBox line icons, stroke `currentColor`, 1.5-1.8, round caps; sizes 14-24 inline, 24-28 in circles. Use `Icon` and `BlockIcon`; do not add an icon font or a second set.
+- Icons: 24px viewBox line icons, stroke `currentColor`, 1.5-1.8; sizes 14-24 inline, 24-28 in circles. Use `Icon` and `BlockIcon`; do not add an icon font or a second set.
 
 ## 8. Motion
 
@@ -245,7 +247,7 @@ All motion respects `prefers-reduced-motion` (animations and transitions effecti
 ## 9. Responsive behaviour
 
 - Layout collapses at **1100** then **760**; touch targets are at least 44px (buttons 44/48/52, chips 44).
-- ≤1100: nav links fold into the menu; two-column boxes become single column; 3-up grids 2-up; steps 2-up without rail; footer columns in a 3-up row under the tagline.
+- ≤1100: nav links fold into the menu; feature, story, quote, policy and project-body grids become single column; project grid and project list 2-up; steps 2-up without rail; footer columns in a 3-up row under the tagline. Values, reviews and service rows keep their columns until 760.
 - ≤760: radii shrink (box 28, card 24); `tp` 22; hero fills `100svh - 8px`; hero socials, carousel arrows, nav quote button and "EN" text hide; carousel cards 80vw; all grids 1-up; reviews become a swipe row; steps become rows; quote form padding 18; footer stacks and centres; mobile sticky bar appears; cookie bar spans the width; lightbox arrows hide.
 - Sideways overflow is a bug: long words wrap (`hyphens-auto`, `overflow-wrap`), wide tables scroll inside their wrapper, grid children that hold long text get `min-width: 0`.
 
@@ -275,26 +277,31 @@ Don't
 
 Prototype vs repo today. Prototype wins for the look unless noted; fix when touching the area.
 
-| Area                              | Prototype                                                                 | Repo                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Breakpoints                       | 1100 / 760                                                                | Tailwind `lg` 1024, `md` 768; `app.css` has 1100, 960, 760; tokens at 767 |
-| Container                         | `.wrap` capped at 1440px                                                  | `px-g` only, no cap                                                       |
-| `.eyebrow`, `.lead`               | Default colour built in                                                   | Colourless; add `text-green`/`text-acc`, `text-muted`                     |
-| `.btn`                            | Transparent border on all variants, colour transitions, arrow nudge       | Lift only; no border/transition on colour, no arrow nudge                 |
-| Focus ring                        | `ink`, radius 8, `acc` in dark boxes                                      | `currentColor`, no radius                                                 |
-| `h1`                              | No hyphenation                                                            | `hyphens-auto wrap-anywhere` (intentional, keep)                          |
-| Logo                              | Wordmark image (26px)                                                     | Text "Berghald"                                                           |
-| Menu                              | Mini sticky header + circle-reveal full-screen overlay                    | `<details>` dropdown; no mini header                                      |
-| Mobile bar                        | Two-button pill bar, scroll-gated                                         | Single call button                                                        |
-| Footer                            | Wordmark, socials, "made by" line, 3 columns                              | Text, menu and contact columns, legal row                                 |
-| CTA box                           | Eyebrow, lead, quote + phone buttons                                      | Heading + one button                                                      |
-| Hero                              | Scroll shrinks to 0.94 over one viewport, radius 36 → 60, WebGL scene     | Shrinks over 800px, fixed radius, plain gradient                          |
-| Reveal                            | 1s/1.3s; also split words, clip-path photos, box scale-in, carousel slide | One fade/slide at 1.1s                                                    |
-| Image zoom on hover               | 1.06 (service), 1.05 (project)                                            | 1.05 both                                                                 |
-| Collage gap                       | 12px                                                                      | `gap-grid` (16px)                                                         |
-| About                             | Collage + story side by side, 4:5 team portraits, dark tools box          | Photos on top, 3-up 4:3 team and equipment cards                          |
-| Form, cookie bar, toast, lightbox | Specified (section 5)                                                     | Not on main when this was written                                         |
-| Missing tokens                    | Literal colours and small radii (section 2, 4)                            | No theme entries; add to `app.css` only when reused                       |
+| Area                              | Prototype                                                                                              | Repo                                                                                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Breakpoints                       | 1100 / 760                                                                                             | Tailwind `lg` 1024, `md` 768; `app.css` has 1100, 960, 760; tokens at 767                                                                                         |
+| Container                         | `.wrap` capped at 1440px                                                                               | `px-g` only, no cap                                                                                                                                               |
+| `.eyebrow`, `.lead`               | Default colour built in                                                                                | Colourless; add `text-green`/`text-acc`, `text-muted`                                                                                                             |
+| `.btn`                            | Transparent border on all variants, colour transitions, arrow nudge                                    | Lift only; no border/transition on colour, no arrow nudge                                                                                                         |
+| Focus ring                        | `ink`, radius 8, `acc` in dark boxes                                                                   | `currentColor`, no radius                                                                                                                                         |
+| `h1`                              | No hyphenation                                                                                         | `hyphens-auto wrap-anywhere` (intentional, keep)                                                                                                                  |
+| Logo                              | Wordmark image (26px)                                                                                  | Text "Berghald"                                                                                                                                                   |
+| Menu                              | Mini sticky header + circle-reveal full-screen overlay                                                 | `<details>` dropdown; no mini header                                                                                                                              |
+| Mobile bar                        | Two-button pill bar, scroll-gated                                                                      | Single call button                                                                                                                                                |
+| Footer                            | Wordmark, socials, "made by" line, 3 columns                                                           | Text, menu and contact columns, legal row                                                                                                                         |
+| CTA box                           | Eyebrow, lead, quote + phone buttons                                                                   | Heading + one button                                                                                                                                              |
+| Hero                              | Scroll shrinks to 0.94 over one viewport, radius 36 → 60, WebGL scene                                  | Shrinks over 800px, fixed radius, plain gradient                                                                                                                  |
+| Reveal                            | 1s/1.3s; also split words, clip-path photos, box scale-in, carousel slide                              | One fade/slide at 1.1s                                                                                                                                            |
+| Image zoom on hover               | 1.06 (service), 1.05 (project)                                                                         | 1.05 both                                                                                                                                                         |
+| Collage gap                       | 12px                                                                                                   | `gap-grid` (16px)                                                                                                                                                 |
+| About                             | Collage + story side by side, 4:5 team portraits, dark tools box                                       | Photos on top, 3-up 4:3 team and equipment cards                                                                                                                  |
+| Value card                        | `h3` 22, 52px pale-green icon circle                                                                   | `h3` 20, no circle                                                                                                                                                |
+| Services page                     | Secondary button `btn-line`, primary `btn-dark`/`btn-acc`, season chip token-like                      | `border border-current` and `bg-ink text-white` instead of the button classes; chip colours as arbitrary `bg-[#e6eff9]`; pill borders `neutral-400` not `#A9AFA9` |
+| Projects page                     | Chips 44px; 3-up until 1100; `pc` cards with category and count chip                                   | Chips about 40px; 2-up from 768, 3-up from 1024; plain cards, 4px lift, no zoom                                                                                   |
+| Project page                      | `2fr 1fr` media grid + lightbox, `1fr 340px` body with sticky facts, hairline prev/next, more projects | 2-col gallery, no lightbox, `1fr 2fr` body, non-sticky facts, plain prev/next links                                                                               |
+| Thank-you                         | Rings, drawn check, staggered "next" items                                                             | Static circle and check, no stagger                                                                                                                               |
+| Form, cookie bar, toast, lightbox | Specified (section 5)                                                                                  | Not on main when this was written                                                                                                                                 |
+| Missing tokens                    | Literal colours and small radii (section 2, 4)                                                         | No theme entries; add to `app.css` only when reused                                                                                                               |
 
 ## Agent quick reference
 
