@@ -38,6 +38,8 @@ export function Hero({
   const scale = useTransform(scrollY, SPAN, [1, 0.94])
   const lift = useTransform(scrollY, SPAN, [0, -140])
   const fade = useTransform(scrollY, [0, 500], [1, 0])
+  const sceneZoom = useTransform(scrollY, SPAN, [1, 1.18])
+  const sceneDrift = useTransform(scrollY, SPAN, [0, 40])
   const footFade = useTransform(scrollY, [0, 320], [1, 0])
   return (
     <header className="px-g pt-g">
@@ -45,7 +47,12 @@ export function Hero({
         className="bg-panel hero text-white relative isolate overflow-hidden rounded-box pb-in"
         style={animated ? { scale } : undefined}
       >
-        <HeroScene phone={phone} />
+        <motion.div
+          className="inset-0 pointer-events-none absolute -z-10"
+          style={animated ? { scale: sceneZoom, y: sceneDrift } : undefined}
+        >
+          <HeroScene phone={phone} />
+        </motion.div>
         <SiteNav />
         <div className="hero-body">
           <motion.div style={animated ? { y: lift, opacity: fade } : undefined}>

@@ -28,13 +28,11 @@ export function HeroScene({ phone }: { phone?: string | undefined }) {
 
     const start = async () => {
       try {
-        const { mount } = await import('./hero-scene')
+        const { mount, framingFor } = await import('./hero-scene')
         if (cancelled) return
-        const { width, height } = el.getBoundingClientRect()
         const scene = mount(cv, {
+          ...framingFor(window.innerWidth),
           phone,
-          width,
-          height,
           onFirstFrame: () => {
             setReady(true)
           },
@@ -51,17 +49,10 @@ export function HeroScene({ phone }: { phone?: string | undefined }) {
           sync()
         })
         io.observe(el)
-        const ro = new ResizeObserver(([entry]) => {
-          if (entry) scene.resize(entry.contentRect.width, entry.contentRect.height)
-        })
-        ro.observe(el)
         document.addEventListener('visibilitychange', sync)
         stops.push(
           () => {
             io.disconnect()
-          },
-          () => {
-            ro.disconnect()
           },
           () => {
             document.removeEventListener('visibilitychange', sync)
@@ -91,16 +82,26 @@ export function HeroScene({ phone }: { phone?: string | undefined }) {
   }, [phone])
 
   return (
-    <div
-      ref={box}
-      data-hero-poster
-      className="inset-0 pointer-events-none absolute -z-10"
-      aria-hidden="true"
-    >
+    <div ref={box} data-hero-poster className="inset-0 absolute" aria-hidden="true">
+      {/* The hero poster: the scene's final frame, one per framing. Rendered by
+          scripts/render-hero-posters.mjs. It is the LCP, so it is not lazy. */}
+      <picture>
+        <source media="(max-width: 760px)" srcSet="/hero/poster-sm.webp" type="image/webp" />
+        <source media="(max-width: 1100px)" srcSet="/hero/poster-md.webp" type="image/webp" />
+        <img
+          src="/hero/poster-lg.webp"
+          alt=""
+          width={1440}
+          height={860}
+          fetchPriority="high"
+          decoding="async"
+          className={`inset-0 absolute size-full object-cover transition-opacity duration-700 ${ready ? 'opacity-0' : 'opacity-100'}`}
+        />
+      </picture>
       <canvas
         ref={canvas}
         data-hero-canvas={ready ? 'ready' : 'loading'}
-        className={`size-full transition-opacity duration-700 ${ready ? 'opacity-100' : 'opacity-0'}`}
+        className={`relative size-full transition-opacity duration-700 ${ready ? 'opacity-100' : 'opacity-0'}`}
       />
     </div>
   )

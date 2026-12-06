@@ -60,6 +60,8 @@ test.describe('the 3D hero', () => {
     // Give the idle callback time to fire.
     await page.waitForTimeout(4_000)
     await expect(page.locator('[data-hero-canvas="loading"]')).toBeAttached()
+    // The poster image is still showing.
+    await expect(page.locator('[data-hero-poster] img')).toHaveCSS('opacity', '1')
     expect(chunks).toEqual([])
     await context.close()
   })
