@@ -48,7 +48,7 @@ export function Hero({
         style={animated ? { scale } : undefined}
       >
         <motion.div
-          className="inset-0 pointer-events-none absolute -z-10"
+          className="hero-stage"
           style={animated ? { scale: sceneZoom, y: sceneDrift } : undefined}
         >
           <HeroScene phone={phone} />

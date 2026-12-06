@@ -172,6 +172,13 @@ html.lenis body {
     flex-direction: column;
     transform-origin: 50% 0;
   }
+  /* Where the 3D scene and its poster sit: behind the whole box, or in the flow on phones. */
+  .hero-stage {
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+    pointer-events: none;
+  }
   .hero-body {
     display: flex;
     flex: 1;
@@ -786,10 +793,53 @@ html.lenis body {
       grid-template-columns: 1fr;
     }
   }
-  @media (max-width: 760px) {
+  /* Phone in portrait: the box is as tall as its content (nav, scene, text, scroll cue), not
+     the whole screen. The scene's 4:3 ratio matches the sm poster. */
+  @media (max-width: 760px) and (orientation: portrait) {
     .hero {
-      min-height: calc(100svh - 8px);
+      min-height: 0;
     }
+    .hero-stage {
+      position: relative;
+      inset: auto;
+      z-index: 0;
+      order: 1;
+      width: min(100%, 440px);
+      flex: none;
+      aspect-ratio: 4 / 3;
+      margin-inline: auto;
+    }
+    /* The text rises into the empty space under the floating island. */
+    .hero-body {
+      position: relative;
+      order: 2;
+      flex: none;
+      margin-top: -56px;
+    }
+    .hero-foot {
+      order: 3;
+    }
+  }
+  /* Phone on its side: the box stays inside the gutters (top and bottom) and everything in it
+     is tightened so it fits without being clipped. */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .hero {
+      min-height: calc(100svh - 2 * var(--spacing-g));
+    }
+    .hero .lead {
+      display: none;
+    }
+    .hero-body {
+      padding-top: 8px;
+    }
+    .hero-body > div {
+      gap: 8px;
+    }
+    .hero-foot {
+      padding-top: 12px;
+    }
+  }
+  @media (max-width: 760px) {
     .hero-body {
       padding-top: 20px;
     }
@@ -861,5 +911,12 @@ html.lenis body {
     .rev {
       scroll-snap-align: start;
     }
+  }
+}
+
+/* Outside the layers so it beats the heading's utility class: smaller heading on short screens. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero h1 {
+    font-size: clamp(28px, 9svh, 44px);
   }
 }

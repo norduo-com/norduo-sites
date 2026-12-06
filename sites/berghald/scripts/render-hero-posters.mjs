@@ -20,7 +20,7 @@ const FINAL_FRAME = 23.0
 
 // One per framing in `framingFor` (≤760, ≤1100, wider): CSS viewport, DPR the scene will use.
 const posters = [
-  { name: 'sm', width: 390, height: 560, dpr: 1.5 },
+  { name: 'sm', width: 440, height: 330, dpr: 1.5 },
   { name: 'md', width: 1000, height: 720, dpr: 1.5 },
   { name: 'lg', width: 1440, height: 860, dpr: 1.5 },
 ]

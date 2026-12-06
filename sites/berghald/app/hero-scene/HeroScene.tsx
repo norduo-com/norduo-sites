@@ -86,7 +86,11 @@ export function HeroScene({ phone }: { phone?: string | undefined }) {
       {/* The hero poster: the scene's final frame, one per framing. Rendered by
           scripts/render-hero-posters.mjs. It is the LCP, so it is not lazy. */}
       <picture>
-        <source media="(max-width: 760px)" srcSet="/hero/poster-sm.webp" type="image/webp" />
+        <source
+          media="(max-width: 760px) and (orientation: portrait)"
+          srcSet="/hero/poster-sm.webp"
+          type="image/webp"
+        />
         <source media="(max-width: 1100px)" srcSet="/hero/poster-md.webp" type="image/webp" />
         <img
           src="/hero/poster-lg.webp"
