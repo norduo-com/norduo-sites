@@ -20,6 +20,7 @@
   --color-deep: #23452a;
   --color-acc: #ddf28c;
   --color-line: #dde0d9;
+  --color-sage: #dce8d3;
 }
 
 @layer base {
@@ -100,6 +101,43 @@
   .btn-acc {
     background: var(--color-acc);
     color: var(--color-ink);
+  }
+}
+
+/* The Um okkur page, ported from the prototype: story collage and the team and equipment grids. */
+@layer components {
+  .collage {
+    display: grid;
+    height: 420px;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 12px;
+  }
+  .collage img {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius-card);
+    object-fit: cover;
+  }
+  .collage img:first-child {
+    grid-row: span 2;
+    object-position: 50% 30%;
+  }
+  .team-grid {
+    display: grid;
+    max-width: 760px;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: var(--spacing-grid);
+  }
+  .tool-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--spacing-grid);
+  }
+  @media (min-width: 768px) {
+    .collage {
+      height: clamp(340px, 36vw, 520px);
+    }
   }
 }
 

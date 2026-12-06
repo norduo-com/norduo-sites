@@ -15,3 +15,6 @@ worker-configuration.d.ts
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# Private design prototype (behind Access only); never commit it or its screenshots
+prufuvefur*
