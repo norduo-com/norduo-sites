@@ -2,10 +2,12 @@ import { getSingleton, pageHeaders } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 
+import { CallButton } from '~/components/CallButton'
 import { Footer } from '~/components/Footer'
 import { PageMotion } from '~/components/PageMotion'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
+import { useShell } from '~/shell'
 
 import cms from '../../cms.config'
 import type { Route } from './+types/layout'
@@ -22,7 +24,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     getSingleton(env.DB, cms, 'footer', { locale }),
     getSingleton(env.DB, cms, 'settings', {
       locale,
-      fields: ['company', 'kennitala', 'phone', 'email'],
+      fields: ['company', 'kennitala', 'phone', 'email', 'social'],
     }),
   ])
   const titles: Partial<Record<string, string>> = {}
@@ -34,6 +36,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
 
 export default function SiteLayout() {
   const { t } = useTranslation('site')
+  const { settings, quote } = useShell()
+  const phone = settings?.phone
   return (
     <>
       <a
@@ -44,6 +48,7 @@ export default function SiteLayout() {
       </a>
       <Outlet />
       <Footer />
+      {phone && <CallButton phone={phone} quote={quote} />}
       <PageMotion />
     </>
   )
