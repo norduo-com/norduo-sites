@@ -2,6 +2,8 @@ import { type MediaInfo, type PageOf, richTextToHtml, type RichTextValue } from 
 import { Fragment, type ReactNode } from 'react'
 
 import type cms from '../../cms.config'
+import { uniqueAnchors } from '../anchors'
+import { CookieTable, type CookieTableBlock } from './blocks/CookieTable'
 import { Feature, type FeatureBlock } from './blocks/Feature'
 import { Intro, type IntroBlock } from './blocks/Intro'
 import { type ProjectCard, RecentProjects, type RecentProjectsBlock } from './blocks/RecentProjects'
@@ -17,7 +19,7 @@ type StoredBlock = NonNullable<PageOf<typeof cms, 'home'>['blocks']>[number]
 
 /** A page's blocks as they go to the browser: rich text is turned into HTML on the server. */
 export type RenderedBlock =
-  | { type: 'text'; heading?: string; html: string }
+  | { type: 'text'; id?: string; heading?: string; html: string }
   | { type: 'quoteForm'; eyebrow?: string; heading?: string; lead?: string }
   | { type: 'serviceList' }
   | { type: 'projectList' }
@@ -27,6 +29,7 @@ export type RenderedBlock =
   | RecentProjectsBlock
   | StepsBlock
   | ReviewsBlock
+  | CookieTableBlock
 
 /** What the blocks that show other content (services, projects, photos) need from the loader. */
 export interface RenderContext {
@@ -66,6 +69,7 @@ export function renderBlocks(
   marks: Readonly<Record<string, string>> = {},
   ctx: RenderContext = {},
 ): RenderedBlock[] {
+  const anchor = uniqueAnchors()
   const href = ctx.href ?? ((link: string) => link)
   const button = (b: { label?: string; link?: string } | undefined) =>
     b?.label && b.link ? { label: b.label, href: href(b.link) } : undefined
@@ -75,6 +79,7 @@ export function renderBlocks(
         return [
           {
             type: 'text',
+            ...(block.data.heading ? { id: anchor(block.data.heading) } : {}),
             heading: block.data.heading,
             html: richTextToHtml(block.data.body ?? [], marks),
           },
@@ -137,6 +142,19 @@ export function renderBlocks(
         return block.data.steps?.length
           ? [{ type: 'steps', ...block.data, steps: block.data.steps }]
           : []
+      case 'nextSteps':
+        // Numbered, for the thank-you hero: no icons or rail.
+        return block.data.steps?.length
+          ? [{ type: 'steps', inHero: true, ...block.data, steps: block.data.steps }]
+          : []
+      case 'cookieTable':
+        return [
+          {
+            type: 'cookieTable',
+            ...(block.data.heading ? { id: anchor(block.data.heading) } : {}),
+            heading: block.data.heading,
+          },
+        ]
       case 'reviews':
         // Hidden until a review is added.
         return block.data.items?.length
@@ -161,9 +179,12 @@ export function hasBlock(blocks: readonly RenderedBlock[], type: RenderedBlock['
 export function Blocks({
   blocks,
   slots = {},
+  inProse = false,
 }: {
   blocks: readonly RenderedBlock[]
   slots?: { serviceList?: ReactNode; projectList?: ReactNode }
+  /** Inside a `.prose` column (privacy, cookies), which styles text blocks itself. */
+  inProse?: boolean
 }) {
   return blocks.map((block, i) => {
     const key = `${block.type}-${String(i)}`
@@ -178,15 +199,22 @@ export function Blocks({
         return <RecentProjects key={key} block={block} />
       case 'steps':
         return <Steps key={key} block={block} />
+      case 'cookieTable':
+        return <CookieTable key={key} block={block} />
       case 'reviews':
         return <Reviews key={key} block={block} />
       case 'text':
         return (
-          <section key={key} data-block="text" className="max-w-prose">
-            {block.heading && <h2 className="text-3xl">{block.heading}</h2>}
+          <section
+            key={key}
+            id={block.id}
+            data-block="text"
+            className={inProse ? undefined : 'max-w-prose'}
+          >
+            {block.heading && <h2 className={inProse ? undefined : 'text-3xl'}>{block.heading}</h2>}
             {block.html && (
               <div
-                className="mt-4 gap-4 flex flex-col"
+                className={`gap-4 flex flex-col ${inProse ? '' : 'mt-4'}`}
                 // richTextToHtml escapes every value, so this is never raw editor markup.
                 dangerouslySetInnerHTML={{ __html: block.html }}
               />
