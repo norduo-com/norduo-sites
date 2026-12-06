@@ -116,7 +116,7 @@ function ThankYou({
         </div>
       </PageHeader>
       {/* Always there, so the skip link has a target; padded only when it has content. */}
-      <main id="main" className={rest.length > 0 ? 'flex flex-col gap-s2 px-g pt-s2' : undefined}>
+      <main id="main" className={rest.length > 0 ? 'wrap flex flex-col gap-s2 pt-s2' : undefined}>
         <Blocks blocks={rest} />
       </main>
     </>
@@ -145,7 +145,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
         heading={header?.heading ?? header?.title ?? t(`pages.${name}`)}
         lead={header?.lead}
       />
-      <main id="main" className="px-g pt-s2">
+      <main id="main" className="wrap pt-s2">
         <div className="legalgrid">
           {contents.length > 0 && (
             <nav className="toc" aria-label={t('legal.toc')}>

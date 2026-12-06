@@ -140,7 +140,7 @@ export default function Project({ loaderData }: Route.ComponentProps) {
         heading={loaderData.title}
         lead={loaderData.summary}
       />
-      <main id="main" className="flex flex-col gap-s2 px-g pt-s2">
+      <main id="main" className="wrap flex flex-col gap-s2 pt-s2">
         <p>
           <a href={loaderData.all} className="underline underline-offset-4">
             ← {t('projects.back')}
