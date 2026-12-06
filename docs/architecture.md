@@ -135,7 +135,7 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 
 - **React + TypeScript**, built with **Vite**
 - **React Router** (framework mode): routing and SSR on the Worker
-- **Tailwind CSS**: spacing tokens from `docs/spacing-system.md`, in `packages/ui/src/tokens.css`
+- **Tailwind CSS**: spacing tokens from `docs/spacing-system.md`, in `packages/ui/src/tokens.css`; Berghald's colours, type, sections and motion in `sites/berghald/DESIGN.md`
 - **React Hook Form + Zod**: quote form and Vefstjórn forms. The Zod schemas are shared with the API.
 - **TanStack Query**: Vefstjórn data fetching, using Hono's typed RPC client
 - **3D hero: React Three Fiber (+ drei)**
