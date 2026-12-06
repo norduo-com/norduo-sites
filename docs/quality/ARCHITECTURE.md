@@ -8,16 +8,16 @@ The system is described in `docs/architecture.md` §1–§4: one Worker per site
 
 **Load reality (Phase 8).** Pre-launch, no real visitors. Sized for a small local business site after launch, with ads possible later (`docs/architecture.md` §11):
 
-| Quantity                      | Assumption                                                                        | Estimate                                                                 |
-| ----------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Page views                    | 200/day typical, 2,000/day on an ad campaign                                      | 0.002–0.02 req/s average; peak ×5 ≈ 0.1 req/s                            |
-| Worker requests per page view | 1 HTML + `.data`/`__manifest` on navigation + 10–15 `/img` (+ `/video`)           | ~15–20 (static `/assets` are served without the Worker)                  |
-| Worker requests/day           | 200–2,000 views × ~20, plus bots                                                  | 4k–40k of the **100k/day** free limit                                    |
-| D1 reads                      | 1 row per request (`content_version`), ~10 queries per uncached render            | well under the **5M rows/day** free limit                                |
-| D1 storage                    | ~40 documents × 2 locales × ~5 KB, plus media rows                                | < 5 MB of **5 GB**                                                       |
-| R2 storage                    | 300–500 photo masters × ~0.3 MB; videos ≤ 200 MB each; backups ~0.5 MB/night × 90 | photos ~150 MB; **videos dominate**: 10 GB holds ~50 maximum-size videos |
-| Image transformations/month   | ≤ 12 unique per photo (4 widths × 3 formats) + 1–2 at upload                      | 5,000 limit reached at **~350–400 photos** viewed in every variant       |
-| Uncached SSR renders          | every page once per data centre after each save, deploy or season turn            | dominated by bots on 404s today (Q07)                                    |
+| Quantity                      | Assumption                                                                        | Estimate                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Page views                    | 200/day typical, 2,000/day on an ad campaign                                      | 0.002–0.02 req/s average; peak ×5 ≈ 0.1 req/s                                                   |
+| Worker requests per page view | 1 HTML + `.data`/`__manifest` on navigation + 10–15 `/img` (+ `/video`)           | ~15–20 (static `/assets` are served without the Worker)                                         |
+| Worker requests/day           | 200–2,000 views × ~20, plus bots                                                  | 4k–40k of the **100k/day** free limit                                                           |
+| D1 reads                      | 1 row per request (`content_version`), ~10 queries per uncached render            | well under the **5M rows/day** free limit                                                       |
+| D1 storage                    | ~40 documents × 2 locales × ~5 KB, plus media rows                                | < 5 MB of **5 GB**                                                                              |
+| R2 storage                    | 300–500 photo masters × ~0.3 MB; videos ≤ 200 MB each; backups ~0.5 MB/night × 90 | photos ~150 MB; **videos dominate**: 10 GB holds ~50 maximum-size videos                        |
+| Image transformations/month   | 10 unique per photo (`media.ts:114-118`) + 1–2 at upload                          | 5,000 limit reached at **~450 photos** worst case, ~1,000 if every browser takes modern formats |
+| Uncached SSR renders          | every page once per data centre after each save, deploy or season turn            | dominated by bots on 404s today (Q07)                                                           |
 
 **What runs out first:** monthly image transformations (Q06), then Worker requests per day, since every photo is a Worker request (Q06). The 10 ms CPU per uncached render is the standing risk (`docs/architecture.md` §3); Q07 removes the avoidable part of it. None of these needs new machinery now.
 
@@ -85,5 +85,5 @@ Phase 9 (ddia-systems) score: **5/7 → 7/10.** The data model fits (self-contai
 | 2026-12-06 | Keep Drizzle inside `src/server/*`; no repository interfaces          | D1 is the only store and is shared by every site; pure rules are already tested without a DB; a port adds interface with no second implementation |
 | 2026-12-06 | Fix lost updates with a conditional update on `updated_at`, not locks | SQLite has no `SELECT … FOR UPDATE`; a precondition inside the existing batch is atomic and costs nothing                                         |
 | 2026-12-06 | No new datastore (KV, Durable Objects, Queues) for current needs      | All load is 2–3 orders of magnitude below free-tier limits; each trigger above names when to reconsider                                           |
-| 2026-12-06 | Keep the content version in D1, read on every request                 | One row read per request is cheap and keeps the cache key correct everywhere; but its place in the key must survive the Cache API (Q01)           |
+| 2026-12-06 | Keep the content version in D1, read on every request                 | One row read per request is cheap and keeps the cache key correct everywhere; watch that the fragment survives the Cache API (Q01)                |
 | 2026-12-06 | Keep D1 read replication off                                          | Admin read-your-writes would need Sessions bookmarks; no latency need yet                                                                         |
