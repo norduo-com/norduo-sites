@@ -75,7 +75,7 @@
       },
       "place": {
         "label": "Hvar á að moka?",
-        "options": { "driveway": "Innkeyrsla", "lot": "Bílastæði", "roof": "Þak" }
+        "options": { "driveway": "Innkeyrsla", "lot": "Bílastæði", "other": "Annað" }
       },
       "frequency": {
         "label": "Hversu oft?",

@@ -27,6 +27,8 @@ interface TurnstileApi {
     options: {
       sitekey: string
       action: string
+      /** `interaction-only` keeps the widget hidden unless the visitor has to do something. */
+      appearance: 'interaction-only'
       callback: (token: string) => void
       'expired-callback': () => void
       'error-callback': () => void
@@ -138,6 +140,7 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
         widgetId.current = turnstile.render(el, {
           sitekey: siteKey,
           action: TURNSTILE_ACTION,
+          appearance: 'interaction-only',
           callback: (token) => {
             setValue('token', token)
           },

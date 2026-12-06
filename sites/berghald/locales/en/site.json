@@ -75,7 +75,7 @@
       },
       "place": {
         "label": "Where should the snow be cleared?",
-        "options": { "driveway": "Driveway", "lot": "Car park", "roof": "Roof" }
+        "options": { "driveway": "Driveway", "lot": "Car park", "other": "Other" }
       },
       "frequency": {
         "label": "How often?",
