@@ -13,3 +13,14 @@ export function anchorOf(heading: string): string {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 }
+
+/** `anchorOf` that never gives two headings the same id: a repeat gets "-2", "-3"... */
+export function uniqueAnchors(): (heading: string) => string {
+  const seen = new Map<string, number>()
+  return (heading) => {
+    const base = anchorOf(heading)
+    const n = (seen.get(base) ?? 0) + 1
+    seen.set(base, n)
+    return n === 1 ? base : `${base}-${String(n)}`
+  }
+}
