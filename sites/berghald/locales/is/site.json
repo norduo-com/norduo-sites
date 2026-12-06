@@ -5,6 +5,7 @@
   "errors": {
     "notFound": "Síða fannst ekki",
     "generic": "Eitthvað fór úrskeiðis",
+    "preview": "Forskoðunartengillinn er útrunninn eða ógildur.",
     "home": "Fara á forsíðu",
     "notFoundEyebrow": "Villa 404",
     "notFoundHeading": "Hér er ekkert að sjá",

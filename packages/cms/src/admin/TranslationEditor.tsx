@@ -1,6 +1,7 @@
 import { type SyntheticEvent, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import type { ListedDoc } from '../define'
 import type { Field, Fields } from '../fields'
 import { fieldLabelKeys } from '../labels'
 import type { AdminDocument } from '../server'
@@ -65,6 +66,7 @@ interface EditorProps {
   drafts: boolean
   doc: EditorDoc
   previewPath?: string
+  preview?: (doc: ListedDoc) => string | null
   onSaved: (doc: EditorDoc & { slug: string }) => void
   onDeleted?: () => void
 }

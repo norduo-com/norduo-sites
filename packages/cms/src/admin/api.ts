@@ -55,6 +55,9 @@ export function adminApi(base: string) {
         approve?: string[]
       },
     ) => request<{ ok: true }>('PUT', path(type, slug), input),
+    /** A one-hour token for the draft's preview link (only collections with `preview`). */
+    previewToken: (type: string, slug: string) =>
+      request<{ token: string }>('POST', `${path(type, slug)}/preview`),
     remove: (type: string, slug: string) => request<{ ok: true }>('DELETE', path(type, slug)),
     /** A master the browser made (WebP, or JPEG when it can't encode WebP). */
     uploadMaster: (file: File) => {

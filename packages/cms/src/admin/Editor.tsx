@@ -2,6 +2,7 @@ import { type SyntheticEvent, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
+import type { ListedDoc } from '../define'
 import { type Fields, schemaOf } from '../fields'
 import { type AdminApi, ApiError, type Status } from './api'
 import { type FieldErrors, FieldInput } from './inputs'
@@ -58,6 +59,7 @@ export function Editor({
   drafts,
   doc,
   previewPath,
+  preview,
   onSaved,
   onDeleted,
 }: {
@@ -70,6 +72,8 @@ export function Editor({
   doc: EditorDoc
   /** The document's path on the site, for the Google preview of a seo() field. */
   previewPath?: string
+  /** The collection's `preview`: the item's public path, for the Forskoða button. */
+  preview?: (doc: ListedDoc) => string | null
   onSaved: (doc: EditorDoc & { slug: string }) => void
   onDeleted?: () => void
 }) {
@@ -87,30 +91,63 @@ export function Editor({
   const failure = (err: unknown, fallback: string) =>
     err instanceof ApiError && err.status === 401 ? t('errors.unauthorized') : t(fallback)
 
-  async function save(e: SyntheticEvent) {
-    e.preventDefault()
+  /** Validates and saves as `next`; the saved document, or null after showing why it failed. */
+  async function persist(next: Status) {
     setMessage(null)
     const parsed = schemaOf(fields).safeParse(values)
     if (!parsed.success) {
       setErrors(errorsFrom(parsed.error.issues, values))
       setMessage({ tone: 'error', text: t('errors.fixFields') })
-      return
+      return null
     }
     setErrors({})
     setBusy(true)
     try {
-      const input = { status: drafts ? status : 'published', data: values } as const
+      const input = { status: next, data: values } as const
       const slug = doc.slug ?? (await api.create(type, input)).slug
       if (doc.slug) await api.update(type, doc.slug, input)
       // The server fills some values itself (slugs), so show what it stored.
       const data = hasServerValues ? (await api.get(type, slug)).data : values
       setValues(data)
       setMessage({ tone: 'ok', text: t('editor.saved') })
-      onSaved({ slug, status: input.status, data })
+      const saved = { slug, status: input.status, data }
+      onSaved(saved)
+      return saved
     } catch (err) {
       setMessage({ tone: 'error', text: failure(err, 'errors.saveFailed') })
+      return null
     } finally {
       setBusy(false)
+    }
+  }
+
+  async function save(e: SyntheticEvent) {
+    e.preventDefault()
+    await persist(drafts ? status : 'published')
+  }
+
+  /**
+   * Saves as Drög (never publishes) and opens the public page with a one-hour link in a new
+   * tab. The tab is opened first, while the click still counts, so popup blockers allow it.
+   * If the save fails no preview opens and the form keeps its values.
+   */
+  async function openPreview() {
+    const tab = window.open('about:blank', '_blank')
+    const saved = await persist('draft')
+    if (!saved) {
+      tab?.close()
+      return
+    }
+    try {
+      const path = preview?.(saved)
+      if (!path) throw new Error('no preview path')
+      const { token } = await api.previewToken(type, saved.slug)
+      const url = `${path}?forskodun=${encodeURIComponent(token)}`
+      if (tab) tab.location.href = url
+      else window.open(url, '_blank')
+    } catch {
+      tab?.close()
+      setMessage({ tone: 'error', text: t('errors.previewFailed') })
     }
   }
 
@@ -174,6 +211,16 @@ export function Editor({
         >
           {busy ? t('actions.saving') : t('actions.save')}
         </button>
+        {preview && drafts && status === 'draft' && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void openPreview()}
+            className="rounded-lg px-4 py-2 ring-neutral-300 ring-1 disabled:opacity-60"
+          >
+            {t('actions.preview')}
+          </button>
+        )}
         {doc.slug && onDeleted && !confirmingDelete && (
           <button
             type="button"
