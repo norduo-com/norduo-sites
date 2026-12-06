@@ -188,7 +188,7 @@ export function AboutBlocks({ blocks }: { blocks: readonly AboutBlock[] }) {
           <section
             key={key}
             data-block="story"
-            className="md:grid-cols-[1.1fr_1fr] grid items-center gap-in"
+            className={`grid items-center gap-in ${block.images.length > 0 ? 'md:grid-cols-[1.1fr_1fr]' : ''}`}
           >
             {block.images.length > 0 && (
               <div className="collage" data-reveal="up">

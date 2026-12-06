@@ -123,6 +123,13 @@
     grid-row: span 2;
     object-position: 50% 30%;
   }
+  /* One photo fills the box; with two, the second is as tall as the first. */
+  .collage img:only-child {
+    grid-column: span 2;
+  }
+  .collage img:nth-child(2):last-child {
+    grid-row: span 2;
+  }
   .team-grid {
     display: grid;
     max-width: 760px;
