@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  date,
   email,
   type Fields,
   group,
@@ -43,6 +44,15 @@ describe('tel', () => {
     expect(valid(fields, { phone: '+354 691-8944' })).toBe(true)
     expect(valid(fields, { phone: 'hringdu' })).toBe(false)
     expect(valid(fields, { phone: '12' })).toBe(false)
+  })
+})
+
+describe('date', () => {
+  it('accepts a real calendar date and rejects other text', () => {
+    const fields = { when: date() }
+    expect(valid(fields, { when: '2026-12-01' })).toBe(true)
+    expect(valid(fields, { when: '2026-02-30' })).toBe(false)
+    expect(valid(fields, { when: '1.12.2026' })).toBe(false)
   })
 })
 

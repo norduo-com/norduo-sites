@@ -5,7 +5,13 @@
   "errors": {
     "notFound": "Síða fannst ekki",
     "generic": "Eitthvað fór úrskeiðis",
-    "home": "Fara á forsíðu"
+    "home": "Fara á forsíðu",
+    "notFoundEyebrow": "Villa 404",
+    "notFoundHeading": "Hér er ekkert að sjá",
+    "notFoundLead": "Síðan sem þú leitaðir að er ekki til eða hefur verið færð.",
+    "notFoundHome": "Fara á forsíðu",
+    "notFoundProjects": "Skoða verkefni",
+    "notFoundNote": "Hér stóð síða einu sinni."
   },
   "footer": {
     "pages": "Síður",
@@ -127,5 +133,42 @@
       "11": "nóvember",
       "12": "desember"
     }
+  },
+  "cookies": {
+    "name": "Heiti",
+    "setBy": "Aðili",
+    "purpose": "Tilgangur",
+    "lifetime": "Gildistími",
+    "type": "Flokkur",
+    "rows": {
+      "consent": {
+        "by": "Berghald",
+        "purpose": "Vistar val þitt um vafrakökur",
+        "lifetime": "12 mánuðir",
+        "type": "Nauðsynleg"
+      },
+      "ga": {
+        "by": "Google Analytics",
+        "purpose": "Greinir á milli notenda",
+        "lifetime": "2 ár",
+        "type": "Tölfræði"
+      },
+      "gaSession": {
+        "by": "Google Analytics",
+        "purpose": "Heldur utan um stöðu heimsóknar",
+        "lifetime": "2 ár",
+        "type": "Tölfræði"
+      }
+    },
+    "settings": "Breyta stillingum vafrakaka"
+  },
+  "legal": {
+    "lastChanged": "Síðast breytt: {{date}}",
+    "date": "{{day}}. {{month}} {{year}}",
+    "toc": "Efnisyfirlit"
+  },
+  "thanks": {
+    "projects": "Skoða verkefnin okkar",
+    "home": "Til baka á forsíðu"
   }
 }

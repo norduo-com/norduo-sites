@@ -5,7 +5,13 @@
   "errors": {
     "notFound": "Page not found",
     "generic": "Something went wrong",
-    "home": "Go to the home page"
+    "home": "Go to the home page",
+    "notFoundEyebrow": "Error 404",
+    "notFoundHeading": "Nothing to see here",
+    "notFoundLead": "The page you were looking for doesn't exist or has moved.",
+    "notFoundHome": "Go to the home page",
+    "notFoundProjects": "See projects",
+    "notFoundNote": "There used to be a page here."
   },
   "footer": {
     "pages": "Pages",
@@ -127,5 +133,42 @@
       "11": "November",
       "12": "December"
     }
+  },
+  "cookies": {
+    "name": "Name",
+    "setBy": "Party",
+    "purpose": "Purpose",
+    "lifetime": "Duration",
+    "type": "Category",
+    "rows": {
+      "consent": {
+        "by": "Berghald",
+        "purpose": "Stores your cookie choice",
+        "lifetime": "12 months",
+        "type": "Necessary"
+      },
+      "ga": {
+        "by": "Google Analytics",
+        "purpose": "Tells users apart",
+        "lifetime": "2 years",
+        "type": "Statistics"
+      },
+      "gaSession": {
+        "by": "Google Analytics",
+        "purpose": "Keeps track of the state of a visit",
+        "lifetime": "2 years",
+        "type": "Statistics"
+      }
+    },
+    "settings": "Change cookie settings"
+  },
+  "legal": {
+    "lastChanged": "Last changed: {{date}}",
+    "date": "{{day}} {{month}} {{year}}",
+    "toc": "Contents"
+  },
+  "thanks": {
+    "projects": "See our projects",
+    "home": "Back to the home page"
   }
 }
