@@ -3,6 +3,7 @@ import {
   createImageRoute,
   createVideoRoute,
   retryTranslations,
+  runEnquiryJobs,
 } from '@norduo/cms/server'
 import * as Sentry from '@sentry/cloudflare'
 import { Hono } from 'hono'
@@ -61,6 +62,8 @@ export default Sentry.withSentry(
       ctx.waitUntil(backupToR2(env))
       // After the 00:00 UTC reset of the free AI allowance: translations left pending.
       ctx.waitUntil(retryTranslations(cms, env))
+      // Enquiries: delete past retention, send those whose browser stopped, retry failed ones.
+      ctx.waitUntil(runEnquiryJobs(env, enquiryHooks))
     },
   } satisfies ExportedHandler<Env>,
 )

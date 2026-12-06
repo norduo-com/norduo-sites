@@ -1,4 +1,11 @@
-import type { EnquiryForm, EnquiryHooks, EnquiryMail } from '@norduo/cms/server'
+import type {
+  EnquiryForm,
+  EnquiryHooks,
+  EnquiryLinks,
+  EnquiryMail,
+  JobPageState,
+  JobPageText,
+} from '@norduo/cms/server'
 import { escapeHtml } from '@norduo/cms/server'
 import { getSingleton, listPublished } from '@norduo/cms/server'
 
@@ -42,7 +49,11 @@ async function recipients(env: Env): Promise<string[]> {
  * Icelandic whatever language the form was sent in (it says which). The service name is
  * looked up in Icelandic, and every answer is shown by its label, not its stored key.
  */
-async function mail(row: Parameters<EnquiryHooks['mail']>[0], env: Env): Promise<EnquiryMail> {
+async function mail(
+  row: Parameters<EnquiryHooks['mail']>[0],
+  env: Env,
+  links: EnquiryLinks,
+): Promise<EnquiryMail> {
   const t = i18nFor('is').getFixedT('is', 'cms')
   const site = i18nFor('is').getFixedT('is', 'site')
   const service = row.service
@@ -76,8 +87,16 @@ async function mail(row: Parameters<EnquiryHooks['mail']>[0], env: Env): Promise
     ...(answers.length
       ? ['', `${t('enquiryMail.details')}:`, ...answers.map(([k, v]) => `${k}: ${v}`)]
       : []),
+    ...(links.photos.length
+      ? [
+          '',
+          `${t('enquiryMail.photos')}:`,
+          ...links.photos.map((p) => `${t('enquiryMail.photo', { n: p.n + 1 })}: ${p.full}`),
+        ]
+      : []),
     '',
     t('enquiryMail.replyHint'),
+    ...(links.job ? ['', `${t('enquiryMail.markJob')}: ${links.job}`] : []),
   ].join('\n')
 
   const rows = (pairs: readonly (readonly [string, string])[]) =>
@@ -96,7 +115,23 @@ async function mail(row: Parameters<EnquiryHooks['mail']>[0], env: Env): Promise
     ...(answers.length
       ? [`<h3>${escapeHtml(t('enquiryMail.details'))}</h3>`, `<table>${rows(answers)}</table>`]
       : []),
+    ...(links.photos.length
+      ? [
+          `<h3>${escapeHtml(t('enquiryMail.photos'))}</h3>`,
+          // A thumbnail linking to the photo; one without a thumbnail (HEIC) is a text link.
+          ...links.photos.map((p) => {
+            const label = escapeHtml(t('enquiryMail.photo', { n: p.n + 1 }))
+            const shown = p.thumb
+              ? `<img src="${escapeHtml(p.thumb)}" alt="${label}" width="160" style="border:1px solid #ccc;margin:0 8px 8px 0">`
+              : label
+            return `<a href="${escapeHtml(p.full)}">${shown}</a>`
+          }),
+        ]
+      : []),
     `<p style="color:#555">${escapeHtml(t('enquiryMail.replyHint'))}</p>`,
+    ...(links.job
+      ? [`<p><a href="${escapeHtml(links.job)}">${escapeHtml(t('enquiryMail.markJob'))}</a></p>`]
+      : []),
   ].join('')
 
   // A newline in a subject would let a visitor add headers.
@@ -104,8 +139,20 @@ async function mail(row: Parameters<EnquiryHooks['mail']>[0], env: Env): Promise
   return { subject, text, html }
 }
 
+/** The page behind "Merkja sem verk", in Icelandic. */
+function jobPage(state: JobPageState): Promise<JobPageText> {
+  const t = i18nFor('is').getFixedT('is', 'cms')
+  return Promise.resolve({
+    lang: 'is',
+    title: t(`enquiryJob.${state}.title`),
+    text: t(`enquiryJob.${state}.text`),
+    ...(state === 'confirm' ? { button: t('enquiryJob.confirm.button') } : {}),
+  })
+}
+
 export const enquiryHooks: EnquiryHooks = {
   check: (form, env) => check(form, env),
   recipients: (env) => recipients(env),
-  mail: (row, env) => mail(row, env),
+  mail: (row, env, links) => mail(row, env, links),
+  jobPage: (state) => jobPage(state),
 }
