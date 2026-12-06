@@ -27,8 +27,14 @@ export function SiteNav() {
       aria-label={t('nav.main')}
       className="gap-6 pt-6 relative z-10 flex items-center justify-between px-in"
     >
-      <a href={shell.home} aria-label={t('nav.home')} className="shrink-0">
-        <img src="/logo_w.png" alt="Berghald" width="150" height="22" className="h-[26px] w-auto" />
+      <a href={shell.home} aria-label={t('nav.home')} className="min-w-0 shrink">
+        <img
+          src="/logo_w.png"
+          alt="Berghald"
+          width="174"
+          height="26"
+          className="h-auto w-[174px] max-w-full"
+        />
       </a>
       <div className="gap-9 lg:flex hidden">{links}</div>
       <div className="gap-3 flex items-center">

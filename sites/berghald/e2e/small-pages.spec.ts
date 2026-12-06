@@ -14,10 +14,9 @@ test('the thank-you page is a centred hero with the numbered steps and two butto
   await expect(steps.getByText('01', { exact: true })).toBeVisible()
   await expect(steps.getByText('03', { exact: true })).toBeVisible()
   // The phone number in the lead is a link.
-  await expect(page.getByRole('link', { name: '555 0100', exact: true })).toHaveAttribute(
-    'href',
-    'tel:+3545550100',
-  )
+  await expect(
+    page.getByRole('banner').getByRole('link', { name: '555 0100', exact: true }),
+  ).toHaveAttribute('href', 'tel:+3545550100')
   await expect(
     page.getByRole('link', { name: 'Skoða verkefnin okkar', exact: true }),
   ).toHaveAttribute('href', '/verkefni')
