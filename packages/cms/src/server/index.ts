@@ -267,7 +267,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
     const saved = await createDocument(drizzle(c.env.DB), config, type, input)
     if ('error' in saved) return c.json({ error: saved.issues ?? 'Unknown type' }, saved.error)
     translateLater(c, type, saved.slug, saved.rows)
-    return c.json({ slug: saved.slug }, 201)
+    return c.json({ slug: saved.slug, updatedAt: saved.updatedAt }, 201)
   })
 
   app.put('/admin/content/:type/:slug', async (c) => {
@@ -278,7 +278,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
     const saved = await updateDocument(drizzle(c.env.DB), config, type, slug, input)
     if ('error' in saved) return c.json({ error: saved.issues ?? 'Unknown type' }, saved.error)
     translateLater(c, type, slug, saved.rows)
-    return c.json({ ok: true })
+    return c.json({ ok: true, updatedAt: saved.updatedAt })
   })
 
   // A one-hour link token for one draft, for a collection that has a `preview` in its config.

@@ -4,6 +4,7 @@ import { documents, media, mediaRefs } from '../db/schema'
 import type { CmsConfig } from '../define'
 import type { Fields } from '../fields'
 import { type MediaUse, mediaUsesOf, removeFromGalleries } from '../media'
+import { isConflict, nextVersion, unlessChanged } from './guard'
 import { bumpContentVersion } from './translate'
 import { type Db, fieldsOfDocument } from './types'
 
@@ -101,6 +102,7 @@ async function documentsUsing(db: Db, config: CmsConfig, id: string) {
           slug: documents.slug,
           locale: documents.locale,
           data: documents.data,
+          updatedAt: documents.updatedAt,
         })
         .from(documents)
         // A subquery, not one condition per document: D1 allows 100 bound parameters.
@@ -150,12 +152,17 @@ export async function mediaUses(db: Db, config: CmsConfig, id: string): Promise<
 }
 
 export type DeleteMediaResult =
-  { ok: true } | { error: 'notFound' } | { error: 'inUse' | 'inGalleries'; uses: MediaUses }
+  | { ok: true }
+  | { error: 'notFound' }
+  | { error: 'inUse' | 'inGalleries'; uses: MediaUses }
+  /** A document that uses the photo was saved after it was read: nothing was deleted. */
+  | { error: 'conflict' }
 
 /**
  * Deletes a photo. Refused while an `image()` field uses it (it must be replaced there
  * first). Galleries that have it lose it, but only with `removeFromGalleries`, which
- * Vefstjórn sends after the editor confirms.
+ * Vefstjórn sends after the editor confirms. The galleries are rewritten from what was read,
+ * so if one of those documents changed meanwhile nothing is written (`conflict`).
  */
 export async function deleteMedia(
   db: Db,
@@ -171,20 +178,29 @@ export async function deleteMedia(
   if (uses.image.length) return { error: 'inUse', uses }
   if (uses.gallery.length && !options.removeFromGalleries) return { error: 'inGalleries', uses }
 
-  const now = new Date()
-  await db.batch([
-    db.delete(mediaRefs).where(eq(mediaRefs.mediaId, id)),
-    ...docs.flatMap((d) =>
-      d.rows.map((r) =>
-        db
-          .update(documents)
-          .set({ data: removeFromGalleries(d.fields, r.data, id), updatedAt: now })
-          .where(eq(documents.id, r.id)),
+  const seen = docs.flatMap((d) =>
+    d.rows.map((r) => ({ type: r.type, slug: r.slug, locale: r.locale, at: r.updatedAt })),
+  )
+  const now = nextVersion(seen)
+  try {
+    await db.batch([
+      unlessChanged(db, seen),
+      db.delete(mediaRefs).where(eq(mediaRefs.mediaId, id)),
+      ...docs.flatMap((d) =>
+        d.rows.map((r) =>
+          db
+            .update(documents)
+            .set({ data: removeFromGalleries(d.fields, r.data, id), updatedAt: now })
+            .where(eq(documents.id, r.id)),
+        ),
       ),
-    ),
-    db.delete(media).where(eq(media.id, id)),
-    bumpContentVersion(db),
-  ])
+      db.delete(media).where(eq(media.id, id)),
+      bumpContentVersion(db),
+    ])
+  } catch (err) {
+    if (isConflict(err)) return { error: 'conflict' }
+    throw err
+  }
   // D1 row first, then R2 (the order in media.ts); if this fails the sweeper removes the object.
   await bucket.delete(row.key)
   return { ok: true }

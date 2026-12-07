@@ -13,6 +13,7 @@ import {
   planLocale,
   type Translations,
 } from '../translate'
+import { isConflict, nextVersion, type Seen, unlessChanged } from './guard'
 import { bumpContentVersion } from './translate'
 import { type Db, fieldsOfDocument, isIdentifier, PAGES_TYPE } from './types'
 
@@ -28,6 +29,12 @@ export const saveInput = z.object({
   data: z.record(z.string(), z.unknown()),
   /** Translated locales only: keys of machine translations an editor approved. */
   approve: z.array(z.string().max(200)).max(500).optional(),
+  /**
+   * The `updatedAt` of the row the editor loaded. The save is refused with 409 `conflict` if
+   * the row has changed since; null means the editor loaded none, so it must not exist yet.
+   * Left out, the row is only checked against what the save itself read.
+   */
+  updatedAt: z.number().int().nullable().optional(),
 })
 export type SaveInput = z.infer<typeof saveInput>
 
@@ -57,10 +64,14 @@ export interface SaveFailure {
   issues?: unknown
 }
 
-/** A save that went through: its slug and rows (`todo` says what to translate next). */
+/**
+ * A save that went through: its slug and rows (`todo` says what to translate next), and the
+ * `updatedAt` it gave them, which the editor sends with its next save.
+ */
 export interface Saved {
   slug: string
   rows: SaveRow[]
+  updatedAt: number
 }
 
 const isCollection = (config: CmsConfig, type: string) => Object.hasOwn(config.collections, type)
@@ -124,6 +135,7 @@ const localeRows = (db: Db, type: string, slug: string) =>
       status: documents.status,
       data: documents.data,
       translations: documents.translations,
+      updatedAt: documents.updatedAt,
     })
     .from(documents)
     .where(and(eq(documents.type, type), eq(documents.slug, slug)))
@@ -247,6 +259,22 @@ function setRefs(db: Db, doc: { type: string; slug: string; locale: string }, id
   ]
 }
 
+const seenRow = (type: string, slug: string | null, locale: string, at?: Date | null): Seen => ({
+  type,
+  slug: slug ?? '',
+  locale,
+  at: at ?? null,
+})
+
+/**
+ * When the row being saved was last written, as far as the save knows: what the editor
+ * loaded, or, from a client that doesn't say, what the save itself read.
+ */
+function loaded(input: SaveInput, read: Date | undefined): Date | null {
+  if (input.updatedAt === undefined) return read ?? null
+  return input.updatedAt === null ? null : new Date(input.updatedAt)
+}
+
 /**
  * Validates a save against the type's fields and works out every row it writes. A save in
  * the default locale also rebuilds every other locale's row from it; a save in another
@@ -259,7 +287,14 @@ async function planSave(
   id: string | null,
   input: SaveInput,
 ): Promise<
-  SaveFailure | { status: 'draft' | 'published'; slugs: Record<string, string>; rows: SaveRow[] }
+  | SaveFailure
+  | {
+      status: 'draft' | 'published'
+      slugs: Record<string, string>
+      rows: SaveRow[]
+      /** Every row this save read or replaces, as it was: the batch fails if one has changed. */
+      seen: Seen[]
+    }
 > {
   const fields = fieldsOfDocument(config, type, id)
   if (!fields) return { error: 404 }
@@ -285,6 +320,11 @@ async function planSave(
       status: source.status,
       slugs: {},
       rows: [rowOf({ ...edited, data: data.data }, locale, fields)],
+      // The texts are checked against the source they were made from, and the row's own state.
+      seen: [
+        seenRow(type, id, defaultLocale, source.updatedAt),
+        seenRow(type, id, locale, loaded(input, own?.updatedAt)),
+      ],
     }
   }
 
@@ -307,7 +347,21 @@ async function planSave(
     return rowOf(planLocale(fields, values, prev), target, fields)
   })
   const main: SaveRow = { locale, data: values, translations: null, mediaIds, todo: [] }
-  return { status, slugs, rows: [main, ...targets] }
+  const rows = [main, ...targets]
+  // Other locales are rebuilt from what was just read, so they must not change before the write.
+  const seen = id
+    ? rows.map((r) =>
+        seenRow(
+          type,
+          id,
+          r.locale,
+          r === main
+            ? loaded(input, existing.find((e) => e.locale === r.locale)?.updatedAt)
+            : existing.find((e) => e.locale === r.locale)?.updatedAt,
+        ),
+      )
+    : []
+  return { status, slugs, rows, seen }
 }
 
 /** Creates a collection item, last in its order. */
@@ -346,7 +400,7 @@ export async function createDocument(
     ...save.rows.flatMap((r) => setRefs(db, { type, slug, locale: r.locale }, r.mediaIds)),
     bumpContentVersion(db),
   ])
-  return { slug, rows: save.rows }
+  return { slug, rows: save.rows, updatedAt: now.getTime() }
 }
 
 /** Saves one locale of a document; a singleton or page is created on its first save. */
@@ -367,7 +421,7 @@ export async function updateDocument(
     if (!exists) return { error: 404, issues: 'Not found' }
   }
 
-  const now = new Date()
+  const now = nextVersion(save.seen)
   const upserts = save.rows.map((r) => {
     const row = { ...rowValues(r), status: save.status, updatedAt: now }
     return db
@@ -375,19 +429,28 @@ export async function updateDocument(
       .values({ id: crypto.randomUUID(), type, slug, locale: r.locale, ...row })
       .onConflictDoUpdate({ target: [documents.type, documents.slug, documents.locale], set: row })
   })
-  await db.batch([
-    bumpContentVersion(db),
-    ...upserts,
-    // Drög/Birt belongs to the document, so every locale follows it.
-    db.update(documents).set({ status: save.status }).where(ofDoc),
-    db
-      .update(documents)
-      .set({ publishedAt: now })
-      .where(and(ofDoc, eq(documents.status, 'published'), sql`${documents.publishedAt} is null`)),
-    ...setSlugs(db, type, slug, save.slugs),
-    ...save.rows.flatMap((r) => setRefs(db, { type, slug, locale: r.locale }, r.mediaIds)),
-  ])
-  return { slug, rows: save.rows }
+  try {
+    await db.batch([
+      // First, so a row written since it was read stops the whole batch and nothing is saved.
+      unlessChanged(db, save.seen),
+      bumpContentVersion(db),
+      ...upserts,
+      // Drög/Birt belongs to the document, so every locale follows it.
+      db.update(documents).set({ status: save.status }).where(ofDoc),
+      db
+        .update(documents)
+        .set({ publishedAt: now })
+        .where(
+          and(ofDoc, eq(documents.status, 'published'), sql`${documents.publishedAt} is null`),
+        ),
+      ...setSlugs(db, type, slug, save.slugs),
+      ...save.rows.flatMap((r) => setRefs(db, { type, slug, locale: r.locale }, r.mediaIds)),
+    ])
+  } catch (err) {
+    if (isConflict(err)) return { error: 409, issues: 'conflict' }
+    throw err
+  }
+  return { slug, rows: save.rows, updatedAt: now.getTime() }
 }
 
 /** Deletes a collection item in every locale. Returns false for a type that isn't one. */
