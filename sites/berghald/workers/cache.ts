@@ -33,6 +33,32 @@ export function cacheUrl(url: URL): URL {
 }
 
 /**
+ * How long a page stays cached. A 404 gets a short one, so a bot probing made-up URLs costs one
+ * render an hour, not one per request (SSR plus D1 reads on a 10 ms CPU budget). Redirects (3xx)
+ * stay uncached: they are rare and cheap, and a cached one would outlive the slug change that
+ * caused it for as long as its TTL.
+ */
+const PAGE_TTL = 86400
+const NOT_FOUND_TTL = 3600
+
+/**
+ * The cache key: the page URL plus the versions the response depends on, as query params.
+ * They go in the query, not the fragment: the Cache API may ignore a fragment, and then every
+ * version would share one entry. `cacheUrl` drops any `__`-prefixed param a visitor sends, so
+ * these can't clash with, or be forged by, a real request.
+ */
+function versionedUrl(
+  page: URL,
+  parts: { version: number | string; deploy: string; season: string },
+): string {
+  const key = new URL(page)
+  key.searchParams.set('__v', String(parts.version))
+  key.searchParams.set('__d', parts.deploy)
+  key.searchParams.set('__s', parts.season)
+  return key.href
+}
+
+/**
  * A page opened with a preview token (Forskoða): never read from or written to the cache, never
  * stored by a browser or proxy, and never indexed, whatever the status (a bad token's 403 too).
  */
@@ -67,7 +93,7 @@ export async function withPageCache(
   const deploy = env.CF_VERSION_METADATA.id
   const page = cacheUrl(url)
   const season = seasonOf(new Date())
-  const key = new Request(`${page.href}#v=${version}&d=${deploy}&s=${season}`)
+  const key = new Request(versionedUrl(page, { version, deploy, season }))
   const cache = await caches.open('pages')
 
   const hit = await cache.match(key)
@@ -75,9 +101,10 @@ export async function withPageCache(
 
   // Rendered from the same URL as the key, so a cached page never depends on a dropped param.
   const response = await render(page.href === url.href ? request : new Request(page, request))
-  if (response.ok && !response.headers.has('set-cookie')) {
+  const ttl = response.ok ? PAGE_TTL : response.status === 404 ? NOT_FOUND_TTL : 0
+  if (ttl > 0 && !response.headers.has('set-cookie')) {
     const copy = new Response(response.clone().body, response)
-    copy.headers.set('cache-control', 'public, max-age=86400')
+    copy.headers.set('cache-control', `public, max-age=${String(ttl)}`)
     ctx.waitUntil(cache.put(key, copy))
   }
   return response
