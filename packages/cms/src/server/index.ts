@@ -180,9 +180,11 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
         c.req.header('cf-connecting-ip'),
         new URL(c.req.url).origin,
       )
-      return result.ok
-        ? c.json({ ok: true, id: result.id, uploads: result.uploads, finish: result.finish })
-        : c.json({ error: 'Rejected' }, result.status)
+      if (result.ok) {
+        return c.json({ ok: true, id: result.id, uploads: result.uploads, finish: result.finish })
+      }
+      // `reason` (403 only) is Cloudflare's own error code, e.g. invalid-input-secret.
+      return c.json({ error: 'Rejected', reason: result.reason }, result.status)
     })
     app.put('/enquiries/:id/photos/:n/:kind', async (c) => {
       const { id, n, kind } = c.req.param()

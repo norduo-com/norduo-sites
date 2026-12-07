@@ -194,6 +194,20 @@ describe('POST /enquiries', () => {
     expect(res.status).toBe(413)
   })
 
+  it('says why the Turnstile check failed, with Cloudflare’s error codes', async () => {
+    const real = hooks({ verifyHuman: undefined })
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ success: false, 'error-codes': ['invalid-input-secret'] }),
+    )
+    const res = await post(real, body, { TURNSTILE_SECRET: 's' })
+    expect(res.status).toBe(403)
+    expect(await res.json()).toEqual({ error: 'Rejected', reason: 'invalid-input-secret' })
+    expect(await (await post(real, body)).json()).toEqual({
+      error: 'Rejected',
+      reason: 'no-secret',
+    })
+  })
+
   it('accepts the answer of Cloudflare’s test keys, which carries no action', async () => {
     const real = hooks({ verifyHuman: undefined })
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(

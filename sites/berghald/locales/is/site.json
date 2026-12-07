@@ -61,6 +61,7 @@
     "invalid": "Vinsamlegast fylltu út þennan reit.",
     "failed": "Fyrirspurnin fór ekki af stað. Reyndu aftur eða hringdu í okkur.",
     "verify": "Staðfestingin tókst ekki. Reyndu aftur.",
+    "verifyLoad": "Ekki tókst að hlaða staðfestingunni. Endurhladdu síðuna og reyndu aftur.",
     "privacy": "Við notum upplýsingarnar eingöngu til að svara fyrirspurninni og gera tilboð. Nánar í <a>persónuverndarstefnunni</a>.",
     "questions": {
       "location": {

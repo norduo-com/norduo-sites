@@ -127,13 +127,17 @@ export function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
-/** Turnstile's siteverify: the token must be fresh, from this form (action) and ours (secret). */
-export async function verifyTurnstile(
+/**
+ * Turnstile's siteverify: the token must be fresh, from this form (action) and ours (secret).
+ * Returns null when it passes, else why not: `no-secret`, `unreachable`, `http-<status>`, or
+ * Cloudflare's own error codes (`invalid-input-secret`, `timeout-or-duplicate`, ...).
+ */
+export async function turnstileFailure(
   token: string,
   ip: string | undefined,
   env: EnquiryBindings,
-): Promise<boolean> {
-  if (!env.TURNSTILE_SECRET) return env.ENVIRONMENT === 'development'
+): Promise<string | null> {
+  if (!env.TURNSTILE_SECRET) return env.ENVIRONMENT === 'development' ? null : 'no-secret'
   try {
     const res = await fetch(SITEVERIFY, {
       method: 'POST',
@@ -144,10 +148,7 @@ export async function verifyTurnstile(
         ...(ip ? { remoteip: ip } : {}),
       }),
     })
-    if (!res.ok) {
-      console.warn('Turnstile siteverify answered', { status: res.status })
-      return false
-    }
+    if (!res.ok) return `http-${String(res.status)}`
     const result = await res.json<{
       success: boolean
       action?: string
@@ -157,17 +158,12 @@ export async function verifyTurnstile(
     // Cloudflare's test keys answer with no action; they say so in the metadata, and only
     // when the secret configured is one of the test secrets.
     const tested = result.metadata?.result_with_testing_key === true
-    const ok = result.success && (tested || result.action === TURNSTILE_ACTION)
-    if (!ok) {
-      console.warn('Turnstile check failed', {
-        codes: result['error-codes'],
-        action: result.action,
-      })
-    }
-    return ok
-  } catch (err) {
-    console.warn('Turnstile siteverify unreachable', err)
-    return false
+    if (result.success && (tested || result.action === TURNSTILE_ACTION)) return null
+    return result.success
+      ? `action-${result.action ?? 'none'}`
+      : (result['error-codes'] ?? []).join(',') || 'rejected'
+  } catch {
+    return 'unreachable'
   }
 }
 
@@ -179,7 +175,7 @@ export type EnquiryResult =
       uploads: string[]
       finish?: string
     }
-  | { ok: false; status: 400 | 403 }
+  | { ok: false; status: 400 | 403; reason?: string }
 
 const prefixOf = (id: string) => `enquiries/${id}/`
 const photoKey = (id: string, n: number, kind: PhotoKind) => `${prefixOf(id)}${String(n)}.${kind}`
@@ -205,8 +201,15 @@ export async function receiveEnquiry(
   const parsed = enquirySchema(locales).safeParse(body)
   if (!parsed.success) return { ok: false, status: 400 }
   const { token, photos, ...form } = parsed.data
-  const verify = hooks.verifyHuman ?? verifyTurnstile
-  if (!(await verify(token, ip, env))) return { ok: false, status: 403 }
+  const failure = hooks.verifyHuman
+    ? (await hooks.verifyHuman(token, ip, env))
+      ? null
+      : 'rejected'
+    : await turnstileFailure(token, ip, env)
+  if (failure !== null) {
+    console.warn('Enquiry refused: Turnstile check failed', { reason: failure })
+    return { ok: false, status: 403, reason: failure }
+  }
   const checked = await hooks.check(form, env)
   if (!checked) return { ok: false, status: 400 }
 
