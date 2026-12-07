@@ -237,6 +237,8 @@ export async function retryPendingTranslations(
   config: CmsConfig,
   translate: Translator,
   fieldsOf: (type: string, slug: string) => Fields | undefined,
+  /** Runs after a document's texts were translated, e.g. to make its share image. */
+  after?: (type: string, slug: string) => Promise<void>,
 ): Promise<void> {
   const { results } = await d1
     .prepare(
@@ -255,6 +257,15 @@ export async function retryPendingTranslations(
       from: config.site.defaultLocale,
       to: r.locale,
     })
+    try {
+      await after?.(r.type, r.slug)
+    } catch (error) {
+      console.warn('after-translation work failed', {
+        type: r.type,
+        slug: r.slug,
+        error: String(error),
+      })
+    }
     if (!more) return
   }
 }
