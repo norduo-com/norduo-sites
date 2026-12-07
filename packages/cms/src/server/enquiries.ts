@@ -144,17 +144,29 @@ export async function verifyTurnstile(
         ...(ip ? { remoteip: ip } : {}),
       }),
     })
-    if (!res.ok) return false
+    if (!res.ok) {
+      console.warn('Turnstile siteverify answered', { status: res.status })
+      return false
+    }
     const result = await res.json<{
       success: boolean
       action?: string
+      'error-codes'?: string[]
       metadata?: { result_with_testing_key?: boolean }
     }>()
     // Cloudflare's test keys answer with no action; they say so in the metadata, and only
     // when the secret configured is one of the test secrets.
     const tested = result.metadata?.result_with_testing_key === true
-    return result.success && (tested || result.action === TURNSTILE_ACTION)
-  } catch {
+    const ok = result.success && (tested || result.action === TURNSTILE_ACTION)
+    if (!ok) {
+      console.warn('Turnstile check failed', {
+        codes: result['error-codes'],
+        action: result.action,
+      })
+    }
+    return ok
+  } catch (err) {
+    console.warn('Turnstile siteverify unreachable', err)
     return false
   }
 }
