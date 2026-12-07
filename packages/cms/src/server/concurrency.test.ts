@@ -83,14 +83,18 @@ interface Stored {
 const stored = async (type: string, slug: string, locale = 'is') =>
   (await call('GET', `/admin/content/${type}/${slug}?locale=${locale}`)).json<Stored>()
 
-/** A database whose next batch is preceded by `rival`: another editor saving in between. */
-function racing(rival: () => Promise<unknown>): Db {
+/**
+ * A database whose batches are preceded by `rival`, up to `times` of them: another editor
+ * saving between this one's read and its write.
+ */
+function racing(rival: () => Promise<unknown>, times = Infinity): Db {
   const real = drizzle(db.d1)
+  let left = times
   return new Proxy(real, {
     get(target, key) {
       if (key !== 'batch') return Reflect.get(target, key) as unknown
       return async (...args: Parameters<Db['batch']>) => {
-        await rival()
+        if (left-- > 0) await rival()
         return target.batch(...args)
       }
     },
@@ -174,14 +178,24 @@ describe('saving with the updatedAt the editor loaded', () => {
     expect((await stored('equipment', slug, 'en')).data.name).toBe('Crane truck')
   })
 
-  it('an English edit made while an Icelandic save is in flight gets that save a 409', async () => {
+  const englishEdit = (slug: string) => () =>
+    updateDocument(drizzle(db.d1), cms, 'equipment', slug, {
+      locale: 'en',
+      data: { name: 'Crane truck' },
+    })
+
+  it('an English edit made while an Icelandic save is in flight survives it: the save reads again', async () => {
     const { slug } = await create('equipment', { name: 'Kranabíll' })
-    const rival = () =>
-      updateDocument(drizzle(db.d1), cms, 'equipment', slug, {
-        locale: 'en',
-        data: { name: 'Crane truck' },
-      })
-    const result = await updateDocument(racing(rival), cms, 'equipment', slug, {
+    const result = await updateDocument(racing(englishEdit(slug), 1), cms, 'equipment', slug, {
+      data: { name: 'Kranabíll' },
+    })
+    expect(result).toMatchObject({ slug })
+    expect((await stored('equipment', slug, 'en')).data.name).toBe('Crane truck')
+  })
+
+  it('English edits that keep landing during an Icelandic save get it a 409, and nothing is written', async () => {
+    const { slug } = await create('equipment', { name: 'Kranabíll' })
+    const result = await updateDocument(racing(englishEdit(slug)), cms, 'equipment', slug, {
       data: { name: 'Kranabíll 2' },
     })
     expect(result).toEqual({ error: 409, issues: 'conflict' })
@@ -189,15 +203,28 @@ describe('saving with the updatedAt the editor loaded', () => {
     expect((await stored('equipment', slug)).data.name).toBe('Kranabíll')
   })
 
-  it('an English save whose Icelandic source changed meanwhile gets a 409', async () => {
+  it('an English save whose Icelandic source changed meanwhile is made again from the new source', async () => {
     const { slug } = await create('equipment', { name: 'Kranabíll' })
     const rival = () =>
       updateDocument(drizzle(db.d1), cms, 'equipment', slug, { data: { name: 'Kranabíll 2' } })
-    const result = await updateDocument(racing(rival), cms, 'equipment', slug, {
+    const result = await updateDocument(racing(rival, 1), cms, 'equipment', slug, {
       locale: 'en',
       data: { name: 'Crane' },
     })
+    expect(result).toMatchObject({ slug })
+    expect((await stored('equipment', slug)).data.name).toBe('Kranabíll 2')
+  })
+
+  it('the editor’s own row going stale in flight is a 409 even after the second read', async () => {
+    const { slug, updatedAt } = await create('equipment', { name: 'Kranabíll' })
+    const rival = () =>
+      updateDocument(drizzle(db.d1), cms, 'equipment', slug, { data: { name: 'Kranabíll 2' } })
+    const result = await updateDocument(racing(rival, 1), cms, 'equipment', slug, {
+      updatedAt,
+      data: { name: 'Kranabíll 3' },
+    })
     expect(result).toEqual({ error: 409, issues: 'conflict' })
+    expect((await stored('equipment', slug)).data.name).toBe('Kranabíll 2')
   })
 })
 
@@ -223,7 +250,7 @@ describe('deleting a photo', () => {
     expect(await (await call('GET', '/admin/media')).json()).toHaveLength(1)
   })
 
-  it('goes through, and answers 409 over HTTP only for a real conflict', async () => {
+  it('still removes the photo from galleries when nothing changed in between', async () => {
     const a = await uploaded('a.webp')
     const { slug } = await create('projects', {
       title: 'Garður',

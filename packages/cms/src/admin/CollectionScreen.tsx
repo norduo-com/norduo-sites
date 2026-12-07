@@ -131,7 +131,7 @@ function SplitScreen({ api, name, collection, sub }: Props) {
 
   const current: EditorDoc | null =
     selected === NEW
-      ? { slug: null, status: 'draft', data: {} }
+      ? { slug: null, status: 'draft', data: {}, updatedAt: null }
       : (items?.find((i) => i.slug === selected) ?? null)
 
   return (
@@ -311,7 +311,7 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
   const current: EditorDoc | null = !items
     ? null
     : slug === null
-      ? { slug: null, status: 'draft', data: {} }
+      ? { slug: null, status: 'draft', data: {}, updatedAt: null }
       : (created ?? found ?? null)
 
   return (

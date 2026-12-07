@@ -88,7 +88,7 @@
     "fixFields": "Lagaðu reitina sem eru merktir.",
     "loadFailed": "Ekki tókst að sækja gögn. Reyndu aftur.",
     "saveFailed": "Ekki tókst að vista. Reyndu aftur.",
-    "conflict": "Þessu var breytt annars staðar. Afritaðu það sem þú vilt halda og endurhlaðið síðuna.",
+    "conflict": "Þessu var breytt annars staðar. Afritaðu það sem þú vilt halda og endurhlaðið síðunni.",
     "previewFailed": "Ekki tókst að opna forskoðun. Reyndu aftur.",
     "deleteFailed": "Ekki tókst að eyða. Reyndu aftur.",
     "deleteConflict": "Skjali sem notar myndina var breytt rétt í þessu. Myndinni var ekki eytt. Reyndu aftur.",

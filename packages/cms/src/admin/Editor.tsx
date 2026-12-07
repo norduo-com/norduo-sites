@@ -11,8 +11,11 @@ export interface EditorDoc {
   slug: string | null
   status: Status
   data: Record<string, unknown>
-  /** When the stored document was last written, or null if it isn't stored yet. */
-  updatedAt?: number | null
+  /**
+   * When the stored document was last written, or null if it isn't stored yet. Required, so
+   * no screen can forget it: the editor sends it back and a null one means "must not exist".
+   */
+  updatedAt: number | null
 }
 
 /** A document the server has stored, as `onSaved` reports it. */
@@ -92,7 +95,7 @@ export function Editor({
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   // The version this editor last loaded or saved; each save sends it so another tab's save
   // is refused instead of overwritten.
-  const version = useRef(doc.updatedAt ?? null)
+  const version = useRef(doc.updatedAt)
 
   const hasServerValues = Object.values(fields).some((f) => f.kind === 'slug')
 

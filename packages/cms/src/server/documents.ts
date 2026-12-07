@@ -403,7 +403,14 @@ export async function createDocument(
   return { slug, rows: save.rows, updatedAt: now.getTime() }
 }
 
-/** Saves one locale of a document; a singleton or page is created on its first save. */
+/**
+ * Saves one locale of a document; a singleton or page is created on its first save.
+ *
+ * The other locales are rebuilt from a read, and the translation that follows an earlier save
+ * writes them in the background, so a row the editor never touched can change between the read
+ * and the write. That is retried once with a fresh read. A row the editor did load can't be
+ * helped by that: it is still stale the second time, and the save ends in 409 `conflict`.
+ */
 export async function updateDocument(
   db: Db,
   config: CmsConfig,
@@ -411,6 +418,20 @@ export async function updateDocument(
   slug: string,
   input: SaveInput,
 ): Promise<SaveFailure | Saved> {
+  const saved =
+    (await saveOnce(db, config, type, slug, input)) ??
+    (await saveOnce(db, config, type, slug, input))
+  return saved ?? { error: 409, issues: 'conflict' }
+}
+
+/** One try at `updateDocument`; null if a row it read was written before its batch ran. */
+async function saveOnce(
+  db: Db,
+  config: CmsConfig,
+  type: string,
+  slug: string,
+  input: SaveInput,
+): Promise<SaveFailure | Saved | null> {
   const save = await planSave(db, config, type, slug, input)
   if ('error' in save) return save
 
@@ -447,7 +468,7 @@ export async function updateDocument(
       ...save.rows.flatMap((r) => setRefs(db, { type, slug, locale: r.locale }, r.mediaIds)),
     ])
   } catch (err) {
-    if (isConflict(err)) return { error: 409, issues: 'conflict' }
+    if (isConflict(err)) return null
     throw err
   }
   return { slug, rows: save.rows, updatedAt: now.getTime() }

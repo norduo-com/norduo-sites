@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
 
 const CONFLICT =
-  'Þessu var breytt annars staðar. Afritaðu það sem þú vilt halda og endurhlaðið síðuna.'
+  'Þessu var breytt annars staðar. Afritaðu það sem þú vilt halda og endurhlaðið síðunni.'
 
 test('a save from a stale tab is refused, says so, and keeps what was typed', async ({ page }) => {
   const name = unique('Kranabíll')
