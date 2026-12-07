@@ -78,10 +78,8 @@ test.describe('the edge page cache', () => {
   test('the next request after that save is a miss, which then caches again', async ({
     request,
   }) => {
-    // Today it is still a hit: the content version sits in the key's URL fragment, which the
-    // Cache API drops (#128). This asserts what should happen and is expected to fail; when
-    // #128 is fixed Playwright reports it as unexpectedly passing, and this line goes.
-    test.fail()
+    // The content version is part of the cache key's query string. (It once sat in the URL
+    // fragment, which the Cache API drops, so a save left the old page cached: #128.)
     expect(await status(request)).not.toBe('HIT')
     await expect.poll(() => status(request)).toBe('HIT')
   })
