@@ -8,4 +8,6 @@ interface Env {
   TURNSTILE_SECRET?: string
   /** Signs enquiry photo uploads and the links in the email (`wrangler secret put ENQUIRY_SECRET`). */
   ENQUIRY_SECRET?: string
+  /** Signs draft preview links (`wrangler secret put PREVIEW_SECRET`). Unset: no preview. */
+  PREVIEW_SECRET?: string
 }

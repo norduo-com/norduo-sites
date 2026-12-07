@@ -13,3 +13,5 @@ SENTRY_ENVIRONMENT=development
 TURNSTILE_SITE_KEY=
 # Local dev and e2e have no Workers AI: translations are "[en] <Icelandic text>".
 TRANSLATOR=fake
+# Signs draft preview links (Forskoða). Any string locally; a long random one in production.
+PREVIEW_SECRET=local-preview-secret
