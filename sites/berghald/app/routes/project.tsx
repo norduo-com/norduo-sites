@@ -18,6 +18,7 @@ import { Photo } from '~/components/Photo'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
 import { notFound } from '~/not-found'
+import { previewOf } from '~/preview'
 import { headTags } from '~/seo'
 import { shareSpec } from '~/share-spec'
 
@@ -59,9 +60,11 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const url = new URL(request.url)
   const locale = localeOf(request)
+  const preview = await previewOf(request, env, 'projects', params.slug)
   const [[project], all, services] = await Promise.all([
     listPublished(env.DB, cms, 'projects', {
       slug: params.slug,
+      preview,
       locale,
       fields: ['title', 'summary', 'body', 'services', 'photos', 'workPeriod', 'year', 'seo'],
     }),
@@ -154,7 +157,7 @@ export default function Project({ loaderData }: Route.ComponentProps) {
         heading={loaderData.title}
         lead={loaderData.summary}
       />
-      <main id="main" className="flex flex-col gap-s2 px-g pt-s2">
+      <main id="main" className="wrap flex flex-col gap-s2 pt-s2">
         <p>
           <a href={loaderData.all} className="underline underline-offset-4">
             ← {t('projects.back')}

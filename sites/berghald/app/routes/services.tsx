@@ -81,7 +81,7 @@ export default function Services({ loaderData }: Route.ComponentProps) {
         heading={header?.heading ?? header?.title ?? t('pages.services')}
         lead={header?.lead}
       />
-      <main id="main" className="flex flex-col gap-s px-g pt-s2">
+      <main id="main" className="wrap flex flex-col gap-s pt-s2">
         <Blocks blocks={blocks} slots={{ serviceList: <ServiceList services={list} /> }} />
       </main>
     </>

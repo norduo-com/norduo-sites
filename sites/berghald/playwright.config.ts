@@ -6,7 +6,8 @@ import { defineConfig, devices } from '@playwright/test'
 // Stop before the run when .dev.vars is missing or lacks a key from .dev.vars.example.
 execFileSync('sh', [join(import.meta.dirname, 'scripts/check-dev-vars.sh')], { stdio: 'inherit' })
 
-const port = 4173
+// E2E_PORT lets a second checkout run beside one that already holds 4173.
+const port = Number(process.env.E2E_PORT ?? 4173)
 const e2eState = '.wrangler/e2e'
 
 export default defineConfig({

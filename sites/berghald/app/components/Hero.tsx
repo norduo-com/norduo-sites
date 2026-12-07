@@ -42,7 +42,7 @@ export function Hero({
   const sceneDrift = useTransform(scrollY, SPAN, [0, 40])
   const footFade = useTransform(scrollY, [0, 320], [1, 0])
   return (
-    <header className="px-g pt-g">
+    <header className="wrap pt-g">
       <motion.div
         className="bg-panel hero text-white relative isolate overflow-hidden rounded-box pb-in"
         style={animated ? { scale } : undefined}

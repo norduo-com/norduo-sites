@@ -55,6 +55,17 @@
     linear-gradient(165deg, #4d7a47 0%, var(--color-green) 55%, #1f3d27 100%);
 }
 
+/*
+ * The page container: the outer gutter on each side, centred, and no wider than 1440px, so
+ * content is at most 1360px wide (1440 minus two 40px gutters). Every page's header, main,
+ * CTA and footer sit in one; below 1440px it is just the gutter.
+ */
+@utility wrap {
+  margin-inline: auto;
+  max-width: var(--container-wrap);
+  padding-inline: var(--spacing-g);
+}
+
 @layer components {
   .eyebrow {
     font-size: 14px;

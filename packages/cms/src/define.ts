@@ -38,6 +38,12 @@ export interface CollectionConfig<F extends Fields = Fields> {
    * table of items, each opened on its own edit page.
    */
   layout?: 'split' | 'table'
+  /**
+   * The item's public path (in the default locale), e.g. `/verkefni/<slug>`. A collection with
+   * it gets a Forskoða button that saves the item as Drög and opens that path with a
+   * one-hour link only that item's draft can be seen through. Without it, no button.
+   */
+  preview?: (doc: ListedDoc<F>) => string | null
   list?: {
     /** A banner above the list, e.g. which season it is; `null` for none. */
     notice?(now: Date): string | null

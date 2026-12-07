@@ -252,7 +252,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
         heading={header?.heading ?? header?.title ?? t('pages.projects')}
         lead={header?.lead}
       />
-      <main id="main" className="flex flex-col gap-s px-g pt-s2">
+      <main id="main" className="wrap flex flex-col gap-s pt-s2">
         <Blocks blocks={loaderData.blocks} slots={{ projectList: list }} />
         {/* A page not yet saved, or saved without a list block, has no place for the list: it shows alone. */}
         {!hasBlock(loaderData.blocks, 'projectList') && list}

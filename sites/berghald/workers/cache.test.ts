@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { cacheUrl, withPageCache } from './cache'
 
-vi.mock('@norduo/cms/server', () => ({ contentVersion: () => Promise.resolve(7) }))
+vi.mock('@norduo/cms/server', () => ({
+  contentVersion: () => Promise.resolve(7),
+  PREVIEW_PARAM: 'forskodun',
+}))
 
 const key = (href: string) => cacheUrl(new URL(href)).href
 
@@ -79,5 +82,34 @@ describe('withPageCache', () => {
     }
 
     expect(store.size).toBe(2)
+  })
+})
+
+describe('withPageCache with a preview token', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('skips the cache both ways and sends no-store and noindex, whatever the status', async () => {
+    const open = vi.fn()
+    vi.stubGlobal('caches', { open })
+    const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+
+    for (const status of [200, 403]) {
+      const res = await withPageCache(
+        new Request('https://berghald.is/verkefni/a?forskodun=1.ab'),
+        env,
+        ctx,
+        (req) => {
+          expect(req.url).toBe('https://berghald.is/verkefni/a?forskodun=1.ab')
+          return Promise.resolve(new Response('page', { status }))
+        },
+      )
+      expect(res.status).toBe(status)
+      expect(res.headers.get('cache-control')).toBe('private, no-store')
+      expect(res.headers.get('x-robots-tag')).toBe('noindex')
+    }
+    expect(open).not.toHaveBeenCalled()
+    expect(waits).toEqual([])
   })
 })

@@ -8,3 +8,5 @@ SENTRY_ENVIRONMENT=development
 # R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (docs/ops.md).
 # Local dev and e2e have no Workers AI: translations are "[en] <Icelandic text>".
 TRANSLATOR=fake
+# Signs draft preview links (Forskoða). Any string locally; a long random one in production.
+PREVIEW_SECRET=local-preview-secret

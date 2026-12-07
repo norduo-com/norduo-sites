@@ -14,6 +14,9 @@
   --spacing-tp: 28px; /* text card padding (22px on mobile) */
   --spacing-grid: 16px; /* card grid gap */
 
+  /* Widest the page gets, gutters included: 1360px of content at the full 40px gutter. */
+  --container-wrap: 1440px;
+
   /* Radius */
   --radius-box: 36px; /* big boxes (28px on mobile) */
   --radius-card: 28px; /* cards and standalone images (24px on mobile) */
