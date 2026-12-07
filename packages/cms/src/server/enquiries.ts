@@ -98,8 +98,15 @@ export async function verifyTurnstile(
       }),
     })
     if (!res.ok) return false
-    const result = await res.json<{ success: boolean; action?: string }>()
-    return result.success && result.action === TURNSTILE_ACTION
+    const result = await res.json<{
+      success: boolean
+      action?: string
+      metadata?: { result_with_testing_key?: boolean }
+    }>()
+    // Cloudflare's test keys answer with no action; they say so in the metadata, and only
+    // when the secret configured is one of the test secrets.
+    const tested = result.metadata?.result_with_testing_key === true
+    return result.success && (tested || result.action === TURNSTILE_ACTION)
   } catch {
     return false
   }

@@ -173,6 +173,14 @@ describe('POST /enquiries', () => {
     expect((await post(real, body, { TURNSTILE_SECRET: 's' })).status).toBe(403)
   })
 
+  it('accepts the answer of Cloudflare’s test keys, which carries no action', async () => {
+    const real = hooks({ verifyHuman: undefined })
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ success: true, metadata: { result_with_testing_key: true } }),
+    )
+    expect((await post(real, body, { TURNSTILE_SECRET: 's' })).status).toBe(200)
+  })
+
   it('is not mounted without the site hooks', async () => {
     const res = await createCmsApi(cms).request('/enquiries', { method: 'POST' }, { DB: db.d1 })
     expect(res.status).toBe(404)
