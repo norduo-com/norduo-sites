@@ -52,7 +52,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         heading={header?.heading ?? header?.title ?? t('pages.about')}
         lead={header?.lead}
       />
-      <main id="main" className="flex flex-col gap-s px-g pt-s2">
+      <main id="main" className="wrap flex flex-col gap-s pt-s2">
         <AboutBlocks blocks={blocks} />
       </main>
       <CallButton phone="691 8944" />
