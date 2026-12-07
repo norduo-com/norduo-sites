@@ -101,13 +101,16 @@ export async function turnstileFailure(
         ...(ip ? { remoteip: ip } : {}),
       }),
     })
-    if (!res.ok) return `http-${String(res.status)}`
-    const result = await res.json<{
-      success: boolean
-      action?: string
-      'error-codes'?: string[]
-      metadata?: { result_with_testing_key?: boolean }
-    }>()
+    // Siteverify answers 400 with the error codes for a bad secret or token, so read the body.
+    const result = await res
+      .json<{
+        success: boolean
+        action?: string
+        'error-codes'?: string[]
+        metadata?: { result_with_testing_key?: boolean }
+      }>()
+      .catch(() => null)
+    if (!result) return `http-${String(res.status)}`
     // Cloudflare's test keys answer with no action; they say so in the metadata, and only
     // when the secret configured is one of the test secrets.
     const tested = result.metadata?.result_with_testing_key === true
