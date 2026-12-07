@@ -9,7 +9,7 @@ import {
   videoEmbedUrl,
   videoUrl,
 } from '@norduo/cms'
-import { listPublished, mediaByIds } from '@norduo/cms/server'
+import { listPublished, mediaByIds, shareImagePath } from '@norduo/cms/server'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -19,6 +19,7 @@ import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
 import { notFound } from '~/not-found'
 import { headTags } from '~/seo'
+import { shareSpec } from '~/share-spec'
 
 import cms from '../../cms.config'
 import type { Route } from './+types/project'
@@ -76,8 +77,21 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   const seo = seoMeta(cms.collections.projects.fields.seo, project.data, {
     siteName: cms.site.name,
   })
-  // The cover stands in for a share image the editor didn't pick.
-  const head = headTags({ ...seo, image: seo.image ?? (cover && { mediaId: cover.mediaId }) }, url)
+  // Without an editor's pick: the image made at publish, else the cover itself.
+  const made = seo.image
+    ? null
+    : await shareImagePath(
+        env,
+        cms,
+        shareSpec,
+        { type: 'projects', slug: params.slug, locale },
+        project.data,
+      )
+  const head = headTags(
+    { ...seo, image: seo.image ?? (!made && cover ? { mediaId: cover.mediaId } : null) },
+    url,
+    made,
+  )
 
   const at = all.findIndex((p) => p.slug === params.slug)
   const near = (p: (typeof all)[number] | undefined) =>

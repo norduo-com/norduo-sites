@@ -1,6 +1,7 @@
 import {
   createCmsApi,
   createImageRoute,
+  createShareRoute,
   createVideoRoute,
   retryTranslations,
   runEnquiryJobs,
@@ -16,6 +17,7 @@ import { backupToR2 } from './backup'
 import { withPageCache } from './cache'
 import { enquiryHooks } from './enquiries'
 import { withRobots } from './robots'
+import { shareImage } from './share'
 
 const requestHandler = createRequestHandler(
   () => import('virtual:react-router/server-build'),
@@ -37,10 +39,13 @@ app.onError((error, c) => {
   return c.text('Internal Server Error', 500)
 })
 
-app.route('/api/cms', createCmsApi(cms, { enquiries: enquiryHooks }))
+app.route('/api/cms', createCmsApi(cms, { enquiries: enquiryHooks, shareImage }))
 
 // Photos at the fixed widths, made from the master and cached at the edge.
 app.route('/img', createImageRoute())
+
+// Share images made at publish, from R2.
+app.route('/share', createShareRoute())
 
 // Gallery videos as uploaded, with byte ranges for seeking.
 app.route('/video', createVideoRoute())
@@ -61,7 +66,7 @@ export default Sentry.withSentry(
     scheduled(_controller, env, ctx) {
       ctx.waitUntil(backupToR2(env))
       // After the 00:00 UTC reset of the free AI allowance: translations left pending.
-      ctx.waitUntil(retryTranslations(cms, env))
+      ctx.waitUntil(retryTranslations(cms, env, { shareImage }))
       // Enquiries: delete past retention, send those whose browser stopped, retry failed ones.
       ctx.waitUntil(runEnquiryJobs(env, enquiryHooks))
     },

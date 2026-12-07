@@ -27,7 +27,9 @@ import { deleteMedia, listMedia, mediaUses, setAlt } from './library'
 import { masterFromRaw, type MediaFailure, putRaw, storeBrowserMaster } from './media'
 import { getOverview } from './overview'
 import { resetContent } from './reset'
+import { makeShareImagesFor, type ShareImageHook } from './share'
 import {
+  bumpContentVersion,
   fakeTranslator,
   retryPendingTranslations,
   translateDocument,
@@ -54,6 +56,14 @@ export { type AdminMedia, type MediaUseRef, type MediaUses } from './library'
 export { createImageRoute, mediaByIds, negotiateFormat } from './media'
 export { type Overview } from './overview'
 export { contentVersion, getPage, getSingleton, listPublished, pageHeaders } from './read'
+export {
+  createShareRoute,
+  makeShareImages,
+  makeShareImagesFor,
+  type ShareImageHook,
+  shareImagePath,
+  type ShareRenderInput,
+} from './share'
 export {
   fakeTranslator,
   TRANSLATION_MODELS,
@@ -97,6 +107,8 @@ export interface CmsHooks {
   translator?: Translator
   /** The site's side of `POST /enquiries`. Without it the route is not mounted. */
   enquiries?: EnquiryHooks
+  /** Makes a share image for each published locale of the hook's collections (issue #47). */
+  shareImage?: ShareImageHook
 }
 
 /** The translator for this request: the hook's, the fake one, Workers AI, or none. */
@@ -113,8 +125,18 @@ function translatorFor(config: CmsConfig, env: CmsBindings, hooks: CmsHooks): Tr
 export async function retryTranslations(config: CmsConfig, env: CmsBindings, hooks: CmsHooks = {}) {
   const translate = translatorFor(config, env, hooks)
   if (!translate) return
-  await retryPendingTranslations(env.DB, config, translate, (type, slug) =>
-    fieldsOfDocument(config, type, slug),
+  const { shareImage } = hooks
+  await retryPendingTranslations(
+    env.DB,
+    config,
+    translate,
+    (type, slug) => fieldsOfDocument(config, type, slug),
+    // A translated title changes the English image's key, so it is made now.
+    shareImage &&
+      (async (type, slug) => {
+        await makeShareImagesFor(config, env, shareImage, { type, slug }, config.site.url)
+        await bumpContentVersion(drizzle(env.DB)).run()
+      }),
   )
 }
 
@@ -252,23 +274,40 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
     slug: string,
     rows: SaveRow[],
   ) {
-    if (c.req.query('translate') === '0') return
-    const translate = translatorFor(config, c.env, hooks)
+    const translate = c.req.query('translate') === '0' ? null : translatorFor(config, c.env, hooks)
     const fields = fieldsOf(type, slug)
-    if (!translate || !fields) return
-    const work = Promise.all(
-      rows
-        .filter((r) => r.todo.length > 0)
-        .map((r) =>
-          translateDocument(c.env.DB, translate, {
-            type,
-            slug,
-            fields,
-            from: config.site.defaultLocale,
-            to: r.locale,
-          }),
-        ),
-    )
+    const { shareImage } = hooks
+    if (!(translate && fields) && !shareImage) return
+    // Translate first, so each locale's share image shows its own title; then make the images.
+    const work = (async () => {
+      if (translate && fields) {
+        await Promise.all(
+          rows
+            .filter((r) => r.todo.length > 0)
+            .map((r) =>
+              translateDocument(c.env.DB, translate, {
+                type,
+                slug,
+                fields,
+                from: config.site.defaultLocale,
+                to: r.locale,
+              }),
+            ),
+        )
+      }
+      if (shareImage) {
+        await makeShareImagesFor(
+          config,
+          c.env,
+          shareImage,
+          { type, slug },
+          new URL(c.req.url).origin,
+        )
+        await bumpContentVersion(drizzle(c.env.DB)).run()
+      }
+    })().catch((error: unknown) => {
+      console.warn('after-save work failed', { type, slug, error: String(error) })
+    })
     try {
       c.executionCtx.waitUntil(work)
     } catch {
