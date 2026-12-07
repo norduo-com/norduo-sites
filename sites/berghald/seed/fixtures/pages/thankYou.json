@@ -22,6 +22,22 @@
             }
           ]
         }
+      },
+      {
+        "type": "text",
+        "data": {
+          "heading": "Á meðan þú bíður",
+          "body": [
+            {
+              "type": "p",
+              "children": [
+                {
+                  "text": "Prufutexti sem er neðan við hetjuna."
+                }
+              ]
+            }
+          ]
+        }
       }
     ]
   },
@@ -46,6 +62,22 @@
               {
                 "title": "You get a quote",
                 "text": "Sample text about the third step."
+              }
+            ]
+          }
+        },
+        {
+          "type": "text",
+          "data": {
+            "heading": "While you wait",
+            "body": [
+              {
+                "type": "p",
+                "children": [
+                  {
+                    "text": "Sample text below the hero."
+                  }
+                ]
               }
             ]
           }

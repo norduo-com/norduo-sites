@@ -25,7 +25,7 @@ export function PageHeader({
           <div className="gap-x-12 gap-y-5 flex flex-wrap items-end justify-between px-in pt-s2">
             <div className="min-w-0">
               {eyebrow && <p className="eyebrow text-acc">{eyebrow}</p>}
-              <h1 className="mt-3.5 max-w-3xl text-[clamp(40px,5vw,72px)] leading-[1.05] wrap-anywhere hyphens-auto">
+              <h1 className="mt-3.5 max-w-190 text-[clamp(40px,5vw,72px)] leading-[1.05] wrap-anywhere hyphens-auto">
                 {heading}
               </h1>
             </div>

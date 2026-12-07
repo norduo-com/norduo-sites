@@ -158,7 +158,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
           )}
           <div className="prose">
             {written && <p className="text-muted">{t('legal.lastChanged', { date: written })}</p>}
-            <Blocks blocks={blocks} />
+            <Blocks blocks={blocks} inProse />
             {name === 'cookies' && (
               <div>
                 {/* TODO: opens the consent banner once it exists (its own issue); inert until then. */}
