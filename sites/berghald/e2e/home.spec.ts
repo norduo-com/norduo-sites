@@ -114,6 +114,12 @@ test.describe('the hero box on phones', () => {
       expect(m.hero?.bottom).toBeLessThanOrEqual(m.vh - 15)
       expect(m.foot?.bottom).toBeLessThanOrEqual(m.hero?.bottom ?? 0)
       expect(m.h1?.top).toBeGreaterThanOrEqual(m.nav?.bottom ?? 0)
+      // The poster for this framing, and the live scene leaves the left half to the text.
+      expect(
+        await page
+          .locator('[data-hero-poster] img')
+          .evaluate((i: HTMLImageElement) => i.currentSrc),
+      ).toContain('poster-ls')
       await context.close()
     })
   }

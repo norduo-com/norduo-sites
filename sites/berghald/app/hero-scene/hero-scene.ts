@@ -41,6 +41,13 @@ export interface MountOptions {
   phone?: string | undefined
   /** Shifts the scene sideways, as a share of the canvas width, on wide canvases. */
   shift?: number | undefined
+  /**
+   * Pushes the scene right until the right edge of the big platform meets the canvas edge. The
+   * number is how far that edge sits from the scene's centre, in canvas heights. Beats `shift`.
+   */
+  alignRight?: number | undefined
+  /** Moves the scene down, as a share of the canvas height. */
+  drop?: number | undefined
   /** Camera distance factor: below 1 is closer. */
   zoom?: number | undefined
   /** Where in the animation (seconds) to start. */
@@ -55,8 +62,16 @@ export interface HeroScene {
   dispose: () => void
 }
 
-/** The framing presets of the prototype, by viewport width: ≤760, ≤1100 and wider. */
-export function framingFor(width: number): Pick<MountOptions, 'shift' | 'zoom' | 'start'> {
+/**
+ * The framing presets of the prototype, by viewport width: ≤760, ≤1100 and wider. A phone on its
+ * side (short and wide) gets its own: the scene sits to the right, so the text has the left.
+ */
+export function framingFor(
+  width: number,
+  height = Infinity,
+): Pick<MountOptions, 'shift' | 'zoom' | 'start' | 'alignRight' | 'drop'> {
+  if (height <= 520 && width > height)
+    return { alignRight: 0.68, zoom: 1.3 + Math.max(0, 800 - width) / 900, drop: 0.03, start: 1.5 }
   if (width <= 760) return { zoom: 0.95, start: 1.5 }
   if (width <= 1100) return { zoom: 1, start: 1.4 }
   return { shift: 0.14, zoom: 1, start: 1.75 }
@@ -880,9 +895,15 @@ export function mount(canvas: HTMLCanvasElement, opts: MountOptions = {}): HeroS
     const height = Math.max(1, canvas.clientHeight)
     renderer.setSize(width, height, false)
     camera.aspect = width / height
-    const offset = camera.aspect > 1.2 ? shift : 0
-    if (offset) camera.setViewOffset(width, height, -offset * width, 0, width, height)
-    else camera.clearViewOffset()
+    const offset = opts.alignRight
+      ? 0.5 - opts.alignRight / zoom / camera.aspect
+      : camera.aspect > 1.2
+        ? shift
+        : 0
+    const drop = opts.drop ?? 0
+    if (offset || drop) {
+      camera.setViewOffset(width, height, -offset * width, -drop * height, width, height)
+    } else camera.clearViewOffset()
     camera.updateProjectionMatrix()
     draw(time)
   }

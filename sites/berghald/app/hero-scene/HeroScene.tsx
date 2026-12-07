@@ -31,7 +31,7 @@ export function HeroScene({ phone }: { phone?: string | undefined }) {
         const { mount, framingFor } = await import('./hero-scene')
         if (cancelled) return
         const scene = mount(cv, {
-          ...framingFor(window.innerWidth),
+          ...framingFor(window.innerWidth, window.innerHeight),
           phone,
           onFirstFrame: () => {
             setReady(true)
@@ -86,6 +86,11 @@ export function HeroScene({ phone }: { phone?: string | undefined }) {
       {/* The hero poster: the scene's final frame, one per framing. Rendered by
           scripts/render-hero-posters.mjs. It is the LCP, so it is not lazy. */}
       <picture>
+        <source
+          media="(max-height: 520px) and (orientation: landscape)"
+          srcSet="/hero/poster-ls.webp"
+          type="image/webp"
+        />
         <source
           media="(max-width: 760px) and (orientation: portrait)"
           srcSet="/hero/poster-sm.webp"
