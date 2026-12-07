@@ -171,7 +171,7 @@ export function Footer() {
         href="https://norduo.com"
         target="_blank"
         rel="noopener noreferrer"
-        className="gap-2 text-muted pt-5 pb-24 text-sm md:pb-s flex items-baseline justify-center"
+        className="gap-2 text-muted pt-5 pb-24 text-sm md:pb-8 flex items-baseline justify-center"
       >
         {t('footer.madeBy')}
         <img src="/norduo.svg" alt="Norduo" width="382" height="122" className="h-5 w-auto" />
