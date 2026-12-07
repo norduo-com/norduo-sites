@@ -171,3 +171,14 @@ test('long words and links in the policy text wrap instead of widening the page'
   const wrap = page.locator('.tablewrap')
   expect(await wrap.evaluate((el) => el.scrollWidth >= el.clientWidth)).toBe(true)
 })
+
+test('a text block outside the policy pages keeps its heading size, gap and width', async ({
+  page,
+}) => {
+  // The thank-you fixture has a text block below the hero, outside `.prose`.
+  await page.goto('/takk-fyrir')
+  const block = page.locator('[data-block="text"]')
+  const h2 = block.getByRole('heading', { level: 2 })
+  expect(await h2.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(24)
+  expect(await block.evaluate((el) => getComputedStyle(el).maxWidth)).not.toBe('none')
+})

@@ -57,9 +57,13 @@ The CMS knows nothing about any site's pages or elements. Each site describes it
 - **The config only adds.** Site loaders trust stored JSON (no parse on read, to save CPU), so a field is never removed, retyped or made required in place. `contentShape()` lists every stored path and kind; each site commits it (`sites/<name>/content-shape.json`) and a unit test fails `pnpm check` on a removal or retype. After adding fields: `UPDATE_CONTENT_SHAPE=1 pnpm --filter <site> test`. To remove or retype one, first rewrite the stored content with a one-off script, then record with `CONTENT_SHAPE_BREAKING=1` too.
 - Trade-off: JSON is harder to query than real tables. That's fine at this scale (about 10 projects).
 
-**Drafts:** collections with `drafts: true` save as draft or published. Pages and singletons go live on save. Only published content is rendered publicly. A logged-in admin can preview drafts.
+**Drafts:** collections with `drafts: true` save as draft or published. Pages and singletons go live on save. Only published content is rendered publicly.
+
+**Draft preview** (`server/preview.ts`): a collection with `preview: (doc) => path` in `cms.config.ts` gets a Forskoða button in Vefstjórn. It saves the item as Drög (never publishes), asks `POST /admin/content/:type/:slug/preview` for a token and opens the public path with `?forskodun=<token>`. The token is `<expiry>.<HMAC-SHA256(type, slug, expiry)>` signed with the `PREVIEW_SECRET` secret, valid for 1 h and for that one document; without the secret nothing is signed or accepted. The loader passes the grant from `grantPreview` to `listPublished({ preview })`, which then also reads that slug's draft; every other list stays published-only. A bad or expired token ends the loader with a 403. Any request with `forskodun` skips the edge cache both ways and is sent `cache-control: private, no-store` and `x-robots-tag: noindex` (`workers/cache.ts`). Icelandic only until English URLs land (#12). Berghald: Verkefni only; Þjónusta has no page of its own to preview.
 
 **SEO:** `seo()` holds a keyword, title (60), description (160) and an optional share image. An empty title or description falls back to the owner's `titleFrom` / `descriptionFrom` field (rich text as plain text, cut at 160). The keyword is shown only in Vefstjórn's Google preview, never output as a meta tag. `seoMeta()` resolves the fallbacks for the site's `<head>`.
+
+**Share images:** a site passes `createCmsApi` a `shareImage` hook: a `spec` (which collections, what the picture shows, a layout `version`; shared with the loaders) and a `render` that draws it. After a save, once translation is done, each published locale gets `share/<type>/<slug>.<locale>.<hash>.jpg` in R2 unless that key exists (the hash covers title, cover and layout version, so the URL is immutable). Berghald draws the cover darkened with the title in Outfit 700 through the Images binding (`workers/share.ts`); lines are wrapped and aligned with a glyph table built from the font (`pnpm --filter berghald share:glyphs`, checked by a test). The font is served from `public/fonts` and fetched by URL, so it is out of reach where the whole Worker is behind Access (PR previews). Images are also made when a related item changes (renaming a service re-makes its projects') and by the nightly translation retry. Deleting or unpublishing a service does not re-make them. `/share/*` serves hits as immutable and 404s misses. A project page links the made image, else the cover. `wrangler dev` can't draw text, so local dev and e2e make no image. The input is the cover master for now; if its bytes push the call over 10 ms CPU, use a ~1200 px derivative (`coverInput`).
 
 **Per-site admin branding:** in v1 the config sets only Vefstjórn's logo, title and menu order, on its neutral theme; labels come from the site's `cms` namespace. Colours, or a theme of the site's own, come later.
 
@@ -135,7 +139,7 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 
 - **React + TypeScript**, built with **Vite**
 - **React Router** (framework mode): routing and SSR on the Worker
-- **Tailwind CSS**: spacing tokens from `docs/spacing-system.md`, in `packages/ui/src/tokens.css`
+- **Tailwind CSS**: spacing tokens from `docs/spacing-system.md`, in `packages/ui/src/tokens.css`; Berghald's colours, type, sections and motion in `sites/berghald/DESIGN.md`
 - **React Hook Form + Zod**: quote form and Vefstjórn forms. The Zod schemas are shared with the API.
 - **TanStack Query**: Vefstjórn data fetching, using Hono's typed RPC client
 - **3D hero: React Three Fiber (+ drei)**

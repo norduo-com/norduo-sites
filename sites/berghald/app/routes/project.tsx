@@ -9,7 +9,7 @@ import {
   videoEmbedUrl,
   videoUrl,
 } from '@norduo/cms'
-import { listPublished, mediaByIds } from '@norduo/cms/server'
+import { listPublished, mediaByIds, shareImagePath } from '@norduo/cms/server'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -18,7 +18,9 @@ import { Photo } from '~/components/Photo'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
 import { notFound } from '~/not-found'
+import { previewOf } from '~/preview'
 import { headTags } from '~/seo'
+import { shareSpec } from '~/share-spec'
 
 import cms from '../../cms.config'
 import type { Route } from './+types/project'
@@ -58,9 +60,11 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const url = new URL(request.url)
   const locale = localeOf(request)
+  const preview = await previewOf(request, env, 'projects', params.slug)
   const [[project], all, services] = await Promise.all([
     listPublished(env.DB, cms, 'projects', {
       slug: params.slug,
+      preview,
       locale,
       fields: ['title', 'summary', 'body', 'services', 'photos', 'workPeriod', 'year', 'seo'],
     }),
@@ -76,8 +80,21 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   const seo = seoMeta(cms.collections.projects.fields.seo, project.data, {
     siteName: cms.site.name,
   })
-  // The cover stands in for a share image the editor didn't pick.
-  const head = headTags({ ...seo, image: seo.image ?? (cover && { mediaId: cover.mediaId }) }, url)
+  // Without an editor's pick: the image made at publish, else the cover itself.
+  const made = seo.image
+    ? null
+    : await shareImagePath(
+        env,
+        cms,
+        shareSpec,
+        { type: 'projects', slug: params.slug, locale },
+        project.data,
+      )
+  const head = headTags(
+    { ...seo, image: seo.image ?? (!made && cover ? { mediaId: cover.mediaId } : null) },
+    url,
+    made,
+  )
 
   const at = all.findIndex((p) => p.slug === params.slug)
   const near = (p: (typeof all)[number] | undefined) =>
@@ -140,7 +157,7 @@ export default function Project({ loaderData }: Route.ComponentProps) {
         heading={loaderData.title}
         lead={loaderData.summary}
       />
-      <main id="main" className="flex flex-col gap-s2 px-g pt-s2">
+      <main id="main" className="wrap flex flex-col gap-s2 pt-s2">
         <p>
           <a href={loaderData.all} className="underline underline-offset-4">
             ← {t('projects.back')}

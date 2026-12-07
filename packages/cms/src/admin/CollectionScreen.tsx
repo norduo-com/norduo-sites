@@ -195,6 +195,7 @@ function SplitScreen({ api, name, collection, sub }: Props) {
               owner={`collections.${name}`}
               fields={collection.fields}
               drafts={drafts}
+              preview={collection.preview}
               doc={current}
               onSaved={(saved) => {
                 list.saved(saved, current.slug)
@@ -333,6 +334,7 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
               owner={`collections.${name}`}
               fields={collection.fields}
               drafts={collection.drafts === true}
+              preview={collection.preview}
               doc={current}
               onSaved={(saved) => {
                 list.saved(saved, current.slug)

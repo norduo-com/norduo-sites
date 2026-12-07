@@ -133,7 +133,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         wordsLead={header?.wordsLead}
         words={header?.words ?? []}
       />
-      <main id="main" className="scroll-mt-4 flex flex-col gap-s px-g pt-s">
+      <main id="main" className="scroll-mt-4 wrap flex flex-col gap-s pt-s">
         <Blocks blocks={loaderData.blocks} />
         {loaderData.equipment.length > 0 && (
           <section aria-labelledby="equipment-heading">

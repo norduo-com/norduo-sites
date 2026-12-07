@@ -13,6 +13,8 @@ The PR preview Worker only ever gets version uploads, never a deploy, so its sec
 
 Without `--env preview`, wrangler warns about multiple environments and saves nothing. Check with `npx wrangler secret list` (production) or `npx wrangler versions view <id> --env preview`, with the id from `npx wrangler versions list --env preview`; `versions view` sometimes hangs, so run it in the background.
 
+**`PREVIEW_SECRET`** signs the Forskoða links (a long random string, e.g. `openssl rand -base64 32`). Set it on both Workers; without it the button answers "Ekki tókst að opna forskoðun" and no draft opens.
+
 ## PR preview
 
 - **URL of a PR's preview**, from its branch (quote the URL: zsh treats `?` as a glob):
