@@ -102,7 +102,7 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
       token: '',
     },
   })
-  const [failure, setFailure] = useState<'failed' | 'verify' | null>(null)
+  const [failure, setFailure] = useState<'failed' | 'verify' | 'verifyLoad' | null>(null)
   // Until React has hydrated, a submit would be a native one. The button stays disabled until
   // then, and the form has method="post", so the details never end up in the URL.
   const mounted = useSyncExternalStore(
@@ -149,11 +149,12 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
           },
           'error-callback': () => {
             setValue('token', '')
+            setFailure('verifyLoad')
           },
         })
       })
       .catch(() => {
-        setFailure('verify')
+        setFailure('verifyLoad')
       })
     return () => {
       cancelled = true
@@ -336,7 +337,7 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
         </div>
 
         {siteKey && <div ref={widget} data-testid="turnstile" />}
-        {'token' in errors && <p className="err">{t('quote.verify')}</p>}
+        {'token' in errors && <p className="err">{t('quote.verifyLoad')}</p>}
         {failure && (
           <p role="alert" className="err">
             {t(`quote.${failure}`)}

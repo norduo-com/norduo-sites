@@ -155,7 +155,9 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
         body,
         c.req.header('cf-connecting-ip'),
       )
-      return result.ok ? c.json({ ok: true }) : c.json({ error: 'Rejected' }, result.status)
+      if (result.ok) return c.json({ ok: true })
+      // `reason` (403 only) is Cloudflare's own error code, e.g. invalid-input-secret.
+      return c.json({ error: 'Rejected', reason: result.reason }, result.status)
     })
   }
 

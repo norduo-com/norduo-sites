@@ -61,6 +61,7 @@
     "invalid": "Please fill in this field.",
     "failed": "Your enquiry didn't go through. Try again or give us a call.",
     "verify": "The verification failed. Please try again.",
+    "verifyLoad": "Couldn't load the verification. Reload the page and try again.",
     "privacy": "We only use this information to answer your enquiry and give you a quote. More in the <a>privacy policy</a>.",
     "questions": {
       "location": { "label": "Location", "placeholder": "Address or town" },
