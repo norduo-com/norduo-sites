@@ -82,9 +82,17 @@ export function HeroScene({ phone }: { phone?: string | undefined }) {
   }, [phone])
 
   return (
-    <div ref={box} data-hero-poster className="inset-0 absolute" aria-hidden="true">
-      {/* The hero poster: the scene's final frame, one per framing. Rendered by
-          scripts/render-hero-posters.mjs. It is the LCP, so it is not lazy. */}
+    <div
+      ref={box}
+      data-hero-poster
+      data-ready={ready ? '' : undefined}
+      className="hero-poster inset-0 absolute"
+      aria-hidden="true"
+    >
+      {/* The hero poster: the scene's first frame, drawn once per framing by
+          scripts/render-hero-posters.mjs and placed by app.css so it lines up with the live
+          camera at any box size. It is the LCP, so it is not lazy. It stays opaque until the
+          canvas has faded in over it, then goes. */}
       <picture>
         <source
           media="(max-height: 520px) and (orientation: landscape)"
@@ -100,17 +108,17 @@ export function HeroScene({ phone }: { phone?: string | undefined }) {
         <img
           src="/hero/poster-lg.webp"
           alt=""
-          width={1440}
+          width={2064}
           height={860}
           fetchPriority="high"
           decoding="async"
-          className={`inset-0 absolute size-full object-cover transition-opacity duration-700 ${ready ? 'opacity-0' : 'opacity-100'}`}
+          className="hero-poster-img"
         />
       </picture>
       <canvas
         ref={canvas}
         data-hero-canvas={ready ? 'ready' : 'loading'}
-        className={`relative size-full transition-opacity duration-700 ${ready ? 'opacity-100' : 'opacity-0'}`}
+        className={`relative size-full transition-opacity duration-300 ${ready ? 'opacity-100' : 'opacity-0'}`}
       />
     </div>
   )

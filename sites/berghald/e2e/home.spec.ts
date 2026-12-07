@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
+import sharp from 'sharp'
 
 // The header comes from seed/fixtures/pages/home.json. The blocks below it are edited by
 // pages.spec.ts, so their checks live there; this file reads nothing that spec changes.
@@ -45,6 +46,8 @@ test.describe('the 3D hero', () => {
     await expect(page.locator('[data-hero-poster]')).toHaveCount(1)
     await expect(page.locator('[data-hero-canvas="ready"]')).toBeAttached({ timeout: 15_000 })
     expect(chunks.length).toBeGreaterThan(0)
+    // The poster stays under the canvas while it fades in, then goes.
+    await expect(page.locator('[data-hero-poster] img')).toHaveCSS('opacity', '0')
   })
 
   test('with reduced motion only the poster shows and three is never downloaded', async ({
@@ -120,6 +123,60 @@ test.describe('the hero box on phones', () => {
           .locator('[data-hero-poster] img')
           .evaluate((i: HTMLImageElement) => i.currentSrc),
       ).toContain('poster-ls')
+      await context.close()
+    })
+  }
+})
+
+test.describe('the hero poster is the first frame of the live scene', () => {
+  // With the clock frozen right after the first frame, the poster and the canvas are
+  // screenshotted in turn and compared at low resolution: a poster with another framing,
+  // zoom or moment would differ by a lot. The numbers are mean differences out of 255.
+  for (const [name, width, height] of [
+    ['desktop', 1440, 900],
+    ['tablet', 820, 1180],
+    ['phone', 390, 844],
+    ['phone on its side', 844, 390],
+  ] as const) {
+    test(`${name}: no jump when the canvas takes over`, async ({ browser }) => {
+      const context = await browser.newContext({ viewport: { width, height } })
+      const page = await context.newPage()
+      await page.clock.install({ time: 0 })
+      await page.clock.pauseAt(1000)
+      await page.goto('/')
+      await page.addStyleTag({
+        content: `*{transition:none!important;animation:none!important}
+          .hero nav,.hero-body,.hero-foot{visibility:hidden!important}`,
+      })
+      await page.locator('.hero-poster-img').evaluate(async (img: HTMLImageElement) => {
+        await img.decode()
+      })
+      // Run the fake clock until the idle callback has loaded the scene and drawn once.
+      const ready = page.locator('[data-hero-canvas="ready"]')
+      // In small steps, so the clock stops at the first frame and not a few frames later.
+      for (let i = 0; i < 1500 && (await ready.count()) === 0; i++) {
+        await page.clock.runFor(8)
+        await page.waitForTimeout(8)
+      }
+      await expect(ready).toBeAttached()
+      const stage = page.locator('[data-hero-poster]')
+      const style = await page.addStyleTag({ content: '/* swapped below */' })
+      const shot = async (css: string) => {
+        await style.evaluate((el, c) => (el.textContent = c), css)
+        return stage.screenshot()
+      }
+      const poster = await shot(
+        '.hero-poster-img{opacity:1!important;transition:none!important}[data-hero-canvas]{visibility:hidden!important}',
+      )
+      const canvas = await shot('.hero-poster-img{visibility:hidden!important}')
+      const small = (png: Buffer) =>
+        sharp(png).resize(96).removeAlpha().raw().toBuffer({ resolveWithObject: true })
+      const [a, b] = await Promise.all([small(poster), small(canvas)])
+      let sum = 0
+      for (let i = 0; i < a.data.length; i++) sum += Math.abs((a.data[i] ?? 0) - (b.data[i] ?? 0))
+      const meanDiff = sum / a.data.length
+      console.log(`poster vs first frame, ${name}: ${meanDiff.toFixed(2)}`)
+      expect(meanDiff).toBeLessThan(2)
       await context.close()
     })
   }
