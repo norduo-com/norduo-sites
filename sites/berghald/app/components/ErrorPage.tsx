@@ -11,9 +11,16 @@ export function ErrorPage({ error }: { error: unknown }) {
   const { t } = useTranslation('site')
   const locale = useLocale()
   const notFound = isRouteErrorResponse(error) && error.status === 404
+  // The only 403 the site sends: a preview link that has expired or is not valid.
+  const forbidden = isRouteErrorResponse(error) && error.status === 403
+  const heading = notFound
+    ? t('errors.notFound')
+    : forbidden
+      ? t('errors.preview')
+      : t('errors.generic')
   return (
     <main className="p-g">
-      <h1 className="text-3xl">{notFound ? t('errors.notFound') : t('errors.generic')}</h1>
+      <h1 className="text-3xl">{heading}</h1>
       <p>
         <a href={pagePath(cms, 'home', locale)}>{t('errors.home')}</a>
       </p>

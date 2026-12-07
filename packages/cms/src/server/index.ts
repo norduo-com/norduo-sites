@@ -18,6 +18,7 @@ import { type EnquiryHooks, receiveEnquiry } from './enquiries'
 import { deleteMedia, listMedia, mediaUses, setAlt } from './library'
 import { masterFromRaw, type MediaFailure, putRaw, storeBrowserMaster } from './media'
 import { getOverview } from './overview'
+import { signPreview } from './preview'
 import { resetContent } from './reset'
 import { makeShareImagesFor, type ShareImageHook } from './share'
 import {
@@ -36,6 +37,7 @@ export { type EnquiryForm, type EnquiryHooks, type EnquiryMail, escapeHtml } fro
 export { type AdminMedia, type MediaUseRef, type MediaUses } from './library'
 export { createImageRoute, hasMetadata, mediaByIds, negotiateFormat, stripMetadata } from './media'
 export { type Overview } from './overview'
+export { grantPreview, PREVIEW_PARAM, type PreviewGrant } from './preview'
 export { contentVersion, getPage, getSingleton, listPublished, pageHeaders } from './read'
 export {
   createShareRoute,
@@ -79,6 +81,8 @@ export interface CmsBindings {
   EMAIL?: SendEmail
   ENQUIRY_FROM?: string
   TURNSTILE_SECRET?: string
+  /** Signs draft preview links (Forskoða). Without it no preview link is made or accepted. */
+  PREVIEW_SECRET?: string
 }
 
 export interface CmsHooks {
@@ -288,6 +292,18 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
     if ('error' in saved) return c.json({ error: saved.issues ?? 'Unknown type' }, saved.error)
     translateLater(c, type, slug, saved.rows)
     return c.json({ ok: true })
+  })
+
+  // A one-hour link token for one draft, for a collection that has a `preview` in its config.
+  app.post('/admin/content/:type/:slug/preview', async (c) => {
+    const { type, slug } = c.req.param()
+    if (!Object.hasOwn(collections, type) || !collections[type]?.preview)
+      return c.json({ error: 'Unknown type' }, 404)
+    const doc = await getDocument(drizzle(c.env.DB), type, slug, config.site.defaultLocale)
+    if (!doc) return c.json({ error: 'Not found' }, 404)
+    if (doc.status !== 'draft') return c.json({ error: 'notDraft' }, 409)
+    if (!c.env.PREVIEW_SECRET) return c.json({ error: 'noSecret' }, 503)
+    return c.json({ token: await signPreview(c.env.PREVIEW_SECRET, type, slug) })
   })
 
   app.delete('/admin/content/:type/:slug', async (c) => {
