@@ -4,6 +4,7 @@ import {
   createShareRoute,
   createVideoRoute,
   retryTranslations,
+  sweepOrphanMedia,
 } from '@norduo/cms/server'
 import * as Sentry from '@sentry/cloudflare'
 import { Hono } from 'hono'
@@ -14,6 +15,7 @@ import { sentryOptions } from '../app/sentry'
 import cms from '../cms.config'
 import { backupToR2 } from './backup'
 import { withPageCache } from './cache'
+import { enquiryHooks } from './enquiries'
 import { withRobots } from './robots'
 import { shareImage } from './share'
 
@@ -37,7 +39,7 @@ app.onError((error, c) => {
   return c.text('Internal Server Error', 500)
 })
 
-app.route('/api/cms', createCmsApi(cms, { shareImage }))
+app.route('/api/cms', createCmsApi(cms, { enquiries: enquiryHooks, shareImage }))
 
 // Photos at the fixed widths, made from the master and cached at the edge.
 app.route('/img', createImageRoute())
@@ -65,6 +67,8 @@ export default Sentry.withSentry(
       ctx.waitUntil(backupToR2(env))
       // After the 00:00 UTC reset of the free AI allowance: translations left pending.
       ctx.waitUntil(retryTranslations(cms, env, { shareImage }))
+      // Objects under media/ with no row: abandoned video uploads, half-finished writes.
+      ctx.waitUntil(sweepOrphanMedia(env))
     },
   } satisfies ExportedHandler<Env>,
 )
