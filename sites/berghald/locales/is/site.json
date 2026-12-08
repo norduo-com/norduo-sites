@@ -22,7 +22,7 @@
     "follow": "Fylgstu með",
     "madeBy": "Hannað og smíðað af",
     "admin": "Vefstjórn",
-    "cookieSettings": "Stillingar vafrakaka"
+    "cookieSettings": "Vafraköku stillingar"
   },
   "consent": {
     "title": "Vafrakökur",
@@ -30,9 +30,10 @@
     "more": "Nánar um vafrakökur",
     "reject": "Hafna",
     "accept": "Samþykkja",
-    "settings": "Stillingar",
-    "necessary": "Nauðsynleg",
-    "necessaryText": "Vista val þitt. Alltaf virk.",
+    "settings": "Vafraköku stillingar",
+    "necessary": "Nauðsynlegar vafrakökur",
+    "necessaryText": "Geymir val þitt um vafrakökur.",
+    "alwaysOn": "Alltaf virkar",
     "statistics": "Tölfræði",
     "statisticsText": "Sýnir okkur hvernig vefurinn er notaður.",
     "save": "Vista val"
@@ -223,7 +224,7 @@
         "type": "Tölfræði"
       }
     },
-    "settings": "Breyta stillingum vafrakaka"
+    "settings": "Vafraköku stillingar"
   },
   "legal": {
     "lastChanged": "Síðast breytt: {{date}}",

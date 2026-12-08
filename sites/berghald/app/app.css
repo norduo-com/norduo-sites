@@ -46,6 +46,11 @@
     outline: 2px solid currentColor;
     outline-offset: 3px;
   }
+  /* Tailwind's reset gives buttons the default arrow; clickable ones get the hand. */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
 }
 
 /* The green gradient of the hero and page header boxes. */
@@ -146,6 +151,31 @@
     .btn:not(:disabled):hover [data-icon='arrow'],
     a:hover .link [data-icon='arrow'] {
       transform: translateX(4px);
+    }
+  }
+  /* The cookie bar slides up and fades in, and back out before it unmounts (EXIT_MS in CookieConsent). */
+  .cookie-bar[data-state='open'] {
+    animation: cookie-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .cookie-bar[data-state='closed'] {
+    animation: cookie-out 0.3s cubic-bezier(0.4, 0, 1, 1) both;
+    pointer-events: none;
+  }
+  @keyframes cookie-in {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  @keyframes cookie-out {
+    to {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cookie-bar {
+      animation: none !important;
     }
   }
 }

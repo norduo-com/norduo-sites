@@ -75,7 +75,7 @@ test('the cookie page lists the cookies the site sets and ends with a settings b
   await expect(page.getByText('Síðast breytt: 1. desember 2026', { exact: true })).toBeVisible()
   // It opens the cookie bar (consent.spec.ts).
   await expect(
-    page.getByRole('button', { name: 'Breyta stillingum vafrakaka', exact: true }),
+    page.getByRole('main').getByRole('button', { name: 'Vafraköku stillingar', exact: true }),
   ).toBeEnabled()
   await expect(page.getByRole('heading', { name: QUOTE_BOX, exact: true })).toHaveCount(0)
 })

@@ -5,6 +5,8 @@ import { expect, type Page, test } from '@playwright/test'
 test.use({ storageState: { cookies: [], origins: [] } })
 
 const BAR = { name: 'Vafrakökur', exact: true } as const
+const FIRST_SHOW_MS = 15_000
+const SETTINGS = { name: 'Vafraköku stillingar', exact: true } as const
 
 async function consentCookie(page: Page) {
   const cookies = await page.context().cookies()
@@ -19,7 +21,8 @@ test('the server renders no cookie bar, and it shows itself after load', async (
   expect(html).not.toContain('role="dialog"')
   await page.goto('/')
   const bar = page.getByRole('dialog', BAR)
-  await expect(bar).toBeVisible()
+  // After hydration plus 1.2 s; the home page's 3D hero can starve hydration on a busy runner.
+  await expect(bar).toBeVisible({ timeout: FIRST_SHOW_MS })
   await expect(bar.getByRole('button', { name: 'Hafna', exact: true })).toBeVisible()
   await expect(bar.getByRole('button', { name: 'Samþykkja', exact: true })).toBeVisible()
   await expect(bar.getByRole('link', { name: 'Nánar um vafrakökur', exact: true })).toHaveAttribute(
@@ -54,13 +57,19 @@ test('rejecting stores necessary only', async ({ page }) => {
 test('the footer link reopens the settings and a changed choice is saved', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Hafna', exact: true }).click()
-  const link = page.getByRole('button', { name: 'Stillingar vafrakaka', exact: true })
+  // The bar has a "Vafraköku stillingar" button too while it is open, so the link is the footer's.
+  const link = page.locator('footer').getByRole('button', SETTINGS)
+  await expect(link).toHaveCSS('cursor', 'pointer')
   await link.click()
   const bar = page.getByRole('dialog', BAR)
   await expect(bar).toBeFocused()
   const statistics = bar.getByRole('switch', { name: 'Tölfræði', exact: true })
   await expect(statistics).toHaveAttribute('aria-checked', 'false')
-  await expect(bar.getByRole('switch', { name: 'Nauðsynleg', exact: true })).toBeDisabled()
+  // The necessary row: title, description and status are separate, and there is nothing to switch.
+  await expect(bar.getByText('Nauðsynlegar vafrakökur', { exact: true })).toBeVisible()
+  await expect(bar.getByText('Geymir val þitt um vafrakökur.', { exact: true })).toBeVisible()
+  await expect(bar.getByText('Alltaf virkar', { exact: true })).toBeVisible()
+  await expect(bar.getByRole('switch')).toHaveCount(1)
   await statistics.click()
   await bar.getByRole('button', { name: 'Vista val', exact: true }).click()
   await expect(bar).toHaveCount(0)
@@ -72,7 +81,7 @@ test('the footer link reopens the settings and a changed choice is saved', async
 test('Esc closes a reopened bar without changing the choice', async ({ page }) => {
   await page.goto('/')
   await page.getByRole('button', { name: 'Samþykkja', exact: true }).click()
-  await page.getByRole('button', { name: 'Stillingar vafrakaka', exact: true }).click()
+  await page.locator('footer').getByRole('button', SETTINGS).click()
   await expect(page.getByRole('dialog', BAR)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -81,18 +90,76 @@ test('Esc closes a reopened bar without changing the choice', async ({ page }) =
 
 test('the button on the cookies page opens the settings', async ({ page }) => {
   await page.goto('/vafrakokur')
-  await page.getByRole('button', { name: 'Breyta stillingum vafrakaka', exact: true }).click()
+  const button = page.getByRole('main').getByRole('button', SETTINGS)
+  await expect(button).toHaveCSS('cursor', 'pointer')
+  await button.click()
   const bar = page.getByRole('dialog', BAR)
   await expect(bar.getByRole('switch', { name: 'Tölfræði', exact: true })).toBeVisible()
+})
+
+test('the switch keeps its knob inside the track: left when off, right when on', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Hafna', exact: true }).click()
+  await page.locator('footer').getByRole('button', SETTINGS).click()
+  const track = page.getByRole('switch', { name: 'Tölfræði', exact: true })
+  const knob = track.locator('span')
+  const knobSide = async () => {
+    const t = await track.boundingBox()
+    const k = await knob.boundingBox()
+    if (!t || !k) throw new Error('switch not rendered')
+    const inside = k.x >= t.x && k.x + k.width <= t.x + t.width
+    const insideY = k.y >= t.y && k.y + k.height <= t.y + t.height
+    if (!inside || !insideY) return 'outside'
+    return k.x + k.width / 2 < t.x + t.width / 2 ? 'left' : 'right'
+  }
+  // A small switch, not a tall one.
+  expect((await track.boundingBox())?.height).toBeLessThanOrEqual(28)
+  await expect.poll(knobSide).toBe('left')
+  await track.click()
+  await expect.poll(knobSide).toBe('right')
+  await track.click()
+  await expect.poll(knobSide).toBe('left')
+})
+
+test('the bar animates out before it unmounts, and not under reduced motion', async ({ page }) => {
+  await page.goto('/')
+  const bar = page.getByRole('dialog', BAR)
+  await expect(bar).toBeVisible({ timeout: FIRST_SHOW_MS })
+  await expect(bar).toHaveAttribute('data-state', 'open')
+  const reject = page.getByRole('button', { name: 'Hafna', exact: true })
+  await expect(reject).toHaveCSS('cursor', 'pointer')
+  // Sampled inside the page, so a slow runner can't miss the 300 ms exit: 50 ms after the click
+  // the bar is still mounted and playing its exit animation.
+  const during = await reject.evaluate(async (button) => {
+    if (button instanceof HTMLElement) button.click()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    const el = document.querySelector('[role="dialog"]')
+    return {
+      state: el?.getAttribute('data-state'),
+      animation: el && getComputedStyle(el).animationName,
+    }
+  })
+  expect(during).toEqual({ state: 'closed', animation: 'cookie-out' })
+  await expect(bar).toHaveCount(0)
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('footer').getByRole('button', SETTINGS).click()
+  await expect(bar).toHaveCSS('animation-name', 'none')
+  await page.keyboard.press('Escape')
+  await expect(bar).toHaveCount(0)
 })
 
 test('the bar and the footer link are in English under /en', async ({ page }) => {
   await page.goto('/en')
   const bar = page.getByRole('dialog', { name: 'Cookies', exact: true })
-  await expect(bar).toBeVisible()
+  await expect(bar).toBeVisible({ timeout: FIRST_SHOW_MS })
   await expect(bar.getByRole('button', { name: 'Accept', exact: true })).toBeVisible()
   await bar.getByRole('button', { name: 'Reject', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Cookie settings', exact: true })).toBeVisible()
+  await expect(
+    page.locator('footer').getByRole('button', { name: 'Cookie settings', exact: true }),
+  ).toBeVisible()
 })
 
 test('nothing from Google is requested before or after rejecting', async ({ page }) => {
