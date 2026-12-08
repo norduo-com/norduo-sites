@@ -163,7 +163,6 @@ export default function Page({ loaderData }: Route.ComponentProps) {
             <Blocks blocks={blocks} inProse />
             {name === 'cookies' && (
               <div>
-                {/* TODO(#108): opens the consent banner once it exists (its own issue); inert until then. */}
                 <button type="button" className="btn btn-dark disabled:opacity-50" disabled>
                   {t('cookies.settings')}
                 </button>
