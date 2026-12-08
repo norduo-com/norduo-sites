@@ -55,7 +55,7 @@ Migrations are shared by every site and applied automatically on deploy.
 
 ## CI/CD
 
-GitHub Actions (`.github/workflows/ci.yml`) uses Turborepo's `--affected`. It lints, typechecks, tests and builds only what changed, plus everything that depends on it. A change in `packages/cms`, for example, also tests and deploys `sites/berghald`. Pushes to `main` deploy the affected sites.
+GitHub Actions (`.github/workflows/ci.yml`) uses Turborepo's `--affected`. It lints, typechecks, tests and builds only what changed, plus everything that depends on it. A change in `packages/cms`, for example, also tests `sites/berghald`. Pushes to `main` deploy every site.
 
 Repository secrets (in a `production` environment):
 
