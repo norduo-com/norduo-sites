@@ -64,26 +64,38 @@ beforeAll(async () => {
 afterAll(async () => {
   await db.dispose()
 })
+// The images are made after the response, in `waitUntil`. Collect those promises so a test
+// awaits the work itself (`settled`) instead of polling or sleeping.
+const pending: Promise<unknown>[] = []
+const ctx = {
+  waitUntil: (p: Promise<unknown>) => void pending.push(p),
+  passThroughOnException: () => undefined,
+  props: {},
+} as unknown as ExecutionContext
+
+/** Resolves once all the after-save work started so far has finished. */
+const settled = async () => {
+  while (pending.length > 0) await Promise.all(pending.splice(0))
+}
+
 beforeEach(async () => {
+  await settled() // nothing from the previous test may touch the reset database
   await db.reset()
   render.mockClear()
 })
 
 const env = () => ({ DB: db.d1, MEDIA: db.r2, ENVIRONMENT: 'development' })
 
-/** The images are made after the response; vi.waitFor's default 1 s is short on a busy runner. */
-const RENDERED = { timeout: 10_000 }
+const request = (path: string, init: RequestInit) => app.request(path, init, env(), ctx)
+
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  body: JSON.stringify(body),
+  headers: { 'content-type': 'application/json' },
+})
 
 const save = (type: string, data: Record<string, unknown>, status: 'draft' | 'published') =>
-  app.request(
-    `/admin/content/${type}`,
-    {
-      method: 'POST',
-      body: JSON.stringify({ status, data }),
-      headers: { 'content-type': 'application/json' },
-    },
-    env(),
-  )
+  request(`/admin/content/${type}`, json('POST', { status, data }))
 
 const keys = async () => (await db.r2.list({ prefix: 'share/' })).objects.map((o) => o.key)
 
@@ -96,9 +108,8 @@ describe('share images at publish', () => {
     )
     const { slug } = await res.json<{ slug: string }>()
     // The work runs after the response (and after the translation).
-    await vi.waitFor(async () => {
-      expect(await keys()).toHaveLength(2)
-    }, RENDERED)
+    await settled()
+    expect(await keys()).toHaveLength(2)
 
     for (const locale of ['is', 'en']) {
       const rows = await db.d1
@@ -116,10 +127,11 @@ describe('share images at publish', () => {
   it('shows the names of the related items as the label, in each locale', async () => {
     const res = await save('kinds', { name: 'Hellulögn' }, 'published')
     const kind = (await res.json<{ slug: string }>()).slug
+    await settled()
+    render.mockClear()
     await save('projects', { title: 'Stétt', cover: 'c1', kinds: [kind] }, 'published')
-    await vi.waitFor(() => {
-      expect(render).toHaveBeenCalledTimes(2)
-    }, RENDERED)
+    await settled()
+    expect(render).toHaveBeenCalledTimes(2)
     const labels = render.mock.calls.map((c) => (c[0] as { label?: string }).label)
     expect(labels[0]).toBe('Hellulögn')
     expect(labels[1]).toEqual(expect.any(String))
@@ -129,36 +141,23 @@ describe('share images at publish', () => {
     const res = await save('kinds', { name: 'Hellulögn' }, 'published')
     const kind = (await res.json<{ slug: string }>()).slug
     await save('projects', { title: 'Stétt', cover: 'c1', kinds: [kind] }, 'published')
-    await vi.waitFor(async () => {
-      expect(await keys()).toHaveLength(2)
-    }, RENDERED)
-    await app.request(
+    await settled()
+    expect(await keys()).toHaveLength(2)
+    await request(
       `/admin/content/kinds/${kind}`,
-      {
-        method: 'PUT',
-        body: JSON.stringify({ status: 'published', data: { name: 'Torflögn' } }),
-        headers: { 'content-type': 'application/json' },
-      },
-      env(),
+      json('PUT', { status: 'published', data: { name: 'Torflögn' } }),
     )
-    await vi.waitFor(() => {
-      expect(render.mock.calls.map((c) => (c[0] as { label?: string }).label)).toContain('Torflögn')
-    }, RENDERED)
+    await settled()
+    expect(render.mock.calls.map((c) => (c[0] as { label?: string }).label)).toContain('Torflögn')
   })
 
   it("makes the translated locale's image when the nightly retry translates it", async () => {
-    await app.request(
+    await request(
       '/admin/content/projects?translate=0',
-      {
-        method: 'POST',
-        body: JSON.stringify({ status: 'published', data: { title: 'Garður', cover: 'c1' } }),
-        headers: { 'content-type': 'application/json' },
-      },
-      env(),
+      json('POST', { status: 'published', data: { title: 'Garður', cover: 'c1' } }),
     )
-    await vi.waitFor(async () => {
-      expect(await keys()).toHaveLength(2)
-    }, RENDERED)
+    await settled()
+    expect(await keys()).toHaveLength(2)
     await retryTranslations(cms, env(), {
       translator: fakeTranslator,
       shareImage: { spec, render },
@@ -170,39 +169,38 @@ describe('share images at publish', () => {
     await save('projects', { title: 'Drög', cover: 'c1' }, 'draft')
     await save('projects', { title: 'Án myndar' }, 'published')
     await save('equipment', { name: 'Kranabíll' }, 'published')
-    await new Promise((r) => setTimeout(r, 300))
+    await settled()
     expect(await keys()).toEqual([])
+    expect(render).not.toHaveBeenCalled()
   })
 
   it('does not redraw an image that exists, and a new title gets a new key', async () => {
     const res = await save('projects', { title: 'Garður', cover: 'c1' }, 'published')
     const { slug } = await res.json<{ slug: string }>()
-    await vi.waitFor(async () => {
-      expect(await keys()).toHaveLength(2)
-    }, RENDERED)
+    await settled()
+    expect(await keys()).toHaveLength(2)
     const put = (title: string) =>
-      app.request(
+      request(
         `/admin/content/projects/${slug}`,
-        {
-          method: 'PUT',
-          body: JSON.stringify({ status: 'published', data: { title, cover: 'c1' } }),
-          headers: { 'content-type': 'application/json' },
-        },
-        env(),
+        json('PUT', { status: 'published', data: { title, cover: 'c1' } }),
       )
     await put('Garður')
-    await new Promise((r) => setTimeout(r, 300))
+    await settled()
     expect(render).toHaveBeenCalledTimes(2)
     await put('Nýr garður')
-    await vi.waitFor(async () => {
-      expect(await keys()).toHaveLength(4)
-    }, RENDERED)
+    await settled()
+    expect(await keys()).toHaveLength(4)
+    expect(render).toHaveBeenCalledTimes(4)
   })
 
   it('a failed render leaves no image and does not fail the save', async () => {
     render.mockRejectedValueOnce(new Error('9523'))
     const res = await save('projects', { title: 'Veggur', cover: 'c1' }, 'published')
     expect(res.status).toBe(201)
+    await settled()
+    // The default locale's render failed; the other locale's still ran.
+    expect(render).toHaveBeenCalledTimes(2)
+    expect(await keys()).toHaveLength(1)
   })
 })
 
