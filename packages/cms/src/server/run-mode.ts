@@ -6,8 +6,11 @@
 
 export type RunMode = 'development' | 'production'
 
-/** Hosts a local `wrangler dev` / `vite preview` / e2e run is reached on. */
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1'])
+/**
+ * Hosts a local `wrangler dev` / `vite preview` / e2e run is reached on. `URL.hostname` keeps the
+ * brackets of an IPv6 address; CI's server listens on IPv6 only, so the e2e seed arrives as [::1].
+ */
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 const isLocalHost = (host: string) => LOCAL_HOSTS.has(host.toLowerCase())
 

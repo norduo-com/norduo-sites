@@ -28,6 +28,7 @@ describe('runMode', () => {
     const env = { ENVIRONMENT: 'development' }
     expect(runMode(env, 'http://localhost:5173/')).toBe('development')
     expect(runMode(env, 'http://127.0.0.1:8787/admin')).toBe('development')
+    expect(runMode(env, 'http://[::1]:4173/api/cms/admin/reset')).toBe('development')
     expect(runMode(env, 'https://berghald.is/')).toBe('production')
     expect(runMode(env, 'https://localhost.berghald.is/')).toBe('production')
     expect(runMode(env, 'https://berghald.is@localhost.evil.com/')).toBe('production')
