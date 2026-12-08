@@ -186,11 +186,31 @@ describe('Access certs failing', () => {
   it('answers 401 when no keys were ever loaded and the certs return an error', async () => {
     const team = 'never.cloudflareaccess.com'
     const log = warn()
-    flaky(team, () => Promise.resolve(new Response('', { status: 503 }))).state.fail = true
-    const res = await adminRequest(await token(trusted.privateJwk, {}, team), team)
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const { state, fetchMock } = flaky(team, () =>
+      Promise.resolve(new Response('', { status: 503 })),
+    )
+    state.fail = true
+    const reported: unknown[] = []
+    const report = (e: unknown) => void reported.push(e)
+    const jwt = await token(trusted.privateJwk, {}, team)
+    const res = await adminRequest(jwt, team, report)
     expect(res.status).toBe(401)
     expect(log).toHaveBeenCalledWith('accessCerts', 'Access certs: HTTP 503')
     expect(log).not.toHaveBeenCalledWith('accessToken', expect.anything())
+
+    // Still down: not fetched or reported again within the minute, and still closed.
+    expect((await adminRequest(jwt, team, report)).status).toBe(401)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(reported).toHaveLength(1)
+
+    // Back after a minute: the keys load and the token verifies.
+    vi.setSystemTime(Date.now() + 61 * 1000)
+    state.fail = false
+    expect(
+      (await adminRequest(await token(trusted.privateJwk, {}, team), team, report)).status,
+    ).toBe(200)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('keeps the cached keys when a refresh fails, and retries once a minute', async () => {
