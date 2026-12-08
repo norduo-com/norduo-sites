@@ -71,6 +71,9 @@ beforeEach(async () => {
 
 const env = () => ({ DB: db.d1, MEDIA: db.r2, ENVIRONMENT: 'development' })
 
+/** The images are made after the response; vi.waitFor's default 1 s is short on a busy runner. */
+const RENDERED = { timeout: 10_000 }
+
 const save = (type: string, data: Record<string, unknown>, status: 'draft' | 'published') =>
   app.request(
     `/admin/content/${type}`,
@@ -95,7 +98,7 @@ describe('share images at publish', () => {
     // The work runs after the response (and after the translation).
     await vi.waitFor(async () => {
       expect(await keys()).toHaveLength(2)
-    })
+    }, RENDERED)
 
     for (const locale of ['is', 'en']) {
       const rows = await db.d1
@@ -116,7 +119,7 @@ describe('share images at publish', () => {
     await save('projects', { title: 'Stétt', cover: 'c1', kinds: [kind] }, 'published')
     await vi.waitFor(() => {
       expect(render).toHaveBeenCalledTimes(2)
-    })
+    }, RENDERED)
     const labels = render.mock.calls.map((c) => (c[0] as { label?: string }).label)
     expect(labels[0]).toBe('Hellulögn')
     expect(labels[1]).toEqual(expect.any(String))
@@ -128,7 +131,7 @@ describe('share images at publish', () => {
     await save('projects', { title: 'Stétt', cover: 'c1', kinds: [kind] }, 'published')
     await vi.waitFor(async () => {
       expect(await keys()).toHaveLength(2)
-    })
+    }, RENDERED)
     await app.request(
       `/admin/content/kinds/${kind}`,
       {
@@ -140,7 +143,7 @@ describe('share images at publish', () => {
     )
     await vi.waitFor(() => {
       expect(render.mock.calls.map((c) => (c[0] as { label?: string }).label)).toContain('Torflögn')
-    })
+    }, RENDERED)
   })
 
   it("makes the translated locale's image when the nightly retry translates it", async () => {
@@ -155,7 +158,7 @@ describe('share images at publish', () => {
     )
     await vi.waitFor(async () => {
       expect(await keys()).toHaveLength(2)
-    })
+    }, RENDERED)
     await retryTranslations(cms, env(), {
       translator: fakeTranslator,
       shareImage: { spec, render },
@@ -176,7 +179,7 @@ describe('share images at publish', () => {
     const { slug } = await res.json<{ slug: string }>()
     await vi.waitFor(async () => {
       expect(await keys()).toHaveLength(2)
-    })
+    }, RENDERED)
     const put = (title: string) =>
       app.request(
         `/admin/content/projects/${slug}`,
@@ -193,7 +196,7 @@ describe('share images at publish', () => {
     await put('Nýr garður')
     await vi.waitFor(async () => {
       expect(await keys()).toHaveLength(4)
-    })
+    }, RENDERED)
   })
 
   it('a failed render leaves no image and does not fail the save', async () => {

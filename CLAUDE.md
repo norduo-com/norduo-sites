@@ -19,7 +19,8 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 ```sh
 pnpm check                              # lint + typecheck + unit tests, all packages
 pnpm --filter berghald dev              # site at :5173, admin at /vefstjorn
-pnpm test:e2e --filter berghald         # Playwright (turbo builds first)
+pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then the production-mode smoke (e2e-production/)
+pnpm --filter @norduo/cms test:coverage # coverage report for the CMS (reported only, no threshold)
 pnpm --filter berghald db:migrate:local
 pnpm --filter berghald db:migrate:preview # the PR-preview D1 (CI also runs it)
 pnpm --filter @norduo/cms db:generate   # after editing src/db/schema.ts

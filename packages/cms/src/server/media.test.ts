@@ -213,6 +213,51 @@ describe('GET /img/<width>/<id>', () => {
     expect((await sizeOf(await getImage(`/1920/${id}`, 'image/webp'))).width).toBe(600)
   })
 
+  describe('when the Images binding fails (e.g. the month’s transformations are used up)', () => {
+    const failing = () => ({
+      ...env(),
+      IMAGES: {
+        input: () => {
+          throw new Error('9422: transformation quota used up')
+        },
+      },
+    })
+    const get = (path: string, accept?: string, bindings: object = failing()) =>
+      img.request(path, accept ? { headers: { accept } } : {}, bindings)
+
+    it('gives a browser that takes WebP the master as it is, cached for 5 minutes', async () => {
+      const bytes = await photo('webp', 1200, 900)
+      const { id } = await uploaded(bytes, 'image/webp')
+      const res = await get(`/480/${id}`, 'image/avif,image/webp,*/*')
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toBe('image/webp')
+      expect(res.headers.get('cache-control')).toBe('public, max-age=300')
+      expect(res.headers.get('vary')).toBe('Accept')
+      // The master, not a 480 px version of it.
+      expect((await sizeOf(res)).width).toBe((await sharp(bytes).metadata()).width)
+    })
+
+    it('answers anyone else 503 with retry-after, and nothing is cached for long', async () => {
+      const { id } = await uploaded(await photo('webp', 800, 600), 'image/webp')
+      // Pinned as it is today: `*/*` and no Accept header don't count as taking WebP.
+      for (const accept of ['image/jpeg', '*/*', undefined]) {
+        const res = await get(`/480/${id}`, accept)
+        expect(res.status).toBe(503)
+        expect(res.headers.get('retry-after')).toBe('300')
+        expect(res.headers.get('cache-control')).toBeNull()
+      }
+    })
+
+    it('does the same when the site has no Images binding at all', async () => {
+      const { id } = await uploaded(await photo('webp', 800, 600), 'image/webp')
+      const { IMAGES: _unused, ...bindings } = env()
+      expect((await get(`/480/${id}`, 'image/webp', bindings)).headers.get('cache-control')).toBe(
+        'public, max-age=300',
+      )
+      expect((await get(`/480/${id}`, 'image/jpeg', bindings)).status).toBe(503)
+    })
+  })
+
   it('serves only the fixed widths, so nobody can use up the transformation quota', async () => {
     const { id } = await uploaded(await photo('webp', 800, 600), 'image/webp')
     expect((await getImage(`/500/${id}`)).status).toBe(404)

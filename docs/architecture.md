@@ -182,7 +182,7 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 - The pnpm store and the Turborepo cache are cached between runs. The e2e job runs in the Playwright image (`mcr.microsoft.com/playwright`), which already has Chromium, WebKit and their system libraries; its tag must match `@playwright/test`, and a CI step fails if it doesn't. `.dev.vars` is a build input, so the e2e build (which bundles it) never shares a cache entry with a deploy build.
 - A change in `sites/berghald` runs only Berghald's tests.
 - A change in `packages/cms` (or `ui`/`config`) runs the CMS tests and the tests of every site that depends on it.
-- Deploys go per site via Wrangler on push to `main` (`turbo run deploy --affected`).
+- Deploys go per site via Wrangler on push to `main` (`turbo run deploy`, every site, not only the affected ones).
 
 ## 11. Monitoring & analytics
 

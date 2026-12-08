@@ -2,10 +2,33 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { cacheUrl, withPageCache } from './cache'
 
+const version = vi.hoisted(() => ({ current: 7 }))
+
 vi.mock('@norduo/cms/server', () => ({
-  contentVersion: () => Promise.resolve(7),
+  contentVersion: () => Promise.resolve(version.current),
   PREVIEW_PARAM: 'forskodun',
 }))
+
+/**
+ * A `caches` stub keyed on the URL without its fragment, as the platform may: a key that
+ * relied on a fragment would collapse into one entry here.
+ */
+function stubCaches() {
+  const store = new Map<string, Response>()
+  const id = (req: Request) => {
+    const url = new URL(req.url)
+    url.hash = ''
+    return url.href
+  }
+  vi.stubGlobal('caches', {
+    open: () =>
+      Promise.resolve({
+        match: (req: Request) => Promise.resolve(store.get(id(req))?.clone()),
+        put: (req: Request, res: Response) => Promise.resolve(void store.set(id(req), res)),
+      }),
+  })
+  return store
+}
 
 const key = (href: string) => cacheUrl(new URL(href)).href
 
@@ -30,14 +53,7 @@ describe('withPageCache', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('renders a random query from the clean URL and caches it once', async () => {
-    const store = new Map<string, Response>()
-    vi.stubGlobal('caches', {
-      open: () =>
-        Promise.resolve({
-          match: (req: Request) => Promise.resolve(store.get(req.url)?.clone()),
-          put: (req: Request, res: Response) => Promise.resolve(void store.set(req.url, res)),
-        }),
-    })
+    const store = stubCaches()
     const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
     const waits: Promise<unknown>[] = []
     const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
@@ -56,14 +72,7 @@ describe('withPageCache', () => {
   })
 
   it('caches a page again when the season turns', async () => {
-    const store = new Map<string, Response>()
-    vi.stubGlobal('caches', {
-      open: () =>
-        Promise.resolve({
-          match: (req: Request) => Promise.resolve(store.get(req.url)?.clone()),
-          put: (req: Request, res: Response) => Promise.resolve(void store.set(req.url, res)),
-        }),
-    })
+    const store = stubCaches()
     const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
     const waits: Promise<unknown>[] = []
     const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
@@ -82,6 +91,90 @@ describe('withPageCache', () => {
     }
 
     expect(store.size).toBe(2)
+  })
+
+  it('caches a page again under a new content version, with no fragment in the key', async () => {
+    const store = stubCaches()
+    const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+    const render = vi.fn(() => Promise.resolve(new Response('page')))
+
+    try {
+      for (const v of [7, 8, 8]) {
+        version.current = v
+        await withPageCache(new Request('https://berghald.is/thjonusta'), env, ctx, render)
+        await Promise.all(waits)
+      }
+    } finally {
+      version.current = 7
+    }
+
+    expect(render).toHaveBeenCalledTimes(2)
+    expect(store.size).toBe(2)
+    for (const key of store.keys()) expect(key).not.toContain('#')
+  })
+
+  it('ignores version params a visitor sends, so a key cannot be forged', async () => {
+    const store = stubCaches()
+    const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+    const render = vi.fn(() => Promise.resolve(new Response('page')))
+
+    await withPageCache(new Request('https://berghald.is/?__v=1&__d=x&__s=y'), env, ctx, render)
+    await Promise.all(waits)
+    await withPageCache(new Request('https://berghald.is/'), env, ctx, render)
+
+    expect(render).toHaveBeenCalledTimes(1)
+    expect(store.size).toBe(1)
+  })
+
+  it('serves a 404 from the cache on the second request, for at most an hour', async () => {
+    const store = stubCaches()
+    const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+    const render = vi.fn(() => Promise.resolve(new Response('Ekki fannst', { status: 404 })))
+
+    const first = await withPageCache(
+      new Request('https://berghald.is/wp-login.php'),
+      env,
+      ctx,
+      render,
+    )
+    await Promise.all(waits)
+    const second = await withPageCache(
+      new Request('https://berghald.is/wp-login.php'),
+      env,
+      ctx,
+      render,
+    )
+
+    expect(render).toHaveBeenCalledTimes(1)
+    expect(first.status).toBe(404)
+    expect(second.status).toBe(404)
+    const [stored] = [...store.values()]
+    const maxAge = Number(/max-age=(\d+)/.exec(stored?.headers.get('cache-control') ?? '')?.[1])
+    expect(maxAge).toBeGreaterThan(0)
+    expect(maxAge).toBeLessThanOrEqual(3600)
+  })
+
+  it('does not cache redirects or server errors', async () => {
+    const store = stubCaches()
+    const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+
+    await withPageCache(new Request('https://berghald.is/a'), env, ctx, () =>
+      Promise.resolve(new Response(null, { status: 301, headers: { location: '/b' } })),
+    )
+    await withPageCache(new Request('https://berghald.is/c'), env, ctx, () =>
+      Promise.resolve(new Response('boom', { status: 500 })),
+    )
+    await Promise.all(waits)
+
+    expect(store.size).toBe(0)
   })
 })
 

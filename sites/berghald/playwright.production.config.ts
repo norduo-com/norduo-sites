@@ -1,0 +1,24 @@
+import { defineConfig } from '@playwright/test'
+
+// The production-mode smoke: same build as the main run, served as deployed (see
+// e2e-production/serve.ts). Runs after the main run in `pnpm test:e2e`, on its own port and
+// with its own empty D1 and R2.
+const port = Number(process.env.E2E_PRODUCTION_PORT ?? 4174)
+const state = '.wrangler/e2e-production'
+
+export default defineConfig({
+  testDir: './e2e-production',
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: { baseURL: `http://localhost:${port}` },
+  webServer: {
+    command: `rm -rf ${state} && wrangler d1 migrations apply berghald --local --persist-to ${state} && tsx e2e-production/serve.ts`,
+    env: { E2E_STATE: state, E2E_PORT: String(port) },
+    port,
+    // Never reuse: a dev-mode server on this port would make every check meaningless.
+    reuseExistingServer: false,
+  },
+})

@@ -176,7 +176,7 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
 
   deploy:
-    name: Deploy changed sites
+    name: Deploy sites
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [check, e2e]
     runs-on: ubuntu-latest
@@ -198,8 +198,10 @@ jobs:
           key: turbo-check-${{ github.sha }}
           restore-keys: turbo-check-
       # Each site's `deploy` script applies D1 migrations, then runs `wrangler deploy`.
-      # A change in packages/* redeploys every site that depends on it.
-      - run: pnpm turbo run deploy --affected
+      # Deploys every site, not just the affected ones: `--affected` compares against the previous
+      # push, so a failed run, or a main run dropped by the concurrency group, would leave its
+      # changes undeployed until a later push touched the same site. Deploying is idempotent.
+      - run: pnpm turbo run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
