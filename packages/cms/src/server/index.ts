@@ -46,6 +46,7 @@ export {
   shareImagePath,
   type ShareRenderInput,
 } from './share'
+export { sweepOrphanMedia } from './sweep'
 export {
   fakeTranslator,
   TRANSLATION_MODELS,
