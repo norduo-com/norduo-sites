@@ -77,13 +77,15 @@ export interface HeroScene {
 }
 
 /**
- * The framing presets of the prototype, by viewport width: ≤760, ≤1100 and wider. A phone on its
- * side (short and wide) gets its own: the scene sits to the right, so the text has the left.
+ * The framing presets of the prototype: a phone in portrait (≤760 wide), ≤1100 wide, and wider.
+ * A phone on its side (short and wide) gets its own: the scene sits to the right, so the text
+ * has the left. The conditions mirror the media queries in app.css and HeroScene.tsx (a 700 × 600
+ * window is not a portrait phone: it gets the md layout, poster and framing).
  */
 export function framingFor(width: number, height = Infinity): Framing & { start: number } {
   if (height <= 520 && width > height)
     return { alignRight: 0.68, zoom: 1.4, drop: 0.03, start: 1.5 }
-  if (width <= 760) return { zoom: 0.95, start: 1.5 }
+  if (width <= 760 && height >= width) return { zoom: 0.95, start: 1.5 }
   if (width <= 1100) return { zoom: 1, start: 1.4 }
   return { shift: 0.14, zoom: 1, start: 1.75 }
 }
