@@ -73,10 +73,10 @@ test('the cookie page lists the cookies the site sets and ends with a settings b
   const tableBox = await table.boundingBox()
   expect(tableBox?.width).toBeLessThanOrEqual((column?.width ?? 0) + 1)
   await expect(page.getByText('Síðast breytt: 1. desember 2026', { exact: true })).toBeVisible()
-  // Inert until the consent banner is built (its own issue).
+  // It opens the cookie bar (consent.spec.ts).
   await expect(
     page.getByRole('button', { name: 'Breyta stillingum vafrakaka', exact: true }),
-  ).toBeDisabled()
+  ).toBeEnabled()
   await expect(page.getByRole('heading', { name: QUOTE_BOX, exact: true })).toHaveCount(0)
 })
 

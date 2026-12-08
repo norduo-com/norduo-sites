@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { Blocks, renderBlocks } from '~/components/Blocks'
 import { Icon } from '~/components/Icon'
 import { PageHeader } from '~/components/PageHeader'
+import { openCookieSettings } from '~/consent'
 import { cloudflare } from '~/context'
 import { useLocale } from '~/locale'
 import { headTags } from '~/seo'
@@ -163,7 +164,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
             <Blocks blocks={blocks} inProse />
             {name === 'cookies' && (
               <div>
-                <button type="button" className="btn btn-dark disabled:opacity-50" disabled>
+                <button type="button" className="btn btn-dark" onClick={openCookieSettings}>
                   {t('cookies.settings')}
                 </button>
               </div>

@@ -26,7 +26,8 @@ export function CallButton({ phone, quote }: { phone: string; quote: string }) {
   }, [pathname])
   return (
     <div
-      className={`bg-ink/90 p-2 gap-2 inset-x-3 bottom-3 backdrop-blur-md md:hidden fixed z-50 flex rounded-full transition-transform duration-300 ${hidden ? 'translate-y-[160%]' : ''}`}
+      // Also slides away while the cookie bar is open (CookieConsent sets data-cookie-bar).
+      className={`bg-ink/90 p-2 gap-2 inset-x-3 bottom-3 backdrop-blur-md md:hidden fixed z-50 flex rounded-full transition-transform duration-300 [html[data-cookie-bar]_&]:translate-y-[160%] ${hidden ? 'translate-y-[160%]' : ''}`}
     >
       <a
         href={telHref(phone)}

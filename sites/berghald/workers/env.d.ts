@@ -8,6 +8,8 @@ interface Env {
   TURNSTILE_SECRET?: string
   /** Signs enquiry photo uploads and the links in the email (`wrangler secret put ENQUIRY_SECRET`). */
   ENQUIRY_SECRET?: string
+  /** Google Analytics 4 measurement ID (`G-…`), public, a var in wrangler.jsonc. Unset: no analytics. */
+  GA_MEASUREMENT_ID?: string
   /** Signs draft preview links (`wrangler secret put PREVIEW_SECRET`). Unset: no preview. */
   PREVIEW_SECRET?: string
 }

@@ -29,6 +29,9 @@
     // widget's. Preview below uses Cloudflare's test key.
     "ENQUIRY_FROM": "Berghald <fyrirspurnir@mail.eythorkonrads.com>",
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGpH9aG1tqbLS8bn",
+    // Google Analytics 4 measurement ID (G-…, public). Add it here once the property exists;
+    // until then no analytics script ever loads, whatever the cookie choice.
+    // "GA_MEASUREMENT_ID": "G-XXXXXXXXXX",
   },
   "send_email": [{ "name": "EMAIL" }],
   "d1_databases": [

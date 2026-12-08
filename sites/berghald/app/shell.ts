@@ -44,6 +44,8 @@ export function useShell() {
     switchTo: { locale: other, href: switchLocalePath(cms, pathname + search, other) },
     footer: data?.footer ?? null,
     settings: data?.settings ?? null,
+    /** Google Analytics measurement ID (public); undefined: analytics is off. */
+    analyticsId: data?.analyticsId,
     /** Which menu entry the current path sits under, if any. */
     current: (href: string) => pathname === href || pathname.startsWith(`${href}/`),
   }

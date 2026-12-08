@@ -11,6 +11,7 @@ SENTRY_ENVIRONMENT=development
 # Photo links are signed with a fixed development secret here; production needs ENQUIRY_SECRET.
 # Real keys: TURNSTILE_SITE_KEY here and TURNSTILE_SECRET (docs/ops.md, Enquiry email).
 TURNSTILE_SITE_KEY=
+# Google Analytics stays off locally and in e2e: GA_MEASUREMENT_ID is unset (a var in wrangler.jsonc).
 # Local dev and e2e have no Workers AI: translations are "[en] <Icelandic text>".
 TRANSLATOR=fake
 # Signs draft preview links (Forskoða). Any string locally; a long random one in production.

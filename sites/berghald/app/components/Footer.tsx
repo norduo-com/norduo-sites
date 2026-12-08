@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMatches } from 'react-router'
 
+import { openCookieSettings } from '~/consent'
 import { telHref, useShell } from '~/shell'
 
 import { Icon } from './Icon'
@@ -160,6 +161,9 @@ export function Footer() {
                   {l.label}
                 </a>
               ))}
+              <button type="button" onClick={openCookieSettings} className="hover:text-white">
+                {t('footer.cookieSettings')}
+              </button>
               <a href="/vefstjorn" className="hover:text-white">
                 {t('footer.admin')}
               </a>
