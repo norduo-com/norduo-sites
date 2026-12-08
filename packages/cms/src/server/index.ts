@@ -14,6 +14,7 @@ import {
   type SaveRow,
   updateDocument,
 } from './documents'
+import { type EnquiryHooks, receiveEnquiry } from './enquiries'
 import { cachedDeepHealth } from './health'
 import { deleteMedia, listMedia, mediaUses, setAlt } from './library'
 import { masterFromRaw, type MediaFailure, putRaw, storeBrowserMaster } from './media'
@@ -33,6 +34,7 @@ import { fieldsOfDocument } from './types'
 import { completeVideo, presignVideo, putLocalVideo } from './video'
 
 export { type AdminDocument } from './documents'
+export { type EnquiryForm, type EnquiryHooks, type EnquiryMail, escapeHtml } from './enquiries'
 export { type AdminMedia, type MediaUseRef, type MediaUses } from './library'
 export { createImageRoute, hasMetadata, mediaByIds, negotiateFormat, stripMetadata } from './media'
 export { type Overview } from './overview'
@@ -77,6 +79,10 @@ export interface CmsBindings {
   R2_ACCOUNT_ID?: string
   R2_ACCESS_KEY_ID?: string
   R2_SECRET_ACCESS_KEY?: string
+  /** Quote-form enquiries: the `send_email` binding, the sender and the Turnstile secret. */
+  EMAIL?: SendEmail
+  ENQUIRY_FROM?: string
+  TURNSTILE_SECRET?: string
   /** Signs draft preview links (Forskoða). Without it no preview link is made or accepted. */
   PREVIEW_SECRET?: string
 }
@@ -84,6 +90,8 @@ export interface CmsBindings {
 export interface CmsHooks {
   /** Replaces the translator picked from the bindings (tests). */
   translator?: Translator
+  /** The site's side of `POST /enquiries`. Without it the route is not mounted. */
+  enquiries?: EnquiryHooks
   /** Makes a share image for each published locale of the hook's collections (issue #47). */
   shareImage?: ShareImageHook
 }
@@ -145,6 +153,25 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
       }
     })
   })
+
+  // The only public write: the quote form. Turnstile, size limits and the site's own check
+  // stand in front of D1 and the mailbox.
+  const enquiryHooks = hooks.enquiries
+  if (enquiryHooks) {
+    app.post('/enquiries', async (c) => {
+      const body: unknown = await c.req.json().catch(() => null)
+      const result = await receiveEnquiry(
+        c.env,
+        enquiryHooks,
+        config.site.locales,
+        body,
+        c.req.header('cf-connecting-ip'),
+      )
+      if (result.ok) return c.json({ ok: true })
+      // `reason` (403 only) is Cloudflare's own error code, e.g. invalid-input-secret.
+      return c.json({ error: 'Rejected', reason: result.reason }, result.status)
+    })
+  }
 
   // ---------- admin ----------
 

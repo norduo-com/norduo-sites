@@ -4,6 +4,8 @@ interface Env {
   SENTRY_DSN?: string
   /** DSN of the site's Vefstjórn project in Sentry (`wrangler secret put SENTRY_ADMIN_DSN`). */
   SENTRY_ADMIN_DSN?: string
+  /** Turnstile secret of the quote form (`wrangler secret put TURNSTILE_SECRET`). */
+  TURNSTILE_SECRET?: string
   /** Signs draft preview links (`wrangler secret put PREVIEW_SECRET`). Unset: no preview. */
   PREVIEW_SECRET?: string
 }

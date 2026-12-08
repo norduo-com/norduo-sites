@@ -80,6 +80,16 @@ The Cloudflare MCP (`mcp__plugin_cloudflare_cloudflare__execute`, when the sessi
 - **Prod, once:** `pnpm --filter berghald seed:prod --source <private dir>`. It reads the service token from `.env.access` (see **Behind Access**) and refuses if any document exists. English is machine translated on each save; a quota error leaves texts pending for the nightly retry. `SEED_API` overrides the target URL (e.g. `https://berghald.is/api/cms` after launch).
 - The folder is checked against `cms.config.ts` before anything is written. Photos are made into masters with Sharp (≤ 2560 px, EXIF dropped), so HEIC isn't supported: convert it first.
 
+## Enquiry email
+
+The quote form saves to D1 (`enquiries`), then emails every address in Stillingar → "Senda fyrirspurnir á", one message each, with Worker `send_email` (binding `EMAIL`). A failed send never changes the visitor's answer: the row gets `email_status = 'failed'` (the nightly retry comes with #45).
+
+- **From:** `ENQUIRY_FROM` in `wrangler.jsonc` (prod and preview). It must be on a domain with Email Routing on, and **never the apex of a domain whose mailbox is elsewhere**: enabling routing replaces its MX records. Use a subdomain (`mail.<domain>`). Turn it on in the dashboard (Email → Email Routing → the domain) before the first send; routing adds MX and SPF records for that subdomain only.
+- **Recipients** must each be a verified destination address (Email → Email Routing → Destination addresses; account-level, 200 per account). An unverified one (`E_RECIPIENT_*`) is skipped and logged; the others still get the mail. Say so when the client adds an address.
+- **Turnstile:** create a widget (Turnstile → Add widget, Managed) for the site's hostnames, preview Worker included. Put the site key in `TURNSTILE_SITE_KEY` (`wrangler.jsonc`, public) and the secret with `wrangler secret put TURNSTILE_SECRET` (also `--env preview`). The placeholder key in `wrangler.jsonc` is Cloudflare's test key; without the secret the Worker refuses every enquiry outside development.
+- **Locally:** `.dev.vars` has an empty `TURNSTILE_SITE_KEY`: the form skips the widget, the Worker skips the check (only while `ENVIRONMENT=development`), and the email is printed in the Worker's log instead of sent.
+- **Test it:** send an enquiry on the PR preview or the live site, then `npx wrangler d1 execute berghald --remote --command "select id, email_status, locale from enquiries order by created_at desc limit 3"`. Never copy an enquiry's contents into an issue or PR.
+
 ## Photos
 
 - **Check a photo's EXIF:** download `/img/1920/<id>` and run `exiftool <file>`; it lists no GPS, Make or Model.

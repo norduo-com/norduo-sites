@@ -1,4 +1,4 @@
-import { getSingleton, pageHeaders } from '@norduo/cms/server'
+import { getSingleton, listPublished, pageHeaders } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 
@@ -17,19 +17,30 @@ import type { Route } from './+types/layout'
 export async function loader({ context, request }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const locale = localeOf(request)
-  const [headers, footer, settings] = await Promise.all([
+  const [headers, footer, settings, services] = await Promise.all([
     pageHeaders(env.DB, cms, ['title'], { locale }),
     getSingleton(env.DB, cms, 'footer', { locale }),
     getSingleton(env.DB, cms, 'settings', {
       locale,
-      fields: ['company', 'kennitala', 'phone', 'email'],
+      fields: ['company', 'kennitala', 'phone', 'email', 'contactName'],
     }),
+    // What the quote form lets a visitor pick, and the extra questions each one asks.
+    listPublished(env.DB, cms, 'services', { fields: ['name', 'questions'], locale }),
   ])
   const titles: Partial<Record<string, string>> = {}
   for (const [name, header] of Object.entries(headers)) {
     if (typeof header?.title === 'string') titles[name] = header.title
   }
-  return { titles, footer, settings }
+  const quote = {
+    // The site key is public; the secret stays on the server.
+    siteKey: env.TURNSTILE_SITE_KEY,
+    services: services.map((s) => ({
+      slug: s.slug,
+      name: s.data.name ?? s.slug,
+      questions: s.data.questions,
+    })),
+  }
+  return { titles, footer, settings, quote }
 }
 
 export default function SiteLayout() {
