@@ -69,6 +69,32 @@ export function url<R extends boolean | undefined = undefined>(options: PlainOpt
   return make('url', z.url({ protocol: /^https?$/, hostname: z.regexes.domain }), options)
 }
 
+const httpsUrl = z.url({ protocol: /^https$/, hostname: z.regexes.domain })
+
+/**
+ * Whether a value is safe to put in an `href`: a path on the site (`/verkefni`, never `//host`)
+ * or an `https:`, `mailto:` or `tel:` address. Anything else, `javascript:` and `http:` included,
+ * is not. The one rule for `link()` and for the sites that show links saved before it existed.
+ */
+export function isLink(value: string): boolean {
+  if (/[\s\p{C}]/u.test(value) || value === '') return false
+  if (value.startsWith('/')) return !/^\/[/\\]/.test(value)
+  if (/^(mailto|tel):./i.test(value)) return true
+  return /^https:\/\//i.test(value) && httpsUrl.safeParse(value).success
+}
+
+/**
+ * A link for a button or similar: a path on the site ("/verkefni") or an `https:`, `mailto:` or
+ * `tel:` address (`isLink`). Stored as trimmed text.
+ */
+export function link<R extends boolean | undefined = undefined>(options: PlainOptions<R> = {}) {
+  const schema = z
+    .string()
+    .trim()
+    .refine(isLink, { error: 'Invalid link', params: { format: 'link' } })
+  return make('link', schema, options)
+}
+
 export function year<R extends boolean | undefined = undefined>(options: PlainOptions<R> = {}) {
   return make('year', z.number().int().min(1900).max(2100), options)
 }

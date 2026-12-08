@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { defineCms } from '../define'
-import { block, richText, slug, text } from '../fields'
+import { block, link, richText, slug, text } from '../fields'
 import { seo } from '../seo'
 import { testDatabase } from '../test/d1'
 import {
@@ -29,6 +29,7 @@ const cms = defineCms({
       fields: {
         name: text({ required: true, i18n: true }),
         description: text({ i18n: true, max: 120, multiline: true }),
+        guide: link(),
       },
     },
     projects: {
@@ -160,6 +161,37 @@ describe('collection with drafts', () => {
     })
     expect(res.status).toBe(422)
     expect(await publicNames()).toEqual([])
+  })
+
+  it('rejects a link field with any other scheme with 422 and saves nothing', async () => {
+    for (const guide of [
+      'javascript:alert(1)',
+      'data:text/html,x',
+      'http://example.com',
+      '//evil.test',
+    ]) {
+      const res = await call('POST', '/admin/content/equipment', {
+        status: 'published',
+        data: { name: 'Kranabíll', guide },
+      })
+      expect(res.status, guide).toBe(422)
+    }
+    expect(await publicNames()).toEqual([])
+  })
+
+  it('saves a link field with a site path or an https, mailto or tel address', async () => {
+    for (const guide of [
+      '/verkefni',
+      'https://example.com/a',
+      'mailto:a@example.com',
+      'tel:+3546918944',
+    ]) {
+      const res = await call('POST', '/admin/content/equipment', {
+        status: 'published',
+        data: { name: guide, guide },
+      })
+      expect(res.status, guide).toBe(201)
+    }
   })
 
   it('returns 404 when updating an item that does not exist', async () => {
