@@ -237,3 +237,72 @@ test.describe('the scene follows the viewport when it changes', () => {
     })
   }
 })
+
+test.describe('the services carousel arrows', () => {
+  // The arrows are hidden below 768px; touch layouts scroll by swipe.
+  test.skip(({ isMobile }) => isMobile, 'arrows are desktop only')
+
+  const arrows = (page: Page) => {
+    const section = page.locator('[data-block="servicesCarousel"]')
+    return {
+      track: section.locator('.car'),
+      prev: section.getByRole('button', { name: 'Fyrri þjónusta', exact: true }),
+      next: section.getByRole('button', { name: 'Næsta þjónusta', exact: true }),
+    }
+  }
+
+  test('both are disabled when every card fits', async ({ page }) => {
+    await page.goto('/')
+    const { prev, next } = arrows(page)
+    await expect(prev).toBeDisabled()
+    await expect(next).toBeDisabled()
+  })
+
+  test('previous is disabled at the start, next at the end', async ({ page }) => {
+    await page.goto('/')
+    const { track, prev, next } = arrows(page)
+    // Make the cards wide enough that the row overflows: the observer has to pick it up.
+    await page.addStyleTag({ content: '.scard { flex-basis: 70vw !important; }' })
+    await expect(next).toBeEnabled()
+    await expect(prev).toBeDisabled()
+
+    await next.click()
+    await expect(prev).toBeEnabled()
+    await expect(next).toBeDisabled()
+    // Focus moves on to the button that is still usable instead of getting lost.
+    await expect(prev).toBeFocused()
+    expect(await track.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
+
+    await prev.click()
+    await expect(prev).toBeDisabled()
+    await expect(next).toBeEnabled()
+    await expect(next).toBeFocused()
+
+    // A disabled arrow is dimmed, has the default cursor and no hover fill.
+    await expect(prev).toHaveCSS('opacity', '0.5')
+    await expect(prev).toHaveCSS('cursor', 'default')
+    await prev.hover({ force: true })
+    await expect(prev).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+    // A live one keeps the fill on hover.
+    await next.hover()
+    await expect(next).toHaveCSS('opacity', '1')
+    await expect(next).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  })
+
+  test('the state follows a drag of the row and a resize', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 900 })
+    await page.goto('/')
+    const { track, prev, next } = arrows(page)
+    await page.addStyleTag({ content: '.scard { flex-basis: 500px !important; }' })
+    await expect(next).toBeEnabled()
+    await track.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth
+    })
+    await expect(next).toBeDisabled()
+    await expect(prev).toBeEnabled()
+    // Wide enough for everything: both off again.
+    await page.setViewportSize({ width: 1600, height: 900 })
+    await expect(prev).toBeDisabled()
+    await expect(next).toBeDisabled()
+  })
+})
