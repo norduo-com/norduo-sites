@@ -189,6 +189,61 @@ html.lenis body {
     flex-direction: column;
     transform-origin: 50% 0;
   }
+  /* Where the 3D scene and its poster sit: behind the whole box, or in the flow on phones. */
+  .hero-stage {
+    position: absolute;
+    inset: 0;
+    z-index: -10;
+    pointer-events: none;
+  }
+  /*
+   * The hero poster is the live scene's first frame, drawn centred and wider than any box.
+   * Placing it here repeats the camera in hero-scene.ts: the scene is as tall as the box
+   * (or as wide as box / 1.45 when the box is narrower than that), centred, then moved by
+   * the framing's shift. Keep the numbers in step with framingFor().
+   */
+  .hero-poster {
+    container-type: size;
+  }
+  .hero-poster-img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    height: calc(var(--z, 1) * min(100cqh, calc(100cqw / 1.45)));
+    width: auto;
+    max-width: none;
+    transform: translate(-50%, -50%) translate(var(--dx, 0), var(--dy, 0));
+  }
+  .hero-poster[data-ready] .hero-poster-img {
+    opacity: 0;
+    transition: opacity 0s linear 450ms;
+  }
+  /* --z: the extra headroom of each poster (see render-hero-posters.mjs). */
+  @media (max-width: 1100px) {
+    .hero-poster-img {
+      --z: 1.8;
+    }
+  }
+  @media (max-width: 760px) and (orientation: portrait) {
+    .hero-poster-img {
+      --z: 1.0875; /* 1.45 / (4 / 3), exactly */
+    }
+  }
+  @media (min-width: 1101px) {
+    @container (min-aspect-ratio: 6 / 5) {
+      .hero-poster-img {
+        --dx: 14cqw; /* shift: 0.14 */
+      }
+    }
+  }
+  @media (max-height: 520px) and (orientation: landscape) {
+    .hero-poster-img {
+      --z: 1;
+      /* alignRight 0.68 at zoom 1.4: 50% of the width minus 0.68 / 1.4 of the height */
+      --dx: calc(50cqw - 48.5714cqh);
+      --dy: 3cqh; /* drop: 0.03 */
+    }
+  }
   .hero-body {
     display: flex;
     flex: 1;
@@ -967,9 +1022,54 @@ html.lenis body {
       padding: 0 12px;
       font-size: 14px;
     }
+  }
+  /* Phone in portrait: the box is as tall as its content (nav, scene, text, scroll cue), not
+     the whole screen. The scene's 4:3 ratio matches the sm poster. */
+  @media (max-width: 760px) and (orientation: portrait) {
     .hero {
-      min-height: calc(100svh - 8px);
+      min-height: 0;
     }
+    .hero-stage {
+      position: relative;
+      inset: auto;
+      z-index: 0;
+      order: 1;
+      width: min(100%, 440px);
+      flex: none;
+      aspect-ratio: 4 / 3;
+      margin-inline: auto;
+    }
+    /* The text rises into the empty space under the floating island. */
+    .hero-body {
+      position: relative;
+      order: 2;
+      flex: none;
+      margin-top: -56px;
+    }
+    .hero-foot {
+      order: 3;
+    }
+  }
+  /* Phone on its side: the box stays inside the gutters (top and bottom) and everything in it
+     is tightened so it fits without being clipped. */
+  @media (max-height: 520px) and (orientation: landscape) {
+    .hero {
+      min-height: calc(100svh - 2 * var(--spacing-g));
+    }
+    .hero .lead {
+      display: none;
+    }
+    .hero-body {
+      padding-top: 8px;
+    }
+    .hero-body > div {
+      gap: 8px;
+    }
+    .hero-foot {
+      padding-top: 12px;
+    }
+  }
+  @media (max-width: 760px) {
     .hero-body {
       padding-top: 20px;
     }
@@ -1041,5 +1141,12 @@ html.lenis body {
     .rev {
       scroll-snap-align: start;
     }
+  }
+}
+
+/* Outside the layers so it beats the heading's utility class: smaller heading on short screens. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero h1 {
+    font-size: clamp(28px, 9svh, 44px);
   }
 }
