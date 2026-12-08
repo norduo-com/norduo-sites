@@ -115,6 +115,8 @@ export interface CmsHooks {
   enquiries?: EnquiryHooks
   /** Makes a share image for each published locale of the hook's collections (issue #47). */
   shareImage?: ShareImageHook
+  /** Where the CMS reports an error it handled itself, e.g. Access certs failing (Sentry). */
+  reportError?: (error: unknown) => void
 }
 
 /** The translator for this request: the hook's, the fake one, Workers AI, or none. */
@@ -231,7 +233,11 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
       const { ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: aud } = c.env
       const email =
         teamDomain && aud
-          ? await verifyAccessJwt(c.req.header('cf-access-jwt-assertion'), { teamDomain, aud })
+          ? await verifyAccessJwt(
+              c.req.header('cf-access-jwt-assertion'),
+              { teamDomain, aud },
+              hooks.reportError,
+            )
           : null
       if (email === null) return c.json({ error: 'Unauthorized' }, 401)
     }

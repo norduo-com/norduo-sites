@@ -87,25 +87,57 @@ function segmentsFrom(reply: unknown): string[] {
   return segments
 }
 
-/** Translation through the Workers AI binding, thinking turned off. */
-export function workersAiTranslator(ai: Ai, context: TranslationContext = {}): Translator {
+/** A model call that takes longer than this is given up on, and counts as `busy`. */
+export const AI_TIMEOUT_MS = 30_000
+
+/** Rejects with a `busy` error after `ms`; `clear` stops the timer. */
+function timeoutAfter(ms: number) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const promise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new TranslationError('busy', `Workers AI: no reply in ${ms} ms`))
+    }, ms)
+  })
+  return {
+    promise,
+    clear: () => {
+      clearTimeout(timer)
+    },
+  }
+}
+
+/**
+ * Translation through the Workers AI binding, thinking turned off. A call that hangs is cut
+ * off after `timeoutMs` and counts as `busy`, so the text stays pending for the nightly retry.
+ */
+export function workersAiTranslator(
+  ai: Ai,
+  context: TranslationContext = {},
+  { timeoutMs = AI_TIMEOUT_MS }: { timeoutMs?: number } = {},
+): Translator {
   return async ({ segments, from, to, attempt }) => {
     const model = attempt === 0 ? TRANSLATION_MODELS[0] : TRANSLATION_MODELS[1]
+    const timeout = timeoutAfter(timeoutMs)
     let reply: unknown
     try {
-      reply = await (ai.run as (model: string, input: unknown) => Promise<unknown>)(model, {
-        messages: [
-          { role: 'system', content: translationPrompt(context, from, to) },
-          { role: 'user', content: JSON.stringify({ segments }) },
-        ],
-        // Icelandic tokenises long; English is shorter, so this leaves plenty of room.
-        max_tokens: Math.min(8000, 500 + JSON.stringify(segments).length),
-        temperature: 0.2,
-        response_format: { type: 'json_schema', json_schema: replySchema },
-        chat_template_kwargs: { enable_thinking: false },
-      })
+      reply = await Promise.race([
+        (ai.run as (model: string, input: unknown) => Promise<unknown>)(model, {
+          messages: [
+            { role: 'system', content: translationPrompt(context, from, to) },
+            { role: 'user', content: JSON.stringify({ segments }) },
+          ],
+          // Icelandic tokenises long; English is shorter, so this leaves plenty of room.
+          max_tokens: Math.min(8000, 500 + JSON.stringify(segments).length),
+          temperature: 0.2,
+          response_format: { type: 'json_schema', json_schema: replySchema },
+          chat_template_kwargs: { enable_thinking: false },
+        }),
+        timeout.promise,
+      ])
     } catch (err) {
-      throw classify(err)
+      throw err instanceof TranslationError ? err : classify(err)
+    } finally {
+      timeout.clear()
     }
     return segmentsFrom(reply)
   }
