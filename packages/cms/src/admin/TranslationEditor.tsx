@@ -6,9 +6,9 @@ import type { Field, Fields } from '../fields'
 import { fieldLabelKeys } from '../labels'
 import type { AdminDocument } from '../server'
 import type { Translations, TranslationState } from '../translate'
-import { type AdminApi, ApiError } from './api'
+import { type AdminApi, ApiError, isConflict } from './api'
 import { useAdmin } from './context'
-import { Editor, type EditorDoc } from './Editor'
+import { Editor, type EditorDoc, type SavedDoc } from './Editor'
 import { FieldInput } from './inputs'
 
 type Nested = Field & { fields?: Fields }
@@ -67,7 +67,7 @@ interface EditorProps {
   doc: EditorDoc
   previewPath?: string
   preview?: (doc: ListedDoc) => string | null
-  onSaved: (doc: EditorDoc & { slug: string }) => void
+  onSaved: (doc: SavedDoc) => void
   onDeleted?: () => void
 }
 
@@ -195,10 +195,10 @@ function TranslationEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loads once per opening
   }, [])
 
-  const failure = (err: unknown) =>
-    err instanceof ApiError && err.status === 401
-      ? t('errors.unauthorized')
-      : t('errors.saveFailed')
+  const failure = (err: unknown) => {
+    if (err instanceof ApiError && err.status === 401) return t('errors.unauthorized')
+    return isConflict(err) ? t('errors.conflict') : t('errors.saveFailed')
+  }
 
   async function send(approve: string[] = []) {
     if (!doc) return
@@ -207,7 +207,13 @@ function TranslationEditor({
     try {
       // Approving alone sends the stored texts, so unsaved edits elsewhere aren't saved by it.
       const data = approve.length ? doc.data : values
-      await api.update(type, slug, { status: doc.status, locale, data, approve })
+      await api.update(type, slug, {
+        status: doc.status,
+        locale,
+        data,
+        approve,
+        updatedAt: doc.updatedAt,
+      })
       const fresh = await api.get(type, slug, locale)
       setDoc(fresh)
       if (approve.length === 0) {

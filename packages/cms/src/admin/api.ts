@@ -12,6 +12,12 @@ export class ApiError extends Error {
   }
 }
 
+/** The server refused a write because the document was changed elsewhere after it was loaded. */
+export const isConflict = (err: unknown) =>
+  err instanceof ApiError &&
+  err.status === 409 &&
+  (err.body as { error?: unknown } | null)?.error === 'conflict'
+
 /** Thin client for the admin API, e.g. `adminApi('/api/cms')`. */
 export function adminApi(base: string) {
   async function send<T>(method: string, path: string, init: RequestInit = {}): Promise<T> {
@@ -42,7 +48,7 @@ export function adminApi(base: string) {
         `${path(type, slug)}${locale ? `?locale=${encodeURIComponent(locale)}` : ''}`,
       ),
     create: (type: string, input: { status: Status; data: Record<string, unknown> }) =>
-      request<{ slug: string }>('POST', path(type), input),
+      request<{ slug: string; updatedAt: number }>('POST', path(type), input),
     update: (
       type: string,
       slug: string,
@@ -53,8 +59,13 @@ export function adminApi(base: string) {
         locale?: string
         /** Keys of machine translations to mark as reviewed. */
         approve?: string[]
+        /**
+         * The `updatedAt` of the row that was loaded (null if there was none). The save is
+         * refused with a conflict if the row has changed since.
+         */
+        updatedAt?: number | null
       },
-    ) => request<{ ok: true }>('PUT', path(type, slug), input),
+    ) => request<{ ok: true; updatedAt: number }>('PUT', path(type, slug), input),
     /** A one-hour token for the draft's preview link (only collections with `preview`). */
     previewToken: (type: string, slug: string) =>
       request<{ token: string }>('POST', `${path(type, slug)}/preview`),

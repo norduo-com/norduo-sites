@@ -6,7 +6,7 @@ import { VIDEO_TYPE } from '../gallery'
 import { collectionLabelKey, pageLabelKey, singletonLabelKey } from '../labels'
 import { imageUrl, videoUrl } from '../media'
 import type { AdminMedia, MediaUseRef, MediaUses } from '../server'
-import { type AdminApi, ApiError } from './api'
+import { type AdminApi, ApiError, isConflict } from './api'
 import { inputClass } from './styles'
 import { IMAGE_ACCEPT, UploadError, type UploadErrorCode, uploadImage } from './upload'
 
@@ -289,7 +289,7 @@ function MediaCard({
       const body = err instanceof ApiError ? (err.body as { uses?: MediaUses } | null) : null
       if (err instanceof ApiError && err.status === 409 && body?.uses) {
         setAsking({ kind: body.uses.image.length ? 'blocked' : 'galleries', uses: body.uses })
-      } else setError(t('errors.deleteFailed'))
+      } else setError(t(isConflict(err) ? 'errors.deleteConflict' : 'errors.deleteFailed'))
       setBusy(false)
     }
   }
