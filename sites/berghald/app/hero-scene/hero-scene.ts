@@ -36,6 +36,14 @@ import {
  * becomes its own chunk, `hero-scene-<hash>.js`, which scripts/check-hero-size.mjs holds to
  * 150 KB gzip. Keep the file name.
  */
+/** What `framingFor` returns: how the scene sits in the canvas. */
+export interface Framing {
+  shift?: number | undefined
+  zoom?: number | undefined
+  alignRight?: number | undefined
+  drop?: number | undefined
+}
+
 export interface MountOptions {
   /** Phone number painted on the truck, e.g. "691 8944". */
   phone?: string | undefined
@@ -50,6 +58,12 @@ export interface MountOptions {
   drop?: number | undefined
   /** Camera distance factor: below 1 is closer. */
   zoom?: number | undefined
+  /**
+   * Chooses the framing from the viewport size. Called on every resize, so the scene follows
+   * the CSS breakpoints (rotating a phone, resizing a window). Replaces `shift`, `zoom`,
+   * `alignRight` and `drop` once it has run. `start` is only read at mount.
+   */
+  framing?: ((viewportWidth: number, viewportHeight: number) => Framing) | undefined
   /** Where in the animation (seconds) to start. */
   start?: number | undefined
   /** Called after the first frame has been drawn, so the poster can fade out. */
@@ -66,10 +80,7 @@ export interface HeroScene {
  * The framing presets of the prototype, by viewport width: ≤760, ≤1100 and wider. A phone on its
  * side (short and wide) gets its own: the scene sits to the right, so the text has the left.
  */
-export function framingFor(
-  width: number,
-  height = Infinity,
-): Pick<MountOptions, 'shift' | 'zoom' | 'start' | 'alignRight' | 'drop'> {
+export function framingFor(width: number, height = Infinity): Framing & { start: number } {
   if (height <= 520 && width > height)
     return { alignRight: 0.68, zoom: 1.4, drop: 0.03, start: 1.5 }
   if (width <= 760) return { zoom: 0.95, start: 1.5 }
@@ -103,8 +114,12 @@ function rng(seed: number) {
 }
 
 export function mount(canvas: HTMLCanvasElement, opts: MountOptions = {}): HeroScene {
-  const shift = opts.shift ?? 0
-  const zoom = opts.zoom ?? 1
+  // The framing follows the viewport (see `resize`), so a rotated phone or a resized window
+  // switches presets just as the CSS switches layout.
+  let shift = opts.shift ?? 0
+  let zoom = opts.zoom ?? 1
+  let alignRight = opts.alignRight
+  let drop = opts.drop ?? 0
   const small = window.innerWidth <= 1100
 
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
@@ -895,12 +910,21 @@ export function mount(canvas: HTMLCanvasElement, opts: MountOptions = {}): HeroS
     const height = Math.max(1, canvas.clientHeight)
     renderer.setSize(width, height, false)
     camera.aspect = width / height
-    const offset = opts.alignRight
-      ? 0.5 - opts.alignRight / zoom / camera.aspect
+    if (opts.framing) {
+      const f = opts.framing(window.innerWidth, window.innerHeight)
+      shift = f.shift ?? 0
+      zoom = f.zoom ?? 1
+      alignRight = f.alignRight
+      drop = f.drop ?? 0
+      renderer.setPixelRatio(
+        Math.min(window.devicePixelRatio || 1, window.innerWidth <= 1100 ? 1.5 : 2),
+      )
+    }
+    const offset = alignRight
+      ? 0.5 - alignRight / zoom / camera.aspect
       : camera.aspect > 1.2
         ? shift
         : 0
-    const drop = opts.drop ?? 0
     if (offset || drop) {
       camera.setViewOffset(width, height, -offset * width, -drop * height, width, height)
     } else camera.clearViewOffset()

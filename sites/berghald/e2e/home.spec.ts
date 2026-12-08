@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Browser, Page } from '@playwright/test'
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
 
@@ -178,6 +178,62 @@ test.describe('the hero poster is the first frame of the live scene', () => {
       console.log(`poster vs first frame, ${name}: ${meanDiff.toFixed(2)}`)
       expect(meanDiff).toBeLessThan(2)
       await context.close()
+    })
+  }
+})
+
+test.describe('the scene follows the viewport when it changes', () => {
+  // Loaded on one side, rotated to the other, the frozen scene must look like a page loaded
+  // on that side from the start: same layout, same framing (not the one chosen at mount).
+  const canvasShot = async (
+    browser: Browser,
+    [w, h]: [number, number],
+    then?: [number, number],
+  ) => {
+    const context = await browser.newContext({ viewport: { width: w, height: h } })
+    const page = await context.newPage()
+    await page.clock.install({ time: 0 })
+    await page.clock.pauseAt(1000)
+    await page.goto('/')
+    await page.addStyleTag({
+      content: `*{transition:none!important;animation:none!important}
+        .hero nav,.hero-body,.hero-foot{visibility:hidden!important}
+        .hero-poster-img{visibility:hidden!important}`,
+    })
+    const ready = page.locator('[data-hero-canvas="ready"]')
+    for (let i = 0; i < 1500 && (await ready.count()) === 0; i++) {
+      await page.clock.runFor(8)
+      await page.waitForTimeout(8)
+    }
+    await expect(ready).toBeAttached()
+    if (then) {
+      await page.setViewportSize({ width: then[0], height: then[1] })
+      // The observer redraws at the same, frozen moment.
+      await page.waitForTimeout(300)
+    }
+    const png = await page.locator('.hero').screenshot()
+    await context.close()
+    return png
+  }
+  const meanDiff = async (a: Buffer, b: Buffer) => {
+    const small = (png: Buffer) =>
+      sharp(png).resize(96, 64, { fit: 'fill' }).removeAlpha().raw().toBuffer()
+    const [x, y] = await Promise.all([small(a), small(b)])
+    let sum = 0
+    for (let i = 0; i < x.length; i++) sum += Math.abs((x[i] ?? 0) - (y[i] ?? 0))
+    return sum / x.length
+  }
+
+  for (const [name, from, to] of [
+    ['portrait to landscape', [390, 844], [844, 390]],
+    ['landscape to portrait', [844, 390], [390, 844]],
+  ] as const) {
+    test(`phone, ${name}`, async ({ browser }) => {
+      const rotated = await canvasShot(browser, [...from], [...to])
+      const fresh = await canvasShot(browser, [...to])
+      const diff = await meanDiff(rotated, fresh)
+      console.log(`rotated vs fresh, ${name}: ${diff.toFixed(2)}`)
+      expect(diff).toBeLessThan(3)
     })
   }
 })

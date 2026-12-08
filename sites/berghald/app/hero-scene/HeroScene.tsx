@@ -32,6 +32,7 @@ export function HeroScene({ phone }: { phone?: string | undefined }) {
         if (cancelled) return
         const scene = mount(cv, {
           ...framingFor(window.innerWidth, window.innerHeight),
+          framing: framingFor,
           phone,
           onFirstFrame: () => {
             setReady(true)
