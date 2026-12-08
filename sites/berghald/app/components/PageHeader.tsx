@@ -18,7 +18,7 @@ export function PageHeader({
   children?: ReactNode
 }) {
   return (
-    <header className="px-g pt-g">
+    <header className="wrap pt-g">
       <div className="bg-panel text-white relative rounded-box pb-in">
         <SiteNav />
         {children ?? (

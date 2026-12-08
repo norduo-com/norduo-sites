@@ -23,6 +23,7 @@ import {
   receiveEnquiry,
   servePhoto,
 } from './enquiries'
+import { cachedDeepHealth } from './health'
 import { deleteMedia, listMedia, mediaUses, setAlt } from './library'
 import { masterFromRaw, type MediaFailure, putRaw, storeBrowserMaster } from './media'
 import { getOverview } from './overview'
@@ -161,7 +162,17 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
   const localeOf = (c: { req: { query: (k: string) => string | undefined } }) =>
     c.req.query('locale') ?? config.site.defaultLocale
 
-  app.get('/health', (c) => c.json({ ok: true, site: config.site.id }))
+  // Shallow by default (the Worker runs); `?deep=1` also reaches D1 and R2, cached for 60 s.
+  app.get('/health', (c) => {
+    if (c.req.query('deep') !== '1') return c.json({ ok: true, site: config.site.id })
+    return cachedDeepHealth(new URL(c.req.url), c.env, (promise) => {
+      try {
+        c.executionCtx.waitUntil(promise)
+      } catch {
+        // No execution context (a plain app.request in tests): the put still runs.
+      }
+    })
+  })
 
   // The public writes: the quote form and its photos. Turnstile, signed upload tokens, size
   // limits and the site's own check stand in front of D1, R2 and the mailbox.

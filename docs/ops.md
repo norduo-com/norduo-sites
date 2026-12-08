@@ -25,6 +25,10 @@ Without `--env preview`, wrangler warns about multiple environments and saves no
 - **Why a request failed, after the fact:** Cloudflare dashboard → Workers & Pages → `berghald` → Logs. Observability is on, so every `console.warn` is kept, e.g. `media upload refused { route, error, status }`.
 - **Live, while someone reproduces it:** `npx wrangler tail berghald --format pretty`. The connection drops after a while ("Unable to reconnect"); restart it before each reproduction.
 
+## Health check
+
+- `GET /api/cms/health` only says the Worker runs. `GET /api/cms/health?deep=1` also runs `select 1` on D1 and an R2 `head` of a sentinel key: 200 `{ ok: true }`, or 503 `{ ok: false, failed: "d1" | "r2" }`. The answer is cached for 60 s, so a monitor can poll it freely. Point uptime monitoring at the deep URL.
+
 ## R2
 
 - **List objects:** wrangler has no list command. Dashboard → R2 → `berghald-media` → Objects (a folder like `tmp/` is gone when empty).
