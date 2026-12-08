@@ -22,6 +22,31 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 ## Failures
 
 - **A refused write carries a code the server logs.** When the Worker refuses a save, upload or delete for a reason of its own (too big, undecodable, in use), Vefstjórn shows a short Icelandic message plus the server's code, and the Worker logs the same reason (`console.warn`), so Workers Logs explain a bug report without a live `wrangler tail`. A failed read, where D1 or the network is down, shows `errors.loadFailed` with no code.
+- **Outbound calls have a timeout.** Every `fetch` or binding call that can hang (Turnstile, email, translation, Access keys, Images) carries `AbortSignal.timeout(...)`, and a failure maps to a named reason that is logged and handled, not an unhandled rejection. Target convention; #117 brings the existing calls in line.
+- **A `catch` is never silent.** `catch {}` needs a `console.warn` with a short code (see above), unless a comment says why the failure is expected.
+
+## Run mode
+
+- **One helper decides the run mode.** Local, preview or production comes from a single helper in `packages/cms`; nothing else compares `ENVIRONMENT`. Target convention; #116 delivers the helper and refuses development mode outside local dev.
+
+## Content and links
+
+- **Link values are validated by their field type.** A value that becomes an `href` is checked by its field type in `packages/cms`, not by each renderer. Target convention; #118 delivers it.
+- **A new block type is config, labels and one registry entry.** Photo ids come from `mediaIdsOf(cms.blocks[type].fields, data)`, never hand-listed per block, so a block with an `image()` can't silently render no photo. Target convention; the registry `{ type → load, render }` is #124 (Q12).
+
+## Storage
+
+- **Cross-store writes have a fixed order.** Create in R2 first, then the D1 row. Delete the D1 row first, then R2. A failure between the two leaves an orphan, never a row pointing at nothing, and the media sweeper (#123) owns the orphans.
+
+## CI
+
+- **Third-party GitHub Actions are pinned to a commit SHA**, with the version in a trailing comment. Target convention; #133 pins the existing ones and adds Dependabot.
+
+## Debt
+
+- **No `TODO` or `FIXME` in code.** Anything left to do is a GitHub issue, and the code does not point to it. If the code needs to say why something is missing or inert, write that as a plain comment.
+- **Broken windows get fixed in the same PR if it takes under 30 minutes.** Otherwise open an issue (no `TODO`).
+- **Structure and behaviour changes never share a commit.** A refactor, rename or move is its own commit, so a behaviour change is easy to see and to revert.
 
 ## Database
 
