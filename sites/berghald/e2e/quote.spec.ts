@@ -24,6 +24,9 @@ test('a visitor sends an enquiry with the service questions and lands on the tha
 
   await form.getByRole('button', { name: 'Senda fyrirspurn', exact: true }).click()
   await expect(page).toHaveURL(/\/takk-fyrir$/)
+  // A client-side navigation loads the page's data from /takk-fyrir.data: it must not end in
+  // the error page.
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Takk fyrir fyrirspurnina')
 })
 
 test('the form is checked in the browser before anything is sent', async ({ page }) => {
@@ -74,4 +77,6 @@ test('?job= picks the service, and the English form sends to the English thank-y
   await form.getByLabel(/^Description of the job/).fill('An English enquiry')
   await form.getByRole('button', { name: 'Send enquiry', exact: true }).click()
   await expect(page).toHaveURL(/\/en\/thank-you$/)
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByText('Something went wrong', { exact: true })).toHaveCount(0)
 })
