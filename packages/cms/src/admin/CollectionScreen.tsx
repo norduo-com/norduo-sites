@@ -5,7 +5,7 @@ import { badgesOf, type CollectionConfig, type ListedDoc, NEW_ITEM } from '../de
 import { collectionLabelKey, noteKey } from '../labels'
 import type { AdminDocument } from '../server'
 import type { AdminApi } from './api'
-import type { EditorDoc } from './Editor'
+import type { EditorDoc, SavedDoc } from './Editor'
 import { Badges, ListMessages, Note } from './Notices'
 import { LocalizedEditor } from './TranslationEditor'
 
@@ -63,9 +63,9 @@ function useCollection(api: AdminApi, name: string, collection: CollectionConfig
   }
 
   /** Puts a saved item in the list, so warnings and titles follow it. */
-  const saved = (doc: EditorDoc & { slug: string }, previous: string | null) => {
+  const saved = (doc: SavedDoc, previous: string | null) => {
     setItems((list) => {
-      const row = { ...doc, locale: '', translations: null, updatedAt: Date.now() }
+      const row = { ...doc, locale: '', translations: null }
       const all = list ?? []
       return all.some((i) => i.slug === previous)
         ? all.map((i) => (i.slug === previous ? row : i))
@@ -131,7 +131,7 @@ function SplitScreen({ api, name, collection, sub }: Props) {
 
   const current: EditorDoc | null =
     selected === NEW
-      ? { slug: null, status: 'draft', data: {} }
+      ? { slug: null, status: 'draft', data: {}, updatedAt: null }
       : (items?.find((i) => i.slug === selected) ?? null)
 
   return (
@@ -311,7 +311,7 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
   const current: EditorDoc | null = !items
     ? null
     : slug === null
-      ? { slug: null, status: 'draft', data: {} }
+      ? { slug: null, status: 'draft', data: {}, updatedAt: null }
       : (created ?? found ?? null)
 
   return (

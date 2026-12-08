@@ -1,17 +1,25 @@
-import { type SyntheticEvent, useId, useState } from 'react'
+import { type SyntheticEvent, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
 import type { ListedDoc } from '../define'
 import { type Fields, schemaOf } from '../fields'
-import { type AdminApi, ApiError, type Status } from './api'
+import { type AdminApi, ApiError, isConflict, type Status } from './api'
 import { type FieldErrors, FieldInput } from './inputs'
 
 export interface EditorDoc {
   slug: string | null
   status: Status
   data: Record<string, unknown>
+  /**
+   * When the stored document was last written, or null if it isn't stored yet. Required, so
+   * no screen can forget it: the editor sends it back and a null one means "must not exist".
+   */
+  updatedAt: number | null
 }
+
+/** A document the server has stored, as `onSaved` reports it. */
+export type SavedDoc = EditorDoc & { slug: string; updatedAt: number }
 
 /** The value at a Zod issue's path, to tell a missing value from a wrong one. */
 function valueAt(data: unknown, path: PropertyKey[]): unknown {
@@ -74,7 +82,7 @@ export function Editor({
   previewPath?: string
   /** The collection's `preview`: the item's public path, for the Forskoða button. */
   preview?: (doc: ListedDoc) => string | null
-  onSaved: (doc: EditorDoc & { slug: string }) => void
+  onSaved: (doc: SavedDoc) => void
   onDeleted?: () => void
 }) {
   const { t } = useTranslation(['vefstjorn', 'cms'])
@@ -85,11 +93,16 @@ export function Editor({
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  // The version this editor last loaded or saved; each save sends it so another tab's save
+  // is refused instead of overwritten.
+  const version = useRef(doc.updatedAt)
 
   const hasServerValues = Object.values(fields).some((f) => f.kind === 'slug')
 
-  const failure = (err: unknown, fallback: string) =>
-    err instanceof ApiError && err.status === 401 ? t('errors.unauthorized') : t(fallback)
+  const failure = (err: unknown, fallback: string) => {
+    if (err instanceof ApiError && err.status === 401) return t('errors.unauthorized')
+    return isConflict(err) ? t('errors.conflict') : t(fallback)
+  }
 
   /** Validates and saves as `next`; the saved document, or null after showing why it failed. */
   async function persist(next: Status) {
@@ -104,13 +117,18 @@ export function Editor({
     setBusy(true)
     try {
       const input = { status: next, data: values } as const
-      const slug = doc.slug ?? (await api.create(type, input)).slug
-      if (doc.slug) await api.update(type, doc.slug, input)
+      const stored = doc.slug
+        ? {
+            slug: doc.slug,
+            ...(await api.update(type, doc.slug, { ...input, updatedAt: version.current })),
+          }
+        : await api.create(type, input)
+      version.current = stored.updatedAt
       // The server fills some values itself (slugs), so show what it stored.
-      const data = hasServerValues ? (await api.get(type, slug)).data : values
+      const data = hasServerValues ? (await api.get(type, stored.slug)).data : values
       setValues(data)
       setMessage({ tone: 'ok', text: t('editor.saved') })
-      const saved = { slug, status: input.status, data }
+      const saved = { slug: stored.slug, status: input.status, data, updatedAt: stored.updatedAt }
       onSaved(saved)
       return saved
     } catch (err) {

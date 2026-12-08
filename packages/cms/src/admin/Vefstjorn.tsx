@@ -253,7 +253,7 @@ function DocumentScreen({
       (err: unknown) => {
         if (err instanceof ApiError && err.status === 404) {
           // Not saved yet: its first save creates it.
-          setDoc({ slug: name, status: 'published', data: {} })
+          setDoc({ slug: name, status: 'published', data: {}, updatedAt: null })
         } else setLoadError(true)
       },
     )
