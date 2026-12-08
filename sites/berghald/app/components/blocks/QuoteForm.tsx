@@ -1,5 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { enquirySchema, pagePath, TURNSTILE_ACTION } from '@norduo/cms'
+import {
+  ENQUIRY_API,
+  enquirySchema,
+  MAX_PHOTOS,
+  pagePath,
+  PHOTO_ACCEPT,
+  PhotoError,
+  type PreparedPhoto,
+  preparePhoto,
+  sendPhotos,
+  TURNSTILE_ACTION,
+} from '@norduo/cms'
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
@@ -103,6 +114,54 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
     },
   })
   const [failure, setFailure] = useState<'failed' | 'verify' | 'verifyLoad' | null>(null)
+  const [photos, setPhotos] = useState<PreparedPhoto[]>([])
+  const [photoProblem, setPhotoProblem] = useState<string | null>(null)
+  const [preparing, setPreparing] = useState(false)
+  const [uploaded, setUploaded] = useState<number | null>(null)
+  const [dragging, setDragging] = useState(false)
+  // Small previews of the photos about to be sent (a HEIC the browser can't decode has none).
+  const previews = useMemo(
+    () =>
+      photos.map((photo) => ({
+        photo,
+        url: photo.thumb ? URL.createObjectURL(photo.thumb) : null,
+      })),
+    [photos],
+  )
+  useEffect(
+    () => () => {
+      for (const { url } of previews) if (url) URL.revokeObjectURL(url)
+    },
+    [previews],
+  )
+
+  async function pick(files: FileList | null) {
+    setPhotoProblem(null)
+    // A drop while the last batch is still being prepared is ignored, like the disabled input.
+    if (!files?.length || preparing) return
+    setPreparing(true)
+    const added: PreparedPhoto[] = []
+    let problem: string | null = null
+    for (const file of Array.from(files)) {
+      if (photos.length + added.length >= MAX_PHOTOS) {
+        problem = t('quote.photos.tooMany', { max: MAX_PHOTOS })
+        break
+      }
+      try {
+        added.push(await preparePhoto(file))
+      } catch (error) {
+        const code = error instanceof PhotoError ? error.code : 'failed'
+        problem = t(`quote.photos.${code}`, { name: file.name })
+      }
+    }
+    // The cap holds whatever `photos` was when this started.
+    const room = MAX_PHOTOS - photos.length
+    if (added.length > room) problem = t('quote.photos.tooMany', { max: MAX_PHOTOS })
+    setPhotos((current) => [...current, ...added].slice(0, MAX_PHOTOS))
+    setPhotoProblem(problem)
+    setPreparing(false)
+  }
+
   // Until React has hydrated, a submit would be a native one. The button stays disabled until
   // then, and the form has method="post", so the details never end up in the URL.
   const mounted = useSyncExternalStore(
@@ -164,6 +223,8 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
   }, [siteKey, setValue])
 
   async function send(values: Values) {
+    // Photos still being prepared would be left out of the enquiry.
+    if (preparing) return
     setFailure(null)
     // Only the chosen service's questions: answers to a service picked before are dropped.
     const answers = Object.fromEntries(
@@ -173,12 +234,27 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
       }),
     )
     try {
-      const res = await fetch('/api/cms/enquiries', {
+      const res = await fetch(ENQUIRY_API, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...values, answers }),
+        body: JSON.stringify({ ...values, answers, photos: photos.length }),
       })
       if (res.ok) {
+        // The enquiry is saved. A photo that fails to go up never undoes that: the visitor
+        // still lands on the thank-you page, and the email goes out with what arrived.
+        const receipt = (await res.json().catch(() => null)) as {
+          uploads?: string[]
+          finish?: string
+          id?: string
+        } | null
+        if (photos.length > 0 && receipt?.id && receipt.uploads?.length) {
+          setUploaded(0)
+          await sendPhotos(
+            { id: receipt.id, uploads: receipt.uploads, finish: receipt.finish },
+            photos,
+            setUploaded,
+          )
+        }
         await navigate(pagePath(cms, 'thankYou', locale) ?? '/')
         return
       }
@@ -336,6 +412,79 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
           {'message' in errors && <span className="err">{t('quote.invalid')}</span>}
         </div>
 
+        <div className="fld">
+          <label htmlFor={`${ids}-photos`}>{t('quote.photos.label')}</label>
+          <div
+            className={dragging ? 'drop over' : 'drop'}
+            onDragOver={(e) => {
+              e.preventDefault()
+              setDragging(true)
+            }}
+            onDragLeave={() => {
+              setDragging(false)
+            }}
+            onDrop={(e) => {
+              e.preventDefault()
+              setDragging(false)
+              void pick(e.dataTransfer.files)
+            }}
+          >
+            <span>
+              <Icon name="photo" size={26} />
+              {t('quote.photos.drop')}
+            </span>
+            <input
+              id={`${ids}-photos`}
+              type="file"
+              multiple
+              accept={PHOTO_ACCEPT}
+              disabled={preparing || photos.length >= MAX_PHOTOS}
+              onChange={(e) => {
+                void pick(e.target.files)
+                e.target.value = ''
+              }}
+              className="sr-only"
+            />
+            <label
+              htmlFor={`${ids}-photos`}
+              className="btn btn-line btn-sm cursor-pointer"
+              aria-hidden="true"
+            >
+              <Icon name="upload" />
+              {t('quote.photos.choose')}
+            </label>
+            {photos.length > 0 && (
+              <ul className="files" data-testid="photos">
+                {previews.map(({ photo, url }, i) => (
+                  <li key={`${photo.name}-${String(i)}`} title={photo.name}>
+                    {url ? <img src={url} alt="" /> : <span>HEIC</span>}
+                    <button
+                      type="button"
+                      aria-label={t('quote.photos.remove', { name: photo.name })}
+                      onClick={() => {
+                        setPhotos((current) => current.filter((_, j) => j !== i))
+                      }}
+                    >
+                      <Icon name="close" size={12} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {preparing && (
+            <span className="note" role="status">
+              {t('quote.photos.preparing')}
+            </span>
+          )}
+          {photoProblem && (
+            <span role="alert" className="err">
+              {photoProblem}
+            </span>
+          )}
+          <span className="note">{t('quote.photos.hint', { max: MAX_PHOTOS })}</span>
+        </div>
+
         {siteKey && <div ref={widget} data-testid="turnstile" />}
         {'token' in errors && <p className="err">{t('quote.verifyLoad')}</p>}
         {failure && (
@@ -344,8 +493,16 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
           </p>
         )}
         <div>
-          <button type="submit" disabled={!mounted || isSubmitting} className="btn btn-dark">
-            {isSubmitting ? t('quote.sending') : t('quote.submit')}
+          <button
+            type="submit"
+            disabled={!mounted || isSubmitting || preparing}
+            className="btn btn-dark"
+          >
+            {uploaded !== null
+              ? t('quote.photos.sending', { done: uploaded, total: photos.length })
+              : isSubmitting
+                ? t('quote.sending')
+                : t('quote.submit')}
             {!isSubmitting && <Icon name="arrow" />}
           </button>
         </div>

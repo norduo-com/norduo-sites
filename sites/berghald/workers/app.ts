@@ -4,6 +4,7 @@ import {
   createShareRoute,
   createVideoRoute,
   retryTranslations,
+  runEnquiryJobs,
   sweepOrphanMedia,
 } from '@norduo/cms/server'
 import * as Sentry from '@sentry/cloudflare'
@@ -67,6 +68,8 @@ export default Sentry.withSentry(
       ctx.waitUntil(backupToR2(env))
       // After the 00:00 UTC reset of the free AI allowance: translations left pending.
       ctx.waitUntil(retryTranslations(cms, env, { shareImage }))
+      // Enquiries: delete past retention, send those whose browser stopped, retry failed ones.
+      ctx.waitUntil(runEnquiryJobs(env, enquiryHooks))
       // Objects under media/ with no row: abandoned video uploads, half-finished writes.
       ctx.waitUntil(sweepOrphanMedia(env))
     },

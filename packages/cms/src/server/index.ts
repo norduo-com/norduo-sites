@@ -14,7 +14,15 @@ import {
   type SaveRow,
   updateDocument,
 } from './documents'
-import { type EnquiryHooks, receiveEnquiry } from './enquiries'
+import {
+  deleteEnquiry,
+  type EnquiryHooks,
+  finishEnquiry,
+  jobRoute,
+  putPhoto,
+  receiveEnquiry,
+  servePhoto,
+} from './enquiries'
 import { cachedDeepHealth } from './health'
 import { deleteMedia, listMedia, mediaUses, setAlt } from './library'
 import { masterFromRaw, type MediaFailure, putRaw, storeBrowserMaster } from './media'
@@ -33,10 +41,21 @@ import {
 import { fieldsOfDocument } from './types'
 import { completeVideo, presignVideo, putLocalVideo } from './video'
 
+export { hasMetadata, stripMetadata } from '../metadata'
 export { type AdminDocument } from './documents'
-export { type EnquiryForm, type EnquiryHooks, type EnquiryMail, escapeHtml } from './enquiries'
+export {
+  deleteEnquiry,
+  type EnquiryForm,
+  type EnquiryHooks,
+  type EnquiryLinks,
+  type EnquiryMail,
+  escapeHtml,
+  type JobPageState,
+  type JobPageText,
+  runEnquiryJobs,
+} from './enquiries'
 export { type AdminMedia, type MediaUseRef, type MediaUses } from './library'
-export { createImageRoute, hasMetadata, mediaByIds, negotiateFormat, stripMetadata } from './media'
+export { createImageRoute, mediaByIds, negotiateFormat } from './media'
 export { type Overview } from './overview'
 export { grantPreview, PREVIEW_PARAM, type PreviewGrant } from './preview'
 export { contentVersion, getPage, getSingleton, listPublished, pageHeaders } from './read'
@@ -83,6 +102,8 @@ export interface CmsBindings {
   EMAIL?: SendEmail
   ENQUIRY_FROM?: string
   TURNSTILE_SECRET?: string
+  /** Signs upload tokens and the links in the email (`wrangler secret put ENQUIRY_SECRET`). */
+  ENQUIRY_SECRET?: string
   /** Signs draft preview links (Forskoða). Without it no preview link is made or accepted. */
   PREVIEW_SECRET?: string
 }
@@ -154,11 +175,14 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
     })
   })
 
-  // The only public write: the quote form. Turnstile, size limits and the site's own check
-  // stand in front of D1 and the mailbox.
+  // The public writes: the quote form and its photos. Turnstile, signed upload tokens, size
+  // limits and the site's own check stand in front of D1, R2 and the mailbox.
   const enquiryHooks = hooks.enquiries
   if (enquiryHooks) {
     app.post('/enquiries', async (c) => {
+      // The form's fields add up to well under 16 KB: refuse anything bigger before parsing it.
+      if (Number(c.req.header('content-length') ?? 0) > 16 * 1024)
+        return c.json({ error: 'Rejected' }, 413)
       const body: unknown = await c.req.json().catch(() => null)
       const result = await receiveEnquiry(
         c.env,
@@ -166,11 +190,34 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
         config.site.locales,
         body,
         c.req.header('cf-connecting-ip'),
+        new URL(c.req.url).origin,
       )
-      if (result.ok) return c.json({ ok: true })
+      if (result.ok) {
+        return c.json({ ok: true, id: result.id, uploads: result.uploads, finish: result.finish })
+      }
       // `reason` (403 only) is Cloudflare's own error code, e.g. invalid-input-secret.
       return c.json({ error: 'Rejected', reason: result.reason }, result.status)
     })
+    app.put('/enquiries/:id/photos/:n/:kind', async (c) => {
+      const { id, n, kind } = c.req.param()
+      const { status } = await putPhoto(c.env, id, n, kind, c.req.query('t'), c.req.raw)
+      return c.body(null, status)
+    })
+    app.post('/enquiries/:id/finish', async (c) =>
+      (await finishEnquiry(c.env, enquiryHooks, c.req.param('id'), c.req.query('t')))
+        ? c.json({ ok: true })
+        : c.json({ error: 'Rejected' }, 403),
+    )
+    app.get('/enquiries/:id/photos/:n/:kind', (c) => {
+      const { id, n, kind } = c.req.param()
+      return servePhoto(c.env, id, n, kind, c.req.query('sig'))
+    })
+    app.get('/enquiries/:id/job', (c) =>
+      jobRoute(c.env, enquiryHooks, c.req.param('id'), c.req.query('sig'), false),
+    )
+    app.post('/enquiries/:id/job', (c) =>
+      jobRoute(c.env, enquiryHooks, c.req.param('id'), c.req.query('sig'), true),
+    )
   }
 
   // ---------- admin ----------
@@ -200,6 +247,12 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
   app.post('/admin/reset', async (c) => {
     if (c.env.ENVIRONMENT !== 'development') return c.json({ error: 'Not found' }, 404)
     await resetContent(drizzle(c.env.DB), c.env.MEDIA)
+    return c.json({ ok: true })
+  })
+
+  // Deletes an enquiry and its photos on request (GDPR Art. 17); no UI (docs/ops.md).
+  app.delete('/admin/enquiries/:id', async (c) => {
+    await deleteEnquiry(c.env, c.req.param('id'))
     return c.json({ ok: true })
   })
 

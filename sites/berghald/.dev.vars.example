@@ -8,6 +8,7 @@ SENTRY_ENVIRONMENT=development
 # R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY (docs/ops.md).
 # Quote form: no Turnstile site key locally, so the form skips the widget and the Worker skips
 # the check (only while ENVIRONMENT=development). The email is printed in the Worker's log.
+# Photo links are signed with a fixed development secret here; production needs ENQUIRY_SECRET.
 # Real keys: TURNSTILE_SITE_KEY here and TURNSTILE_SECRET (docs/ops.md, Enquiry email).
 TURNSTILE_SITE_KEY=
 # Local dev and e2e have no Workers AI: translations are "[en] <Icelandic text>".

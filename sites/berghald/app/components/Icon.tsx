@@ -29,6 +29,7 @@ const PATHS = {
       <path d="M21 16l-5-5-8 8" />
     </>
   ),
+  upload: <path d="M12 16V4M7 9l5-5 5 5M5 20h14" />,
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   phone: (
