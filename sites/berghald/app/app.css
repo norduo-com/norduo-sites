@@ -154,6 +154,12 @@
     }
   }
   /* The cookie bar slides up and fades in, and back out before it unmounts (EXIT_MS in CookieConsent). */
+  /* Never taller than the screen (a phone on its side): it scrolls inside instead. */
+  .cookie-bar {
+    max-height: calc(100dvh - 2 * var(--spacing-g));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   .cookie-bar[data-state='open'] {
     animation: cookie-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   }

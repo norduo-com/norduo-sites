@@ -23,6 +23,9 @@ test('the server renders no cookie bar, and it shows itself after load', async (
   const bar = page.getByRole('dialog', BAR)
   // After hydration plus 1.2 s; the home page's 3D hero can starve hydration on a busy runner.
   await expect(bar).toBeVisible({ timeout: FIRST_SHOW_MS })
+  // An opaque white card, not text over the page, and it scrolls within the screen.
+  await expect(bar).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+  await expect(bar).toHaveCSS('overscroll-behavior-y', 'contain')
   await expect(bar.getByRole('button', { name: 'Hafna', exact: true })).toBeVisible()
   await expect(bar.getByRole('button', { name: 'Samþykkja', exact: true })).toBeVisible()
   await expect(bar.getByRole('link', { name: 'Nánar um vafrakökur', exact: true })).toHaveAttribute(

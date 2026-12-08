@@ -124,7 +124,7 @@ export function CookieConsent() {
       onAnimationEnd={(e) => {
         if (closing && e.target === e.currentTarget) finish()
       }}
-      className="cookie-bar overscroll-containbg-card sm:right-auto sm:w-full sm:max-w-[480px] gap-4 fixed right-g bottom-g left-g z-[60] flex max-h-[calc(100dvh-2*var(--spacing-g))] flex-col overflow-y-auto rounded-card p-tp shadow-[0_20px_60px_rgb(20_24_26/0.25)] focus:outline-none"
+      className="cookie-bar bg-card sm:right-auto sm:w-full sm:max-w-[480px] gap-4 fixed right-g bottom-g left-g z-[60] flex flex-col rounded-card p-tp shadow-[0_20px_60px_rgb(20_24_26/0.25)] focus:outline-none"
     >
       <h2 id={titleId} className="leading-tight text-[22px]">
         {t('consent.title')}
