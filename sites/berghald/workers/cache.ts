@@ -1,4 +1,4 @@
-import { contentVersion, PREVIEW_PARAM } from '@norduo/cms/server'
+import { contentVersion, PREVIEW_PARAM, runMode } from '@norduo/cms/server'
 
 import { seasonOf } from '../app/seasons'
 
@@ -85,7 +85,7 @@ export async function withPageCache(
     return renderPreview(request, render)
   const cacheable =
     request.method === 'GET' &&
-    env.ENVIRONMENT === 'production' &&
+    runMode(env, request.url) === 'production' &&
     !BYPASS.some((p) => url.pathname.startsWith(p))
   if (!cacheable) return render(request)
 

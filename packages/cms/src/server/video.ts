@@ -6,6 +6,7 @@ import { media } from '../db/schema'
 import { MAX_VIDEO_BYTES, VIDEO_TYPE } from '../gallery'
 import type { MediaInfo } from '../media'
 import { ID, mediaByIds, type MediaFailure } from './media'
+import { runMode } from './run-mode'
 
 /*
  * Video upload (issues #19, #34). An MP4 is too big for a Worker request, so the browser PUTs
@@ -54,7 +55,7 @@ function s3(env: VideoBindings) {
  * Without the S3 token, local dev and tests PUT to the Worker instead (`putLocalVideo`), with
  * the same checks R2 makes. Production never does: there it is an error.
  */
-const usesLocalPut = (env: VideoBindings) => !s3(env) && env.ENVIRONMENT !== 'production'
+const usesLocalPut = (env: VideoBindings) => !s3(env) && runMode(env) === 'development'
 
 /**
  * A presigned PUT for one MP4 of `size` bytes. `localUrl` is where the Worker takes the PUT

@@ -8,6 +8,8 @@
  * Without a secret nothing is signed or accepted, except while ENVIRONMENT=development.
  */
 
+import { runMode } from './run-mode'
+
 export interface TokenEnv {
   ENQUIRY_SECRET?: string
   ENVIRONMENT?: string
@@ -20,7 +22,7 @@ const DEVELOPMENT_SECRET = 'development-only-enquiry-secret'
 export const UPLOAD_TOKEN_SECONDS = 60 * 60
 
 const secretOf = (env: TokenEnv) =>
-  env.ENQUIRY_SECRET ?? (env.ENVIRONMENT === 'development' ? DEVELOPMENT_SECRET : undefined)
+  env.ENQUIRY_SECRET ?? (runMode(env) === 'development' ? DEVELOPMENT_SECRET : undefined)
 
 const keyOf = (secret: string, usage: KeyUsage) =>
   crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, [
