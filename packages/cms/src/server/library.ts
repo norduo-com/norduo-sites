@@ -185,6 +185,7 @@ export async function deleteMedia(
     db.delete(media).where(eq(media.id, id)),
     bumpContentVersion(db),
   ])
+  // D1 row first, then R2 (the order in media.ts); if this fails the sweeper removes the object.
   await bucket.delete(row.key)
   return { ok: true }
 }

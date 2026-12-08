@@ -29,6 +29,13 @@
       "when": 1795425456756,
       "tag": "0003_translations",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796421924896,
+      "tag": "0004_classy_master_mold",
+      "breakpoints": true
     }
   ]
 }

@@ -29,6 +29,8 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export async function loader({ context, request }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const url = new URL(request.url)
+  // A client-side navigation asks for `<path>.data`; the page is the path without it.
+  url.pathname = url.pathname.replace(/\.data$/, '')
   // routes.ts registers this file only at page paths, so the path always names a page.
   const at = pageAtPath(cms, url.pathname)
   if (!at) throw new Error(`No page at ${url.pathname}`)

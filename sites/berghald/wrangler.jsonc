@@ -21,7 +21,13 @@
     // Videos are PUT straight to this bucket with a presigned URL. The S3 token and account
     // are secrets: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY (docs/ops.md).
     "R2_BUCKET": "berghald-media",
+    // Quote form. The sender must be on a domain with Email Routing (docs/ops.md, Enquiry email);
+    // recipients are the addresses in Stillingar, each verified in the Cloudflare dashboard.
+    // The Turnstile site key is public; the secret is TURNSTILE_SECRET.
+    "ENQUIRY_FROM": "Berghald <fyrirspurnir@mail.eythorkonrads.com>",
+    "TURNSTILE_SITE_KEY": "1x00000000000000000000BB",
   },
+  "send_email": [{ "name": "EMAIL" }],
   "d1_databases": [
     {
       "binding": "DB",
@@ -56,7 +62,10 @@
         // AUD of the Access app over the whole preview Worker (all traffic).
         "ACCESS_AUD": "94cccdfbe0601a1fc30271c13e2de51982572c4cbe407341c9b65d0350b3e6f7",
         "R2_BUCKET": "berghald-preview-media",
+        "ENQUIRY_FROM": "Berghald <fyrirspurnir@mail.eythorkonrads.com>",
+        "TURNSTILE_SITE_KEY": "1x00000000000000000000BB",
       },
+      "send_email": [{ "name": "EMAIL" }],
       "d1_databases": [
         {
           "binding": "DB",

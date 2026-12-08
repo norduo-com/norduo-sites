@@ -87,6 +87,14 @@ export const enquiries = sqliteTable('enquiries', {
   phone: text('phone'),
   service: text('service'),
   message: text('message').notNull(),
+  /** Language of the page the form was sent from. */
+  locale: text('locale').notNull().default('is'),
+  /** The site's own extra answers, by question key (never by the label shown). */
+  answers: text('answers', { mode: 'json' }).$type<Record<string, string>>(),
+  /** Whether the client's notification went out. `failed` is retried by the nightly job (#45). */
+  emailStatus: text('email_status', { enum: ['pending', 'sent', 'failed'] })
+    .notNull()
+    .default('pending'),
   createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull().default(now),
   emailedAt: integer('emailed_at', { mode: 'timestamp_ms' }),
 })

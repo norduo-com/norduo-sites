@@ -12,7 +12,7 @@
     "typecheck": "tsc",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test && playwright test -c playwright.production.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply berghald --local",
     "db:migrate:remote": "wrangler d1 migrations apply berghald --remote",
     "deploy": "wrangler d1 migrations apply berghald --remote && ./scripts/sourcemaps.sh && wrangler deploy",
@@ -39,6 +39,7 @@
     "@types/three": "0.170.0",
     "eslint": "^9.39.5",
     "jsdom": "^31.0.1",
+    "miniflare": "5.20261116.0-beta",
     "opentype.js": "^2.0.0",
     "sharp": "0.35.5",
     "tailwindcss": "^4.3.5",
@@ -50,6 +51,7 @@
   },
   "dependencies": {
     "@fontsource/outfit": "5.2.8",
+    "@hookform/resolvers": "^7.0.10",
     "@norduo/cms": "workspace:*",
     "@norduo/ui": "workspace:*",
     "@sentry/cloudflare": "11.16.0",
@@ -61,8 +63,10 @@
     "motion": "^14.14.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.92.0",
     "react-i18next": "18.0.3",
     "react-router": "^8.5.1",
-    "three": "0.170.0"
+    "three": "0.170.0",
+    "zod": "^4.6.7"
   }
 }

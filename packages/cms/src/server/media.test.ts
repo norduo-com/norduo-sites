@@ -1,11 +1,13 @@
 import sharp from 'sharp'
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { defineCms } from '../define'
 import { image, text } from '../fields'
 import type { MediaInfo } from '../media'
 import { testDatabase } from '../test/d1'
 import { createCmsApi, createImageRoute, hasMetadata, mediaByIds, stripMetadata } from './index'
+import { imageCacheKey } from './media'
+import { sweepOrphanMedia } from './sweep'
 
 const cms = defineCms({
   site: {
@@ -213,6 +215,130 @@ describe('GET /img/<width>/<id>', () => {
     expect((await sizeOf(await getImage(`/1920/${id}`, 'image/webp'))).width).toBe(600)
   })
 
+  describe('when the Images binding fails (e.g. the month’s transformations are used up)', () => {
+    const failing = () => ({
+      ...env(),
+      IMAGES: {
+        input: () => {
+          throw new Error('9422: transformation quota used up')
+        },
+      },
+    })
+    const get = (path: string, accept?: string, bindings: object = failing()) =>
+      img.request(path, accept ? { headers: { accept } } : {}, bindings)
+
+    it('gives a browser that takes WebP the master as it is, cached for 5 minutes', async () => {
+      const bytes = await photo('webp', 1200, 900)
+      const { id } = await uploaded(bytes, 'image/webp')
+      const res = await get(`/480/${id}`, 'image/avif,image/webp,*/*')
+      expect(res.status).toBe(200)
+      expect(res.headers.get('content-type')).toBe('image/webp')
+      expect(res.headers.get('cache-control')).toBe('public, max-age=300')
+      expect(res.headers.get('vary')).toBe('Accept')
+      // The master, not a 480 px version of it.
+      expect((await sizeOf(res)).width).toBe((await sharp(bytes).metadata()).width)
+    })
+
+    it('answers anyone else 503 with retry-after, and nothing is cached for long', async () => {
+      const { id } = await uploaded(await photo('webp', 800, 600), 'image/webp')
+      // Pinned as it is today: `*/*` and no Accept header don't count as taking WebP.
+      for (const accept of ['image/jpeg', '*/*', undefined]) {
+        const res = await get(`/480/${id}`, accept)
+        expect(res.status).toBe(503)
+        expect(res.headers.get('retry-after')).toBe('300')
+        expect(res.headers.get('cache-control')).toBeNull()
+      }
+    })
+
+    it('does the same when the site has no Images binding at all', async () => {
+      const { id } = await uploaded(await photo('webp', 800, 600), 'image/webp')
+      const { IMAGES: _unused, ...bindings } = env()
+      expect((await get(`/480/${id}`, 'image/webp', bindings)).headers.get('cache-control')).toBe(
+        'public, max-age=300',
+      )
+      expect((await get(`/480/${id}`, 'image/jpeg', bindings)).status).toBe(503)
+    })
+  })
+
+  describe('edge cache', () => {
+    const store = new Map<string, Response>()
+    const pending: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => void pending.push(p) }
+    const cached = (path: string) =>
+      img.request(
+        path,
+        { headers: { accept: 'image/webp' } },
+        env(),
+        ctx as unknown as ExecutionContext,
+      )
+
+    beforeEach(() => {
+      store.clear()
+      vi.stubGlobal('caches', {
+        open: () => ({
+          match: (req: Request) => Promise.resolve(store.get(req.url)?.clone()),
+          put: (req: Request, res: Response) => {
+            store.set(req.url, res)
+            return Promise.resolve()
+          },
+        }),
+      })
+    })
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('keys each variant by the photo’s createdAt', async () => {
+      const { id } = await uploaded(await photo('webp', 800, 600), 'image/webp')
+      const row = await db.d1
+        .prepare('select created_at from media where id = ?')
+        .bind(id)
+        .first<{ created_at: number }>()
+      const createdAt = row?.created_at ?? 0
+      expect(createdAt).toBeGreaterThan(0)
+      expect((await cached(`/480/${id}`)).status).toBe(200)
+      await Promise.all(pending)
+      expect([...store.keys()]).toEqual([
+        imageCacheKey('http://localhost', 480, id, 'image/webp', new Date(createdAt)),
+      ])
+      expect([...store.keys()][0]).toContain(`&v=${String(createdAt)}`)
+    })
+
+    it('stops serving a deleted photo, even though its variants are still cached', async () => {
+      const { id } = await uploaded(await photo('webp', 800, 600), 'image/webp')
+      expect((await cached(`/480/${id}`)).status).toBe(200)
+      await Promise.all(pending)
+      expect(store.size).toBe(1)
+
+      const del = await api.request(`/admin/media/${id}`, { method: 'DELETE' }, env())
+      expect(del.status).toBe(200)
+      expect(store.size).toBe(1)
+      expect((await cached(`/480/${id}`)).status).toBe(404)
+    })
+  })
+
+  it('logs the error code when it falls back to the master', async () => {
+    const { id } = await uploaded(await photo('webp', 800, 600), 'image/webp')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const failing = {
+      ...env(),
+      IMAGES: {
+        input: () => {
+          throw Object.assign(new Error('quota'), { code: 9422 })
+        },
+      },
+    }
+    const res = await img.request(`/480/${id}`, { headers: { accept: 'image/webp' } }, failing)
+    expect(res.headers.get('content-type')).toBe('image/webp')
+    expect(res.headers.get('cache-control')).toBe('public, max-age=300')
+    expect(warn).toHaveBeenCalledWith('imageFallback', { code: 9422 })
+
+    const old = await img.request(`/480/${id}`, {}, failing)
+    expect(old.status).toBe(503)
+    expect(warn).toHaveBeenCalledTimes(2)
+    warn.mockRestore()
+  })
+
   it('serves only the fixed widths, so nobody can use up the transformation quota', async () => {
     const { id } = await uploaded(await photo('webp', 800, 600), 'image/webp')
     expect((await getImage(`/500/${id}`)).status).toBe(404)
@@ -273,6 +399,37 @@ describe('media_refs', () => {
     const res = await save('POST', '', { name: 'Krani', photo: { mediaId: 'nope' } })
     expect(res.status).toBe(422)
     expect(await res.json()).toEqual({ error: 'unknownMedia' })
+  })
+})
+
+describe('sweepOrphanMedia', () => {
+  const keys = async () => (await db.r2.list()).objects.map((o) => o.key).sort()
+  const twoDaysOn = () => new Date(Date.now() + 2 * 24 * 60 * 60 * 1000)
+
+  it('deletes old objects under media/ that have no row, and nothing else', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const kept = await uploaded(await photo('webp', 800, 600), 'image/webp')
+    const orphanVideo = `media/${crypto.randomUUID()}.mp4`
+    const orphanPhoto = `media/${crypto.randomUUID()}.webp`
+    const bytes = new Uint8Array([1, 2, 3])
+    for (const key of [orphanVideo, orphanPhoto, 'tmp/raw', 'backups/2026-01-01/media.json'])
+      await db.r2.put(key, bytes)
+
+    expect(await sweepOrphanMedia(env(), twoDaysOn())).toBe(2)
+    expect(log).toHaveBeenCalledWith('mediaSweep', { deleted: 2 })
+    expect(await keys()).toEqual(
+      [`media/${kept.id}.webp`, 'tmp/raw', 'backups/2026-01-01/media.json'].sort(),
+    )
+    log.mockRestore()
+  })
+
+  it('keeps a fresh upload that has no row yet', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+    const key = `media/${crypto.randomUUID()}.mp4`
+    await db.r2.put(key, new Uint8Array([1]))
+    expect(await sweepOrphanMedia(env())).toBe(0)
+    expect(await keys()).toEqual([key])
+    log.mockRestore()
   })
 })
 

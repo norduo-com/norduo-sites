@@ -45,6 +45,50 @@
     "quote": "Get a quote",
     "skip": "Skip to content"
   },
+  "quote": {
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "service": "Type of job",
+    "serviceOther": "Something else",
+    "message": "Description of the job",
+    "messagePlaceholder": "What would you like done? E.g. paving a driveway and a path to the house.",
+    "required": "Fields marked <star>*</star> are required.",
+    "call": "Or call us directly",
+    "callName": "Or call us directly",
+    "submit": "Send enquiry",
+    "sending": "Sending…",
+    "invalid": "Please fill in this field.",
+    "failed": "Your enquiry didn't go through. Try again or give us a call.",
+    "verify": "The verification failed. Please try again.",
+    "verifyLoad": "Couldn't load the verification. Reload the page and try again.",
+    "privacy": "We only use this information to answer your enquiry and give you a quote. More in the <a>privacy policy</a>.",
+    "questions": {
+      "location": { "label": "Location", "placeholder": "Address or town" },
+      "area": { "label": "Estimated size (m²)" },
+      "count": { "label": "Number of trees" },
+      "height": {
+        "label": "Height of the trees",
+        "options": { "low": "Under 5 m", "medium": "5–10 m", "high": "Over 10 m" }
+      },
+      "work": {
+        "label": "What should be done?",
+        "options": { "fell": "Fell", "trim": "Thin or trim", "stump": "Remove stumps" }
+      },
+      "place": {
+        "label": "Where should the snow be cleared?",
+        "options": { "driveway": "Driveway", "lot": "Car park", "other": "Other" }
+      },
+      "frequency": {
+        "label": "How often?",
+        "options": { "once": "Once", "season": "All winter" }
+      },
+      "load": { "label": "What should be lifted?" },
+      "weight": { "label": "Weight (kg)" },
+      "address": { "label": "Where is the job?" },
+      "date": { "label": "When suits you?" }
+    }
+  },
   "seasons": {
     "winter": "Winter work",
     "spring": "Spring work",
