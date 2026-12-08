@@ -66,6 +66,19 @@ describe('Google Analytics', () => {
     expect(layer.at(-1)).toEqual(['consent', 'update', { analytics_storage: 'granted' }])
   })
 
+  it('grants analytics storage before config, so the first page_view isn’t cookieless', async () => {
+    const { startAnalytics } = await import('./consent')
+    startAnalytics('G-TEST1234')
+    const layer = (window.dataLayer ?? []).map((e) => Array.from(e as ArrayLike<unknown>))
+    expect(layer.map((e) => (e[0] === 'consent' ? `consent ${String(e[1])}` : e[0]))).toEqual([
+      'consent default',
+      'consent update',
+      'js',
+      'config',
+    ])
+    expect(layer[1]).toEqual(['consent', 'update', { analytics_storage: 'granted' }])
+  })
+
   it('withdrawing denies storage and removes the _ga cookies', async () => {
     const { startAnalytics, stopAnalytics } = await import('./consent')
     document.cookie = '_ga=GA1.1.1; Path=/'

@@ -77,28 +77,33 @@ let started = false
 
 /**
  * Turns Google Analytics on: Consent Mode v2 defaults (all denied), then the grant for
- * analytics storage, then the script. A bad or missing ID does nothing.
+ * analytics storage, then `js`/`config` and the script. gtag.js reads the data layer in order,
+ * so the grant must come before `config`, or the first page_view goes out cookieless.
+ * A bad or missing ID does nothing.
  */
 export function startAnalytics(id: string | undefined): void {
   if (!id || !MEASUREMENT_ID.test(id)) return
   const gtag = ensureGtag()
   ;(window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = false
-  if (!started) {
-    started = true
-    gtag('consent', 'default', {
-      ad_storage: 'denied',
-      ad_user_data: 'denied',
-      ad_personalization: 'denied',
-      analytics_storage: 'denied',
-    })
-    gtag('js', new Date())
-    gtag('config', id)
-    const script = document.createElement('script')
-    script.async = true
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`
-    document.head.appendChild(script)
+  if (started) {
+    // Granted again after a withdrawal.
+    gtag('consent', 'update', { analytics_storage: 'granted' })
+    return
   }
+  started = true
+  gtag('consent', 'default', {
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+    analytics_storage: 'denied',
+  })
   gtag('consent', 'update', { analytics_storage: 'granted' })
+  gtag('js', new Date())
+  gtag('config', id)
+  const script = document.createElement('script')
+  script.async = true
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(id)}`
+  document.head.appendChild(script)
 }
 
 /** Withdraws consent: denies analytics storage and removes the `_ga` cookies. */
