@@ -97,6 +97,29 @@ test('the button on the cookies page opens the settings', async ({ page }) => {
   await expect(bar.getByRole('switch', { name: 'Tölfræði', exact: true })).toBeVisible()
 })
 
+test('on a short screen the open settings stay inside it and scroll', async ({ page }) => {
+  // A phone on its side.
+  await page.setViewportSize({ width: 667, height: 375 })
+  // No slide-in, so the box isn't measured mid-animation.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Hafna', exact: true }).click()
+  await page.locator('footer').getByRole('button', SETTINGS).click()
+  const bar = page.getByRole('dialog', BAR)
+  await expect(bar).toBeVisible()
+  await expect(bar.getByRole('switch', { name: 'Tölfræði', exact: true })).toBeVisible()
+  const box = await bar.boundingBox()
+  expect(box?.y).toBeGreaterThanOrEqual(0)
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(375)
+  // It is taller than the screen, so it scrolls: the title at the top and the buttons at the bottom
+  // can both be reached.
+  expect(await bar.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+  await bar.getByRole('heading', { name: 'Vafrakökur', exact: true }).scrollIntoViewIfNeeded()
+  await expect(bar.getByRole('heading', { name: 'Vafrakökur', exact: true })).toBeInViewport()
+  await bar.getByRole('button', { name: 'Samþykkja', exact: true }).scrollIntoViewIfNeeded()
+  await expect(bar.getByRole('button', { name: 'Samþykkja', exact: true })).toBeInViewport()
+})
+
 test('the switch keeps its knob inside the track: left when off, right when on', async ({
   page,
 }) => {
