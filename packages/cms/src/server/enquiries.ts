@@ -236,7 +236,7 @@ export async function receiveEnquiry(
   })
 
   if (wanted === 0 || !signable) {
-    await deliver(env, hooks, id, 'pending')
+    await deliverQuietly(env, hooks, id)
     return { ok: true, id, uploads: [] }
   }
   const uploads = await Promise.all(Array.from({ length: wanted }, (_, n) => putToken(env, id, n)))
@@ -278,6 +278,17 @@ async function deliver(
     .catch((error: unknown) => {
       console.error('Enquiry status not saved', error)
     })
+}
+
+/**
+ * `deliver` for the visitor's own request: the enquiry is already saved, so a D1 error on the
+ * claim must not become a 500 the visitor retries (a second row, and the first one is emailed
+ * by the nightly job as well). The row stays `pending` and the nightly job sends it.
+ */
+async function deliverQuietly(env: EnquiryBindings, hooks: EnquiryHooks, id: string) {
+  await deliver(env, hooks, id, 'pending').catch((error: unknown) => {
+    console.error('Enquiry email not sent', error)
+  })
 }
 
 interface StoredPhoto {
@@ -417,7 +428,7 @@ export async function finishEnquiry(
   token: string | undefined,
 ): Promise<boolean> {
   if (!ID.test(id) || !(await checkFinishToken(env, id, token))) return false
-  await deliver(env, hooks, id, 'pending')
+  await deliverQuietly(env, hooks, id)
   return true
 }
 

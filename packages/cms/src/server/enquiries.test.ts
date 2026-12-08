@@ -371,6 +371,37 @@ describe('photos', () => {
   })
 })
 
+describe('a D1 error after the enquiry is saved', () => {
+  it('still answers ok, leaves the row pending and lets the nightly job send it', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    // The claim (an UPDATE of the enquiry) fails as if the connection dropped.
+    const flaky = {
+      prepare: (sql: string) => {
+        if (sql.startsWith('update "enquiries"'))
+          throw new Error('D1_ERROR: Network connection lost')
+        return db.d1.prepare(sql)
+      },
+    } as unknown as D1Database
+    const res = await app(hooks(), { DB: flaky })('/enquiries', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    expect(res.status).toBe(200)
+    expect((await first()).email_status).toBe('pending')
+    expect(sent).toEqual([])
+
+    // Two hours later the nightly job sends what is waiting.
+    const later = new Date(Date.now() + 3 * 60 * 60 * 1000)
+    await runEnquiryJobs(
+      { DB: db.d1, MEDIA: db.r2, ENQUIRY_FROM: 'F <f@mail.example.com>' },
+      hooks(),
+      later,
+    )
+    expect((await first()).email_status).toBe('sent')
+  })
+})
+
 describe('Merkja sem verk', () => {
   async function jobLink() {
     const call = app(hooks())
