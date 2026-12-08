@@ -465,13 +465,20 @@ html.lenis body {
     font-weight: 500;
   }
 
-  /* Takk fyrir: the centred hero on the green box. */
+  /* A header box as tall as the first screen (like the home hero), so what is in it sits
+     centred between the menu and the bottom edge. */
+  .header-fill {
+    display: flex;
+    min-height: min(860px, calc(100svh - 16px));
+    flex-direction: column;
+  }
+  /* Takk fyrir: the centred hero on the green box, the same space above and below. */
   .done {
     display: flex;
-    min-height: min(820px, calc(100svh - 32px));
+    flex: 1;
     align-items: center;
     justify-content: center;
-    padding: var(--spacing-s2) var(--spacing-in) var(--spacing-in);
+    padding: var(--spacing-s2) var(--spacing-in);
     text-align: center;
   }
   .done-txt {
@@ -533,7 +540,7 @@ html.lenis body {
     position: relative;
     overflow: hidden;
     min-height: clamp(280px, 40vw, 520px);
-    margin: 0 var(--spacing-in);
+    margin: 0 var(--spacing-in) var(--spacing-in);
     border-radius: var(--radius-card);
   }
   .dogfig img {
