@@ -90,3 +90,26 @@ test.describe('without JavaScript', () => {
     await expect(projects).toBeVisible()
   })
 })
+
+test('the Norduo credit has a small gap below it on desktop and clears the bottom bar on mobile', async ({
+  page,
+}) => {
+  const credit = page.getByRole('link', { name: /Hannað og smíðað af/ })
+  for (const [width, height] of [
+    [1440, 900],
+    [1920, 1080],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    await page.goto('/thjonusta')
+    await credit.scrollIntoViewIfNeeded()
+    // Measured from the logo inside the link: the link itself carries the bottom padding.
+    const gap = await page.evaluate(() => {
+      const logo = document.querySelector('img[src="/norduo.svg"]')
+      if (!logo) return -1
+      return document.documentElement.scrollHeight - logo.getBoundingClientRect().bottom - scrollY
+    })
+    if (width >= 768) expect(gap).toBeLessThan(64)
+    else expect(gap).toBeGreaterThanOrEqual(80)
+  }
+})

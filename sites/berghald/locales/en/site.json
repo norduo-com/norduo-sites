@@ -18,7 +18,14 @@
     "pages": "Pages",
     "contact": "Contact",
     "legal": "Legal",
-    "kennitala": "Reg. no."
+    "kennitala": "Reg. no.",
+    "follow": "Follow us",
+    "madeBy": "Designed and built by",
+    "admin": "Admin"
+  },
+  "call": {
+    "short": "Call",
+    "label": "Call {{phone}}"
   },
   "home": {
     "eyebrow": "Landscaping · Paving · Stone walls",

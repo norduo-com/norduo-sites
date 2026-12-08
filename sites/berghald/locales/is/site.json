@@ -18,7 +18,14 @@
     "pages": "Síður",
     "contact": "Hafa samband",
     "legal": "Lagalegt",
-    "kennitala": "Kt."
+    "kennitala": "Kt.",
+    "follow": "Fylgstu með",
+    "madeBy": "Hannað og smíðað af",
+    "admin": "Vefstjórn"
+  },
+  "call": {
+    "short": "Hringja",
+    "label": "Hringdu í {{phone}}"
   },
   "home": {
     "eyebrow": "Lóðafrágangur · Hellulagnir · Hleðslur",

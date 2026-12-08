@@ -3,7 +3,6 @@ import { getPage } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 
 import { AboutBlocks, loadAboutBlocks } from '~/components/AboutBlocks'
-import { CallButton } from '~/components/CallButton'
 import { PageHeader } from '~/components/PageHeader'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
@@ -55,7 +54,6 @@ export default function About({ loaderData }: Route.ComponentProps) {
       <main id="main" className="wrap flex flex-col gap-s pt-s2">
         <AboutBlocks blocks={blocks} />
       </main>
-      <CallButton phone="691 8944" />
     </>
   )
 }
