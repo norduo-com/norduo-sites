@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 
@@ -19,6 +19,12 @@ import { stripMetadata } from '../metadata'
  * when the browser can't: JPEG → WebP once, and HEIC the browser can't decode → master once.
  * Every Images binding call costs ~7 ms CPU per MB of input, so it only ever gets masters,
  * except for that one HEIC call.
+ *
+ * Writes across R2 and D1 are never atomic, so they follow one order (issue #123):
+ * - Create: put the R2 object first, then insert the `media` row. A failure between the two
+ *   leaves an object with no row, never a row pointing at nothing.
+ * - Delete: delete the D1 row first, then the R2 object (`deleteMedia`), for the same reason.
+ * - Orphans from either failure are the sweeper's job (`sweepOrphanMedia`, nightly cron).
  */
 
 export interface MediaBindings {
@@ -226,6 +232,24 @@ export async function mediaByIds(db: D1Database, ids: readonly string[]) {
 
 const isWidth = (w: number): w is ImageWidth => (IMAGE_WIDTHS as readonly number[]).includes(w)
 
+/** Edge cache key of one variant. `version` is the media row's createdAt (see the route). */
+export const imageCacheKey = (
+  origin: string,
+  width: number,
+  id: string,
+  format: string,
+  version: Date,
+) => `${origin}/img/${String(width)}/${id}?f=${format}&v=${String(version.getTime())}`
+
+/** The Images binding's error code (e.g. 9422), or "unknown". */
+export function errorCode(error: unknown): string | number {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const { code } = error
+    if (typeof code === 'string' || typeof code === 'number') return code
+  }
+  return 'unknown'
+}
+
 /**
  * `/img/<width>/<id>`: a photo at one of the fixed widths, made from its master and cached
  * at the edge. A site mounts it, e.g. `app.route('/img', createImageRoute())`.
@@ -239,9 +263,19 @@ export function createImageRoute() {
     if (!isWidth(width) || !ID.test(id)) return c.notFound()
     const format = negotiateFormat(c.req.header('accept'), width)
 
+    // The row comes first, even for a cache hit: the Cache API is per data centre, so a deleted
+    // photo's variants can't be purged everywhere. With no row it is gone, whatever is cached,
+    // and `v` (the row's createdAt) keeps the cache key tied to this exact photo.
+    const row = await drizzle(c.env.DB)
+      .select({ createdAt: media.createdAt })
+      .from(media)
+      .where(eq(media.id, id))
+      .get()
+    if (!row) return c.notFound()
+
     const cache = typeof caches === 'undefined' ? undefined : await caches.open('img')
     const url = new URL(c.req.url)
-    const cacheKey = new Request(`${url.origin}/img/${String(width)}/${id}?f=${format}`)
+    const cacheKey = new Request(imageCacheKey(url.origin, width, id, format, row.createdAt))
     const hit = await cache?.match(cacheKey)
     if (hit) return hit
 
@@ -260,9 +294,11 @@ export function createImageRoute() {
       response = new Response(out.image(), {
         headers: { ...headers, 'content-type': out.contentType() },
       })
-    } catch {
+    } catch (error) {
       // E.g. the month's transformations are used up (9422). The master is clean WebP, so a
       // browser that takes WebP gets it as it is, briefly cached; others get a retryable error.
+      // Logged so Workers Logs show how often it happens (see the Q06 triggers in issue #123).
+      console.warn('imageFallback', { code: errorCode(error) })
       if (!c.req.header('accept')?.includes('image/webp'))
         return c.body(null, 503, { 'retry-after': '300' })
       const fallback = await c.env.MEDIA.get(masterKey(id))
