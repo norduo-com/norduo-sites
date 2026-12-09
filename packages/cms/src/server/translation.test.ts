@@ -254,6 +254,24 @@ describe('workersAiTranslator', () => {
     ).rejects.toMatchObject({ reason: 'busy' })
   })
 
+  const hungAi = { run: () => new Promise(() => undefined) } as unknown as Ai
+
+  it('gives up on a call that hangs and counts it as busy', async () => {
+    const request = { segments: ['a'], from: 'is', to: 'en', attempt: 0 }
+    await expect(workersAiTranslator(hungAi, {}, { timeoutMs: 10 })(request)).rejects.toMatchObject(
+      { reason: 'busy' },
+    )
+  })
+
+  it('leaves a text pending when the translator hangs; the nightly retry fills it', async () => {
+    const t = setup(workersAiTranslator(hungAi, {}, { timeoutMs: 10 }))
+    const slug = await t.create({ name: 'Kranabíll' })
+    expect((await t.english(slug)).translations?.name?.state).toBe('pending')
+
+    await retryTranslations(cms, t.env, { translator: dictionary({}).translate })
+    expect((await t.english(slug)).translations?.name?.state).toBe('machine')
+  })
+
   it('puts the site’s description and glossary in the prompt', () => {
     const prompt = translationPrompt(cms.translation, 'is', 'en')
     expect(prompt).toContain('for a landscaping company from Icelandic to English')
