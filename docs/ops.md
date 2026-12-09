@@ -72,6 +72,25 @@ The Cloudflare MCP (`mcp__plugin_cloudflare_cloudflare__execute`, when the sessi
 - **Query:** `npx wrangler d1 execute berghald --remote --command "select id, width, height from media order by created_at desc limit 5"`
 - **Migrations:** `pnpm --filter berghald db:migrate:remote`. Deploys run it too.
 
+### Content scripts
+
+One-off rewrites of stored content live in `sites/berghald/scripts/content/*.sql` (named `<date>-<topic>.sql`, idempotent, run by hand before the deploy that needs them; the command is in each file's header). They are not tracked by D1, so **add a line here whenever one runs**, with the D1 and the date, and never run one without checking the log first.
+
+| Script                           | `berghald` (prod)              | `berghald-preview`             |
+| -------------------------------- | ------------------------------ | ------------------------------ |
+| `2026-11-30-content-model.sql`   | not recorded (before this log) | not recorded (before this log) |
+| `2026-11-30-service-seasons.sql` | not recorded (before this log) | not recorded (before this log) |
+
+Both are safe to run again if unsure; record the run when you do.
+
+## Roll back
+
+A bad deploy is two things: the Worker code and, since a deploy applies D1 migrations first, the schema. Undo them separately.
+
+- **Worker:** `npx wrangler rollback` (from `sites/<name>`) redeploys the previous version; `npx wrangler deployments list` shows the history, and `npx wrangler rollback <version-id>` picks an older one. Secrets and bindings stay as they are. Roll back, then fix forward on `main`; the next deploy replaces it. The PR preview never needs this: push again.
+- **Schema:** don't undo migrations. They only add (expand, then contract; `docs/architecture.md` §2), so the previous Worker runs fine against the new schema and a Worker rollback is safe at any time. A migration that drops or renames is only allowed once no deployed code reads the old shape, so it is the one thing a rollback can't cover.
+- **Content scripts** (above) rewrite stored data and are not undone by a rollback. If the old Worker can't read what a script wrote, undo it by hand with a reverse `UPDATE`, or restore D1: Time Travel within 30 days (`npx wrangler d1 time-travel restore berghald --timestamp <ISO time>`, see [R2](#r2) for the JSON backups). Time Travel restores the whole database, so edits saved by editors and enquiries received since that time are lost; prefer the reverse `UPDATE` when it is only a few documents.
+
 ## Seeding
 
 `pnpm --filter berghald seed [--source <dir>] [--target local|prod] [--no-translate]` loads a seed folder through the admin API (format: `packages/cms/src/seed/folder.ts`). Without `--source` it loads the committed fixtures (`sites/berghald/seed/fixtures`); the real content lives in a private folder outside the repo.
