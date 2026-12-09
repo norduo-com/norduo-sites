@@ -22,12 +22,12 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 ## Failures
 
 - **A refused write carries a code the server logs.** When the Worker refuses a save, upload or delete for a reason of its own (too big, undecodable, in use), Vefstjórn shows a short Icelandic message plus the server's code, and the Worker logs the same reason (`console.warn`), so Workers Logs explain a bug report without a live `wrangler tail`. A failed read, where D1 or the network is down, shows `errors.loadFailed` with no code.
-- **Outbound calls have a timeout.** Every `fetch` or binding call that can hang (Turnstile, email, translation, Access keys, Images) carries `AbortSignal.timeout(...)`, and a failure maps to a named reason that is logged and handled, not an unhandled rejection. Target convention; #117 brings the existing calls in line.
+- **Outbound calls have a timeout.** Every `fetch` or binding call that can hang (Turnstile, email, translation, Access keys, Images) carries `AbortSignal.timeout(...)`, and a failure maps to a named reason that is logged and handled, not an unhandled rejection. (#117 brought the existing calls in line.)
 - **A `catch` is never silent.** `catch {}` needs a `console.warn` with a short code (see above), unless a comment says why the failure is expected.
 
 ## Run mode
 
-- **One helper decides the run mode.** Local, preview or production comes from a single helper in `packages/cms`; nothing else compares `ENVIRONMENT`. Target convention; #116 delivers the helper and refuses development mode outside local dev.
+- **One helper decides the run mode.** Development or production comes from `runMode` in `packages/cms/src/server/run-mode.ts`; nothing else compares `ENVIRONMENT`. Development mode is refused outside local dev (#116).
 
 ## Content and links
 
@@ -40,7 +40,7 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 
 ## CI
 
-- **Third-party GitHub Actions are pinned to a commit SHA**, with the version in a trailing comment. Target convention; #133 pins the existing ones and adds Dependabot.
+- **Third-party GitHub Actions are pinned to a commit SHA**, with the version in a trailing comment. Dependabot keeps them current (#133).
 
 ## Debt
 
