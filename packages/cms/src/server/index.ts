@@ -29,6 +29,7 @@ import { masterFromRaw, type MediaFailure, putRaw, storeBrowserMaster } from './
 import { getOverview } from './overview'
 import { signPreview } from './preview'
 import { resetContent } from './reset'
+import { guardRunMode, runMode } from './run-mode'
 import { makeShareImagesFor, type ShareImageHook } from './share'
 import {
   bumpContentVersion,
@@ -59,6 +60,7 @@ export { createImageRoute, mediaByIds, negotiateFormat } from './media'
 export { type Overview } from './overview'
 export { grantPreview, PREVIEW_PARAM, type PreviewGrant } from './preview'
 export { contentVersion, getPage, getSingleton, listPublished, pageHeaders } from './read'
+export { guardRunMode, type RunMode, runMode } from './run-mode'
 export {
   createShareRoute,
   makeShareImages,
@@ -158,6 +160,15 @@ export async function retryTranslations(config: CmsConfig, env: CmsBindings, hoo
 export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
   const app = new Hono<{ Bindings: CmsBindings }>()
 
+  // Tripwire: development mode is refused off localhost, so a build that carries
+  // ENVIRONMENT=development still runs as production when it is deployed (docs/architecture.md §13).
+  app.use('*', async (c, next) => {
+    // `app.request` in tests may pass no bindings at all.
+    const env = c.env as CmsBindings | undefined
+    if (env) c.env = guardRunMode(env, c.req.url)
+    await next()
+  })
+
   const collections = config.collections
   const singletons = config.singletons ?? {}
   const pages = config.pages ?? {}
@@ -229,7 +240,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
     // signed token too, so a forged header or a request that bypasses Access gets nowhere.
     // Fails closed: only an explicit "development" skips the check, so a missing or misspelled
     // ENVIRONMENT never opens the admin.
-    if (c.env.ENVIRONMENT !== 'development') {
+    if (runMode(c.env) === 'production') {
       const { ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: aud } = c.env
       const email =
         teamDomain && aud
@@ -251,7 +262,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
 
   // Wipes all content, for a local seed (`seed/`). Never outside development.
   app.post('/admin/reset', async (c) => {
-    if (c.env.ENVIRONMENT !== 'development') return c.json({ error: 'Not found' }, 404)
+    if (runMode(c.env) === 'production') return c.json({ error: 'Not found' }, 404)
     await resetContent(drizzle(c.env.DB), c.env.MEDIA)
     return c.json({ ok: true })
   })

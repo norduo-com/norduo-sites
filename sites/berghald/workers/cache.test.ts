@@ -4,7 +4,10 @@ import { cacheUrl, withPageCache } from './cache'
 
 const version = vi.hoisted(() => ({ current: 7 }))
 
-vi.mock('@norduo/cms/server', () => ({
+// runMode stays the real one: which hosts and values count as development is part of what the
+// cache tests check.
+vi.mock('@norduo/cms/server', async () => ({
+  ...(await vi.importActual<object>('../../../packages/cms/src/server/run-mode')),
   contentVersion: () => Promise.resolve(version.current),
   PREVIEW_PARAM: 'forskodun',
 }))
@@ -69,6 +72,29 @@ describe('withPageCache', () => {
 
     expect(rendered).toEqual(['https://berghald.is/'])
     expect(store.size).toBe(1)
+  })
+
+  describe('run mode', () => {
+    const cached = async (environment: string | undefined, url: string) => {
+      const store = stubCaches()
+      const env = { ENVIRONMENT: environment, CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+      const waits: Promise<unknown>[] = []
+      const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+      await withPageCache(new Request(url), env, ctx, () => Promise.resolve(new Response('page')))
+      await Promise.all(waits)
+      return store.size === 1
+    }
+
+    it('skips the cache in development on a local host', async () => {
+      expect(await cached('development', 'http://localhost:5173/')).toBe(false)
+      expect(await cached('development', 'http://127.0.0.1:5173/')).toBe(false)
+    })
+
+    it('caches an unknown or missing value, and development on a real host, as production', async () => {
+      expect(await cached(undefined, 'https://berghald.is/')).toBe(true)
+      expect(await cached('prod', 'https://berghald.is/')).toBe(true)
+      expect(await cached('development', 'https://berghald.is/')).toBe(true)
+    })
   })
 
   it('caches a page again when the season turns', async () => {
