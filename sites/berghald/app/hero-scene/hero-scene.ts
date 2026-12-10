@@ -12,7 +12,7 @@ import {
   IcosahedronGeometry,
   Mesh,
   MeshStandardMaterial,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   RepeatWrapping,
@@ -128,7 +128,7 @@ export function mount(canvas: HTMLCanvasElement, opts: MountOptions = {}): HeroS
   // Lighter on small screens: fewer pixels and a smaller shadow map.
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, small ? 1.5 : 2))
   renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = PCFSoftShadowMap
+  renderer.shadowMap.type = PCFShadowMap
 
   const scene = new Scene()
   const camera = new PerspectiveCamera(34, 1.6, 4, 90)
