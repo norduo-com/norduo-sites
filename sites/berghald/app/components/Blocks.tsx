@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from 'react'
 
 import type cms from '../../cms.config'
 import { uniqueAnchors } from '../anchors'
+import { safeHref } from '../safe-href'
 import { CookieTable, type CookieTableBlock } from './blocks/CookieTable'
 import { Feature, type FeatureBlock } from './blocks/Feature'
 import { Intro, type IntroBlock } from './blocks/Intro'
@@ -72,8 +73,10 @@ export function renderBlocks(
 ): RenderedBlock[] {
   const anchor = uniqueAnchors()
   const href = ctx.href ?? ((link: string) => link)
-  const button = (b: { label?: string; link?: string } | undefined) =>
-    b?.label && b.link ? { label: b.label, href: href(b.link) } : undefined
+  const button = (b: { label?: string; link?: string } | undefined) => {
+    const target = safeHref(b?.link)
+    return b?.label && target ? { label: b.label, href: href(target) } : undefined
+  }
   return blocks.flatMap((block): RenderedBlock[] => {
     switch (block.type) {
       case 'text':

@@ -6,6 +6,7 @@ import { Blocks, renderBlocks, type RenderedBlock } from '~/components/Blocks'
 import { Icon } from '~/components/Icon'
 import { Photo } from '~/components/Photo'
 import type { BLOCK_ICONS } from '~/content'
+import { safeHref } from '~/safe-href'
 import { telHref } from '~/shell'
 
 import cms from '../../cms.config'
@@ -97,15 +98,13 @@ export async function loadAboutBlocks(
       case 'story': {
         const { image1, image2, image3, button, ...data } = block.data
         const images = [image1, image2, image3].flatMap((i) => photo(i) ?? [])
-        // Only a site link or a web, mail or phone address; anything else (`javascript:`) is dropped.
-        const link = button?.link
-        const safe =
-          link !== undefined && (link.startsWith('/') || /^(https?:|mailto:|tel:)/i.test(link))
+        const target = safeHref(button?.link)
         return [
           {
             type: 'story',
             ...data,
-            button: button?.label && safe ? { label: button.label, href: href(link) } : undefined,
+            button:
+              button?.label && target ? { label: button.label, href: href(target) } : undefined,
             images,
           },
         ]
