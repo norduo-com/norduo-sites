@@ -1,32 +1,77 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { backupToR2 } from './backup'
 
-describe('backupToR2', () => {
-  it('writes one object per table and leaves enquiries out', async () => {
-    const queried: string[] = []
-    const put = new Map<string, string>()
-    const env = {
-      DB: {
-        prepare: (sql: string) => {
-          queried.push(sql)
-          return { all: () => Promise.resolve({ results: [{ sql }] }) }
-        },
+const NIGHT = new Date('2026-11-28T03:00:00Z')
+
+/** A D1 and a bucket in memory; `failing` names a table whose select or put rejects. */
+function fakes(failing: { select?: string; put?: string } = {}) {
+  const queried: string[] = []
+  const written = new Map<string, string>()
+  const env = {
+    DB: {
+      prepare: (sql: string) => {
+        queried.push(sql)
+        return {
+          all: () =>
+            sql === `select * from ${failing.select}`
+              ? Promise.reject(new Error('D1 down'))
+              : Promise.resolve({ results: [{ sql }] }),
+        }
       },
-      MEDIA: { put: (key: string, body: string) => Promise.resolve(void put.set(key, body)) },
-    } as unknown as Pick<Env, 'DB' | 'MEDIA'>
+    },
+    BACKUPS: {
+      put: (key: string, body: string) => {
+        if (key.endsWith(`/${failing.put}.json`)) return Promise.reject(new Error('R2 down'))
+        written.set(key, body)
+        return Promise.resolve()
+      },
+    },
+  } as unknown as Pick<Env, 'DB' | 'BACKUPS'>
+  return { env, queried, written }
+}
 
-    await backupToR2(env, new Date('2026-11-28T03:00:00Z'))
+describe('backupToR2', () => {
+  afterEach(() => vi.restoreAllMocks())
 
-    expect([...put.keys()]).toEqual([
-      'backups/2026-11-28/documents.json',
-      'backups/2026-11-28/media.json',
-      'backups/2026-11-28/media_refs.json',
-      'backups/2026-11-28/site_meta.json',
+  it('writes one object per table and leaves enquiries out', async () => {
+    const { env, queried, written } = fakes()
+    const reportError = vi.fn()
+
+    await backupToR2(env, reportError, NIGHT)
+
+    expect([...written.keys()]).toEqual([
+      '2026-11-28/documents.json',
+      '2026-11-28/media.json',
+      '2026-11-28/media_refs.json',
+      '2026-11-28/site_meta.json',
     ])
     expect(queried.some((q) => q.includes('enquiries'))).toBe(false)
-    expect(JSON.parse(put.get('backups/2026-11-28/media.json') ?? '')).toEqual([
+    expect(JSON.parse(written.get('2026-11-28/media.json') ?? '')).toEqual([
       { sql: 'select * from media' },
     ])
+    expect(reportError).not.toHaveBeenCalled()
   })
+
+  it.each(['put', 'select'] as const)(
+    'writes the other tables when one %s fails, reports it and rejects',
+    async (step) => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      const { env, written } = fakes({ [step]: 'documents' })
+      const reportError = vi.fn()
+
+      await expect(backupToR2(env, reportError, NIGHT)).rejects.toThrow(
+        'Backup incomplete: documents',
+      )
+
+      expect([...written.keys()]).toEqual([
+        '2026-11-28/media.json',
+        '2026-11-28/media_refs.json',
+        '2026-11-28/site_meta.json',
+      ])
+      expect(reportError).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ message: 'Backup of documents failed' }),
+      )
+    },
+  )
 })

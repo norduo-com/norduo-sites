@@ -71,8 +71,20 @@ export default Sentry.withSentry(
   (env: Env) => sentryOptions(env.SENTRY_DSN, env.SENTRY_ENVIRONMENT, env.CF_VERSION_METADATA.id),
   {
     fetch: app.fetch,
-    scheduled(_controller, env, ctx) {
-      ctx.waitUntil(backupToR2(env))
+    scheduled(controller, env, ctx) {
+      // A Sentry cron monitor: it alerts when a run fails, and when a night has no run at all.
+      ctx.waitUntil(
+        Sentry.withMonitor(
+          'berghald-backup',
+          () => backupToR2(env, (error) => void Sentry.captureException(error)),
+          {
+            schedule: { type: 'crontab', value: controller.cron },
+            // Minutes late before a run counts as missed, and minutes before it counts as hung.
+            checkinMargin: 60,
+            maxRuntime: 15,
+          },
+        ),
+      )
       // After the 00:00 UTC reset of the free AI allowance: translations left pending.
       ctx.waitUntil(retryTranslations(cms, env, { shareImage }))
       // Enquiries: delete past retention, send those whose browser stopped, retry failed ones.
