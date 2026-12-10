@@ -22,9 +22,13 @@ describe('restoreSql', () => {
     )
   })
 
-  it('deletes references before media and inserts media before references', () => {
-    expect(at('DELETE FROM media_refs;')).toBeLessThan(at('DELETE FROM media;'))
-    expect(at('INSERT INTO media (')).toBeLessThan(at('INSERT INTO media_refs ('))
+  it('inserts media before the references to it, after clearing them', () => {
+    expect(at('DELETE FROM media_refs;')).toBeLessThan(at('INSERT OR REPLACE INTO media ('))
+    expect(at('INSERT OR REPLACE INTO media (')).toBeLessThan(at('INSERT INTO media_refs ('))
+  })
+
+  it('keeps media rows added since the backup, so the sweep keeps their files', () => {
+    expect(sql).not.toContain('DELETE FROM media;')
   })
 
   it('moves content_version on after restoring it, and never touches enquiries', () => {

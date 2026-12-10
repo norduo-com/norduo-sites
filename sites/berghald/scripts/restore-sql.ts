@@ -4,7 +4,7 @@
  *
  *   npx tsx scripts/restore-sql.ts <folder with the .json files> > restore.sql
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -20,17 +20,21 @@ function literal(value: string | number | null): string {
 }
 
 function insert(table: string, row: Row): string {
+  const verb = table === 'media' ? 'INSERT OR REPLACE' : 'INSERT'
   const columns = Object.keys(row)
     .map((c) => `"${c}"`)
     .join(', ')
-  return `INSERT INTO ${table} (${columns}) VALUES (${Object.values(row).map(literal).join(', ')});`
+  return `${verb} INTO ${table} (${columns}) VALUES (${Object.values(row).map(literal).join(', ')});`
 }
 
 export function restoreSql(backup: Backup): string {
   return [
-    // Children first, then parents first.
-    ...[...BACKUP_TABLES].reverse().map((table) => `DELETE FROM ${table};`),
-    ...BACKUP_TABLES.flatMap((table) => backup[table].map((row) => insert(table, row))),
+    // `media` rows are never deleted: the nightly sweep deletes every file that has no row,
+    // so dropping the row of a photo uploaded since the backup would lose the photo for good.
+    ...BACKUP_TABLES.filter((table) => table !== 'media').map((table) => `DELETE FROM ${table};`),
+    ...[...BACKUP_TABLES]
+      .reverse()
+      .flatMap((table) => backup[table].map((row) => insert(table, row))),
     // The page cache is keyed on content_version: a restored, older number would bring back
     // pages cached under it, so move past every number used before.
     `INSERT INTO site_meta (key, value) VALUES ('content_version', unixepoch())
@@ -39,7 +43,8 @@ export function restoreSql(backup: Backup): string {
   ].join('\n')
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+// Real paths: through a symlink the two differ, and the script would print nothing.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const folder = process.argv[2]
   if (!folder) throw new Error('Usage: tsx scripts/restore-sql.ts <folder>')
   const read = (table: string) =>

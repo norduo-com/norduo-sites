@@ -40,7 +40,19 @@ Without `--env preview`, wrangler warns about multiple environments and saves no
 The 03:00 UTC cron writes one JSON array of rows per table to `<YYYY-MM-DD>/<table>.json` in `berghald-backups`, where a lifecycle rule deletes it after 90 days. The bucket is in the EU jurisdiction, so every wrangler R2 command on it needs `--jurisdiction eu`. `enquiries` is not backed up, and photos and videos have no second copy. The preview Worker has no cron, so `berghald-preview-backups` stays empty.
 
 - **Did last night run?** Sentry → Crons → `berghald-backup` (project `berghald-server`; the first run creates it). A failed or missing run opens an issue, and each table that failed is reported as its own error.
-- **Restore:** within 30 days, D1 Time Travel is simpler: `npx wrangler d1 time-travel restore berghald --timestamp <ISO time>`. For anything older, use the JSON copies as in the drill below, with `berghald` and no `--env preview` in step 4, and no step 6. It replaces all content with that night's; enquiries are left as they are.
+- **A table's file is missing** (it failed that night): take that file from the night before.
+- **Older copies**, written before this bucket, are in `berghald-media` as `backups/<YYYY-MM-DD>/<table>.json` (no `--jurisdiction`) until they expire.
+- **New bucket:** `npx wrangler r2 bucket create berghald-backups --jurisdiction eu`, then `npx wrangler r2 bucket lifecycle add berghald-backups expire-90d --expire-days 90 --jurisdiction eu`.
+
+### Restore the live site
+
+Within 30 days, D1 Time Travel is simpler: `npx wrangler d1 time-travel restore berghald --timestamp <ISO time>`. For anything older, do steps 1 and 3 of the drill below, then:
+
+1. Note the way back: `npx wrangler d1 time-travel info berghald`
+2. `npx wrangler d1 execute berghald --remote --file /tmp/restore/restore.sql`
+3. Check the counts: `npx wrangler d1 execute berghald --remote --command "select type, count(*) from documents group by type"`
+
+It replaces all content with that night's. Enquiries are left as they are, and so are the rows of photos and videos added since. If the database itself was lost, those rows are gone and the 03:00 cleanup deletes any file without one: remove the cron trigger (dashboard → the Worker → Settings) until you have saved what you need.
 
 ### Restore drill
 

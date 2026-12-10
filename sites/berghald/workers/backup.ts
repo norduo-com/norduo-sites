@@ -7,8 +7,9 @@
  * `enquiries` is left out: it holds customers' personal data, which is kept only as long as
  * its own retention allows (#45), and Time Travel covers it for 30 days.
  */
-// Parents before children (media_refs points at media): a restore inserts in this order.
-export const BACKUP_TABLES = ['documents', 'media', 'media_refs', 'site_meta'] as const
+// media_refs before media, which it points at: a photo added while the backup runs can't then
+// leave a reference without its photo. A restore inserts in the reverse order.
+export const BACKUP_TABLES = ['media_refs', 'media', 'documents', 'site_meta'] as const
 
 /** A table that fails is reported and the others are still written; then the run rejects. */
 export async function backupToR2(

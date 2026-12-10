@@ -41,9 +41,9 @@ describe('backupToR2', () => {
     await backupToR2(env, reportError, NIGHT)
 
     expect([...written.keys()]).toEqual([
-      '2026-11-28/documents.json',
-      '2026-11-28/media.json',
       '2026-11-28/media_refs.json',
+      '2026-11-28/media.json',
+      '2026-11-28/documents.json',
       '2026-11-28/site_meta.json',
     ])
     expect(queried.some((q) => q.includes('enquiries'))).toBe(false)
@@ -57,20 +57,21 @@ describe('backupToR2', () => {
     'writes the other tables when one %s fails, reports it and rejects',
     async (step) => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined)
-      const { env, written } = fakes({ [step]: 'documents' })
+      // The first table, so every other one comes after the failure.
+      const { env, written } = fakes({ [step]: 'media_refs' })
       const reportError = vi.fn()
 
       await expect(backupToR2(env, reportError, NIGHT)).rejects.toThrow(
-        'Backup incomplete: documents',
+        'Backup incomplete: media_refs',
       )
 
       expect([...written.keys()]).toEqual([
         '2026-11-28/media.json',
-        '2026-11-28/media_refs.json',
+        '2026-11-28/documents.json',
         '2026-11-28/site_meta.json',
       ])
       expect(reportError).toHaveBeenCalledExactlyOnceWith(
-        expect.objectContaining({ message: 'Backup of documents failed' }),
+        expect.objectContaining({ message: 'Backup of media_refs failed' }),
       )
     },
   )
