@@ -96,6 +96,8 @@ export interface CmsBindings {
   TRANSLATOR?: string
   /** Name of the bucket behind `MEDIA`: videos are PUT to it through R2's S3 API. */
   R2_BUCKET?: string
+  /** The bucket's jurisdiction, e.g. "eu", if it was created in one. */
+  R2_JURISDICTION?: string
   /** Secrets for presigned video uploads: the account and a token scoped to the bucket. */
   R2_ACCOUNT_ID?: string
   R2_ACCESS_KEY_ID?: string

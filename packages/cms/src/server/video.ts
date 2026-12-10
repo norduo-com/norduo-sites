@@ -21,6 +21,8 @@ export interface VideoBindings {
   ENVIRONMENT?: string
   /** Name of the bucket behind `MEDIA`, for the S3 URL. */
   R2_BUCKET?: string
+  /** The bucket's jurisdiction, e.g. "eu", if it was created in one. */
+  R2_JURISDICTION?: string
   /** Secrets: the account and a bucket-scoped R2 token (Object Read & Write). */
   R2_ACCOUNT_ID?: string
   R2_ACCESS_KEY_ID?: string
@@ -40,10 +42,13 @@ export interface VideoTicket {
 }
 
 function s3(env: VideoBindings) {
-  const { R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } = env
+  const { R2_ACCOUNT_ID, R2_BUCKET, R2_JURISDICTION, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } = env
   return R2_ACCOUNT_ID && R2_BUCKET && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY
     ? {
-        accountId: R2_ACCOUNT_ID,
+        // A bucket in a jurisdiction is only reachable on that jurisdiction's host.
+        host: [R2_ACCOUNT_ID, R2_JURISDICTION, 'r2.cloudflarestorage.com']
+          .filter(Boolean)
+          .join('.'),
         bucket: R2_BUCKET,
         accessKeyId: R2_ACCESS_KEY_ID,
         secretAccessKey: R2_SECRET_ACCESS_KEY,
@@ -80,9 +85,7 @@ export async function presignVideo(
       ? { id, url: localUrl(id, size), headers }
       : { error: 'noVideoUpload', status: 501 }
   }
-  const url = new URL(
-    `https://${creds.accountId}.r2.cloudflarestorage.com/${creds.bucket}/${videoKey(id)}`,
-  )
+  const url = new URL(`https://${creds.host}/${creds.bucket}/${videoKey(id)}`)
   url.searchParams.set('X-Amz-Expires', String(PRESIGN_SECONDS))
   const signed = await new AwsV4Signer({
     method: 'PUT',
