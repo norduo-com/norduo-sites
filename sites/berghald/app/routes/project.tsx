@@ -10,7 +10,7 @@ import {
   videoUrl,
 } from '@norduo/cms'
 import { listPublished, mediaByIds, shareImagePath } from '@norduo/cms/server'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { PageHeader } from '~/components/PageHeader'
@@ -31,30 +31,47 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 type Media = Awaited<ReturnType<typeof mediaByIds>>
 
-/** A gallery item as the browser needs it: photos and posters with their media, videos as URLs. */
-type Item =
+/**
+ * A gallery item as the browser needs it: photos and posters with their media, videos as URLs,
+ * and `ratio` (width ÷ height) for the shape of its tile.
+ */
+type Item = { ratio: number } & (
   | { kind: 'image'; media: NonNullable<ReturnType<Media['get']>>; alt?: string | undefined }
   | { kind: 'video'; src: string; poster: string | null }
   | { kind: 'embed'; src: string; title: string }
+)
+
+const WIDE = 16 / 9
+
+/** The shape of a photo or poster, or `fallback` when its size isn't known. */
+const ratioOf = (m: ReturnType<Media['get']>, fallback: number) =>
+  m && m.width > 0 && m.height > 0 ? m.width / m.height : fallback
 
 function itemsOf(gallery: readonly GalleryItem[], media: Media): Item[] {
   return gallery.flatMap((item): Item[] => {
     if (item.kind === 'image') {
       const m = media.get(item.mediaId)
-      return m ? [{ kind: 'image', media: m, alt: item.alt }] : []
+      return m ? [{ kind: 'image', media: m, alt: item.alt, ratio: ratioOf(m, 4 / 3) }] : []
     }
     if (item.kind === 'video') {
       // #t=0.1 makes Safari draw a frame of a video that hasn't played.
       const poster = item.poster ? imageUrl(item.poster.mediaId, 960) : null
-      return [{ kind: 'video', src: `${videoUrl(item.mediaId)}#t=0.1`, poster }]
+      // The poster is a still from the video, so it has the video's shape.
+      const ratio = ratioOf(item.poster ? media.get(item.poster.mediaId) : undefined, WIDE)
+      return [{ kind: 'video', src: `${videoUrl(item.mediaId)}#t=0.1`, poster, ratio }]
     }
     const link = parseVideoLink(item.url)
-    return link ? [{ kind: 'embed', src: videoEmbedUrl(link), title: item.alt ?? '' }] : []
+    return link
+      ? [{ kind: 'embed', src: videoEmbedUrl(link), title: item.alt ?? '', ratio: WIDE }]
+      : []
   })
 }
 
 const mediaIdsOf = (gallery: readonly GalleryItem[]) =>
-  gallery.flatMap((i) => (i.kind === 'image' ? [i.mediaId] : []))
+  gallery.flatMap((i) => {
+    if (i.kind === 'image') return [i.mediaId]
+    return i.kind === 'video' && i.poster ? [i.poster.mediaId] : []
+  })
 
 export async function loader({ context, request, params }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
@@ -163,51 +180,6 @@ export default function Project({ loaderData }: Route.ComponentProps) {
             ← {t('projects.back')}
           </a>
         </p>
-        {items.length > 0 && (
-          // On phones the text and facts come first, the photos after them.
-          <section aria-label={t('projects.gallery')} className="max-md:order-1">
-            <ul className="md:grid-cols-2 grid gap-grid">
-              {items.map((item, i) => (
-                <li
-                  key={`${item.kind}-${String(i)}`}
-                  className="bg-card md:first:col-span-2 overflow-hidden rounded-card"
-                >
-                  {item.kind === 'image' && (
-                    <Photo
-                      media={item.media}
-                      alt={item.alt}
-                      sizes={i === 0 ? '100vw' : '(min-width: 768px) 50vw, 100vw'}
-                      className="w-full object-cover"
-                    />
-                  )}
-                  {item.kind === 'video' && (
-                    // Footage of finished jobs, with no speech to caption.
-                    // eslint-disable-next-line jsx-a11y/media-has-caption
-                    <video
-                      controls
-                      playsInline
-                      preload="metadata"
-                      src={item.src}
-                      poster={item.poster ?? undefined}
-                      aria-label={t('projects.video')}
-                      className="aspect-video bg-ink w-full"
-                    />
-                  )}
-                  {item.kind === 'embed' && (
-                    <iframe
-                      src={item.src}
-                      title={item.title || t('projects.video')}
-                      loading="lazy"
-                      allow="fullscreen; picture-in-picture"
-                      allowFullScreen
-                      className="aspect-video w-full"
-                    />
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
         <div className="md:grid-cols-[1fr_2fr] grid gap-s2">
           {facts.length > 0 && (
             <dl className="bg-card gap-4 flex flex-col self-start rounded-card p-tp">
@@ -227,8 +199,51 @@ export default function Project({ loaderData }: Route.ComponentProps) {
             />
           )}
         </div>
+        {items.length > 0 && (
+          <section aria-label={t('projects.gallery')}>
+            <ul className="gallery">
+              {items.map((item, i) => (
+                <li
+                  key={`${item.kind}-${String(i)}`}
+                  style={{ '--r': item.ratio } as CSSProperties}
+                >
+                  {item.kind === 'image' && (
+                    <Photo
+                      media={item.media}
+                      alt={item.alt}
+                      sizes={`(min-width: 768px) ${String(Math.round(item.ratio * 420))}px, 100vw`}
+                      className="object-cover"
+                    />
+                  )}
+                  {item.kind === 'video' && (
+                    // Footage of finished jobs, with no speech to caption.
+                    // eslint-disable-next-line jsx-a11y/media-has-caption
+                    <video
+                      controls
+                      playsInline
+                      preload="metadata"
+                      src={item.src}
+                      poster={item.poster ?? undefined}
+                      aria-label={t('projects.video')}
+                      className="bg-ink object-contain"
+                    />
+                  )}
+                  {item.kind === 'embed' && (
+                    <iframe
+                      src={item.src}
+                      title={item.title || t('projects.video')}
+                      loading="lazy"
+                      allow="fullscreen; picture-in-picture"
+                      allowFullScreen
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         {(prev ?? next) && (
-          <nav className="gap-4 max-md:order-2 flex justify-between">
+          <nav className="gap-4 flex justify-between">
             {prev ? (
               <a href={prev.href} rel="prev" className="underline underline-offset-4">
                 ← {t('projects.prev')}: {prev.title}

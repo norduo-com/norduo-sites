@@ -184,7 +184,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
                   state={{ filter: true } satisfies FilterState}
                   preventScrollReset
                   aria-current={f.slug === active ? 'page' : undefined}
-                  className="border-line bg-card px-5 py-2.5 hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-white inline-flex rounded-full border transition-colors"
+                  className="fade-fill border-line bg-card px-5 py-2.5 hover:border-ink aria-[current=page]:border-ink aria-[current=page]:bg-ink aria-[current=page]:text-white inline-flex rounded-full border"
                 >
                   {f.name}
                 </Link>
@@ -219,7 +219,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
                     with an ellipsis), so a filter change only moves whole rows. */}
                 <a
                   href={c.href}
-                  className="group bg-card hover:-translate-y-1 flex h-full flex-col rounded-card p-cp transition-transform"
+                  className="bg-card hover:-translate-y-1 flex h-full flex-col rounded-card p-cp transition-transform"
                 >
                   {c.photo && (
                     <Photo
@@ -233,9 +233,7 @@ export default function Projects({ loaderData }: Route.ComponentProps) {
                   <p className="project-summary mt-2 text-muted line-clamp-2">{c.summary}</p>
                   <span className="link mt-4">
                     {t('projects.readMore')}
-                    <span className="group-hover:translate-x-1.5 transition-transform duration-300">
-                      <Icon name="arrow" size={16} />
-                    </span>
+                    <Icon name="arrow" size={16} />
                   </span>
                 </a>
               </li>

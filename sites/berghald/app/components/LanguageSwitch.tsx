@@ -17,7 +17,7 @@ export function LanguageSwitch() {
       hrefLang={switchTo.locale}
       lang={switchTo.locale}
       aria-label={t('language.switch')}
-      className="h-11 gap-2 border-white/55 px-4 hover:bg-white hover:text-ink flex items-center rounded-full border text-[15px]"
+      className="fade-fill h-11 gap-2 border-white/55 px-4 hover:bg-white hover:text-ink flex items-center rounded-full border text-[15px]"
     >
       <Icon name="globe" />
       <span>{t('language.short')}</span>
