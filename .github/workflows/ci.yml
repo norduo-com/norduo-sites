@@ -112,10 +112,13 @@ jobs:
   preview:
     name: Preview deploy
     needs: changes
-    # Fork PRs get no secrets, so they get no preview.
+    # Fork PRs get no secrets, so they get no preview. Dependabot PRs get none either: their
+    # own runs see no Actions secrets, and a push by anyone else would hand the secrets to
+    # dependency code nobody has merged yet. Checks the PR's author, not who pushed.
     if: >-
       github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
