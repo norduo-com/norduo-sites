@@ -33,8 +33,51 @@ Without `--env preview`, wrangler warns about multiple environments and saves no
 
 - **List objects:** wrangler has no list command. Dashboard → R2 → `berghald-media` → Objects (a folder like `tmp/` is gone when empty).
 - **Fetch one object:** `npx wrangler r2 object get berghald-media/media/<id>.webp --remote --file out.webp`
-- **Lifecycle rules:** `npx wrangler r2 bucket lifecycle list berghald-media`. `tmp-1d` deletes `tmp/` after 1 day on both buckets. `backups-90d` deletes `backups/` after 90 days on `berghald-media` (the preview has no cron): `npx wrangler r2 bucket lifecycle add berghald-media backups-90d backups/ --expire-days 90`.
-- **Restore a backup:** `npx wrangler r2 object get berghald-media/backups/<YYYY-MM-DD>/<table>.json --remote --file <table>.json`. Each file is a JSON array of rows. Within 30 days, D1 Time Travel is simpler: `npx wrangler d1 time-travel restore berghald --timestamp <ISO time>`.
+- **Lifecycle rules:** `npx wrangler r2 bucket lifecycle list berghald-media`. `tmp-1d` deletes `tmp/` after 1 day on both media buckets. `backups-90d` on `berghald-media` clears the copies under `backups/`, written before [backups](#backups) had their own bucket.
+
+## Backups
+
+The 03:00 UTC cron writes one JSON array of rows per table to `<YYYY-MM-DD>/<table>.json` in `berghald-backups`, where a lifecycle rule deletes it after 90 days. The bucket is in the EU jurisdiction, so every wrangler R2 command on it needs `--jurisdiction eu`. `enquiries` is not backed up, and photos and videos have no second copy. The preview Worker has no cron, so `berghald-preview-backups` stays empty.
+
+- **Did last night run?** Sentry → Crons → `berghald-backup` (project `berghald-server`; the first run creates it). A failed or missing run opens an issue, and each table that failed is reported as its own error.
+- **A table's file is missing** (it failed that night): take that file from the night before.
+- **Older copies**, written before this bucket, are in `berghald-media` as `backups/<YYYY-MM-DD>/<table>.json` (no `--jurisdiction`) until they expire.
+- **New bucket:** `npx wrangler r2 bucket create berghald-backups --jurisdiction eu`, then `npx wrangler r2 bucket lifecycle add berghald-backups expire-90d --expire-days 90 --jurisdiction eu`.
+
+### Restore the live site
+
+Within 30 days, D1 Time Travel is simpler: `npx wrangler d1 time-travel restore berghald --timestamp <ISO time>`. For anything older, do steps 1 and 3 of the drill below, then:
+
+1. Note the way back: `npx wrangler d1 time-travel info berghald`
+2. `npx wrangler d1 execute berghald --remote --file /tmp/restore/restore.sql`
+3. Check the counts: `npx wrangler d1 execute berghald --remote --command "select type, count(*) from documents group by type"`
+
+It replaces all content with that night's. Enquiries are left as they are, and so are the rows of photos and videos added since. If the database itself was lost, those rows are gone and the 03:00 cleanup deletes any file without one: remove the cron trigger (dashboard → the Worker → Settings) until you have saved what you need.
+
+### Restore drill
+
+Restores a night's backup into the preview D1. Run from `sites/berghald`. The files are live content: keep them out of the repo and delete them afterwards. Every PR preview shares this D1, and until step 6 it holds the live settings, so **don't send a test enquiry**: it would go to the client.
+
+1. Download one night:
+
+   ```sh
+   mkdir /tmp/restore
+   for t in documents media media_refs site_meta; do
+     npx wrangler r2 object get berghald-backups/<YYYY-MM-DD>/$t.json --jurisdiction eu --remote --file /tmp/restore/$t.json
+   done
+   ```
+
+2. Note the bookmark to return to: `npx wrangler d1 time-travel info berghald-preview --env preview`
+3. Turn the files into SQL: `npx tsx scripts/restore-sql.ts /tmp/restore > /tmp/restore/restore.sql`
+4. Run it: `npx wrangler d1 execute berghald-preview --env preview --remote --file /tmp/restore/restore.sql`
+5. Check: `npx wrangler d1 execute berghald-preview --env preview --remote --command "select type, count(*) from documents group by type"` matches the files, and a PR preview shows the live texts. Photos are missing there, because the files hold only their rows.
+6. Put the preview back: `npx wrangler d1 time-travel restore berghald-preview --env preview --bookmark <bookmark>`
+7. `rm -r /tmp/restore`, and add a line below.
+
+| Date | Backup from | Into | Result |
+| ---- | ----------- | ---- | ------ |
+
+Not yet run against Cloudflare: the first backup in `berghald-backups` is written the night after this is deployed. The steps from the cron to the restored rows have been checked locally.
 
 ## Video upload setup
 
@@ -89,7 +132,7 @@ A bad deploy is two things: the Worker code and, since a deploy applies D1 migra
 
 - **Worker:** `npx wrangler rollback` (from `sites/<name>`) redeploys the previous version; `npx wrangler deployments list` shows the history, and `npx wrangler rollback <version-id>` picks an older one. Secrets and bindings stay as they are. Roll back, then fix forward on `main`; the next deploy replaces it. The PR preview never needs this: push again.
 - **Schema:** don't undo migrations. They only add (expand, then contract; `docs/architecture.md` §2), so the previous Worker runs fine against the new schema and a Worker rollback is safe at any time. A migration that drops or renames is only allowed once no deployed code reads the old shape, so it is the one thing a rollback can't cover.
-- **Content scripts** (above) rewrite stored data and are not undone by a rollback. If the old Worker can't read what a script wrote, undo it by hand with a reverse `UPDATE`, or restore D1: Time Travel within 30 days (`npx wrangler d1 time-travel restore berghald --timestamp <ISO time>`, see [R2](#r2) for the JSON backups). Time Travel restores the whole database, so edits saved by editors and enquiries received since that time are lost; prefer the reverse `UPDATE` when it is only a few documents.
+- **Content scripts** (above) rewrite stored data and are not undone by a rollback. If the old Worker can't read what a script wrote, undo it by hand with a reverse `UPDATE`, or restore D1: Time Travel within 30 days (`npx wrangler d1 time-travel restore berghald --timestamp <ISO time>`, see [Backups](#backups) for older copies). Time Travel restores the whole database, so edits saved by editors and enquiries received since that time are lost; prefer the reverse `UPDATE` when it is only a few documents.
 
 ## Seeding
 
