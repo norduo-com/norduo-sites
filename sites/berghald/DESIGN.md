@@ -149,6 +149,7 @@ Spacing and radius are fixed by `docs/spacing-system.md` (tokens in `packages/ui
 - Pairs: on dark/green, `btn-acc` + `btn-line` (phone, with phone icon). On light, `btn-dark` + `btn-line`. One filled button per group.
 - Labels are verbs or the offer: "Fáðu tilboð", "Sjá öll verkefni", "Senda fyrirspurn", with `arrow` icon for forward moves.
 - The prototype defines no disabled style; submitting swaps the label to "Sendi…" and disables the button. The repo uses `disabled:opacity-50` (policy page); keep that.
+- Carousel arrows (`icon-btn`) use the real `disabled` attribute at the start and end of the row (both when it all fits): `opacity .5`, default cursor, no hover fill. State comes from `useScrollEnds`; the prototype has no style for it.
 - Focus: prototype uses a 2px `ink` ring, offset 3px, radius 8, switching to `acc` inside dark/green boxes. The repo uses `currentColor` (white on dark boxes, no radius): a deliberate simplification, see Known differences.
 
 ### Links

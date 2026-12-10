@@ -1,11 +1,12 @@
 import type { MediaInfo } from '@norduo/cms'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Season } from '~/seasons'
 
 import { Icon } from '../Icon'
 import { Photo } from '../Photo'
+import { useScrollEnds } from '../useScrollEnds'
 
 export interface ServiceCard {
   slug: string
@@ -32,6 +33,9 @@ export interface ServicesCarouselBlock {
 export function ServicesCarousel({ block }: { block: ServicesCarouselBlock }) {
   const { t } = useTranslation('site')
   const track = useRef<HTMLDivElement>(null)
+  const prev = useRef<HTMLButtonElement>(null)
+  const next = useRef<HTMLButtonElement>(null)
+  const { atStart, atEnd } = useScrollEnds(track)
   const label = block.buttonText ?? t('home.allServices')
   const scroll = (direction: -1 | 1) => {
     const el = track.current
@@ -42,6 +46,11 @@ export function ServicesCarousel({ block }: { block: ServicesCarouselBlock }) {
     const fits = window.innerWidth <= 760 ? 1 : Math.max(1, Math.floor(el.clientWidth / step))
     el.scrollBy({ left: direction * fits * step, behavior: 'smooth' })
   }
+  // A button that disables itself under the keyboard hands focus to the other one.
+  useEffect(() => {
+    if (atEnd && document.activeElement === next.current && !atStart) prev.current?.focus()
+    if (atStart && document.activeElement === prev.current && !atEnd) next.current?.focus()
+  }, [atStart, atEnd])
   return (
     <section data-block="servicesCarousel" aria-labelledby="services-heading">
       <div className="sechead">
@@ -57,7 +66,9 @@ export function ServicesCarousel({ block }: { block: ServicesCarouselBlock }) {
           </a>
           <button
             type="button"
+            ref={prev}
             className="icon-btn max-md:hidden"
+            disabled={atStart}
             aria-label={t('home.prevService')}
             onClick={() => {
               scroll(-1)
@@ -67,7 +78,9 @@ export function ServicesCarousel({ block }: { block: ServicesCarouselBlock }) {
           </button>
           <button
             type="button"
+            ref={next}
             className="icon-btn max-md:hidden"
+            disabled={atEnd}
             aria-label={t('home.nextService')}
             onClick={() => {
               scroll(1)

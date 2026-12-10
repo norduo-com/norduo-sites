@@ -349,14 +349,20 @@ html.lenis body {
     justify-content: center;
     border: 1px solid currentcolor;
     border-radius: 50%;
+    cursor: pointer;
     transition:
       background 0.2s,
       color 0.2s;
   }
-  .icon-btn:hover {
+  .icon-btn:enabled:hover {
     background: var(--color-ink);
     border-color: var(--color-ink);
     color: #fff;
+  }
+  /* Dimmed, no hover fill, default cursor; the ring keeps its size so nothing shifts. */
+  .icon-btn:disabled {
+    cursor: default;
+    opacity: 0.5;
   }
   .btn-dark {
     background: var(--color-ink);
