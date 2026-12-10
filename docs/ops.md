@@ -17,6 +17,7 @@ Without `--env preview`, wrangler warns about multiple environments and saves no
 
 ## PR preview
 
+- **Dependabot PRs get no preview** ("Preview deploy" shows as skipped), so their dependency code never runs with the deploy secrets. To preview one, read the changes, then push the commits to your own branch and open a PR from it.
 - **URL of a PR's preview**, from its branch (quote the URL: zsh treats `?` as a glob):
   `gh api "repos/norduo-com/norduo-sites/deployments?ref=<branch>" --jq '.[0].statuses_url' | xargs gh api --jq '.[0].environment_url'`
 

@@ -76,7 +76,7 @@ jobs:
     # Browsers and their system libraries come with the image. Installing them with apt took
     # up to 13 minutes a run. Bump the tag together with @playwright/test; the step below
     # fails if they differ.
-    container: mcr.microsoft.com/playwright:v1.65.1-noble
+    container: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -92,7 +92,7 @@ jobs:
       - name: Check the image matches @playwright/test
         run: |
           version=$(pnpm --filter berghald exec playwright --version | awk '{print $2}')
-          test "$version" = "1.65.1" || { echo "::error::@playwright/test is $version; update the e2e container tag"; exit 1; }
+          test "$version" = "1.65.2" ||{ echo "::error::@playwright/test is $version; update the e2e container tag"; exit 1; }
       # Local mode for e2e: no Access check, no page cache (the build bundles .dev.vars).
       # .dev.vars is a turbo input, so this build never shares a cache entry with a deploy build.
       - run: cp sites/berghald/.dev.vars.example sites/berghald/.dev.vars
@@ -112,10 +112,13 @@ jobs:
   preview:
     name: Preview deploy
     needs: changes
-    # Fork PRs get no secrets, so they get no preview.
+    # Fork PRs get no secrets, so they get no preview. Dependabot PRs get none either: their
+    # own runs see no Actions secrets, and a push by anyone else would hand the secrets to
+    # dependency code nobody has merged yet. Checks the PR's author, not who pushed.
     if: >-
       github.event_name == 'pull_request' && needs.changes.outputs.code == 'true' &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: read
