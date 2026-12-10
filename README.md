@@ -68,7 +68,7 @@ Repository secrets (in a `production` environment):
 cd sites/berghald
 npx wrangler login
 npx wrangler d1 create berghald        # paste the database_id into wrangler.jsonc
-npx wrangler r2 bucket create berghald-media
+npx wrangler r2 bucket create berghald-media-eu --jurisdiction eu
 npx wrangler r2 bucket create berghald-backups --jurisdiction eu   # expiry rule: docs/ops.md, Backups
 ```
 

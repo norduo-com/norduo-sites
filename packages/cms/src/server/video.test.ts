@@ -91,6 +91,18 @@ describe('POST /admin/media/video', () => {
     expect(t.headers).toEqual({ 'content-type': 'video/mp4' })
   })
 
+  it("signs for the jurisdiction's own S3 host when the site's bucket is in one", async () => {
+    const res = await ticket(
+      { size: 10, type: 'video/mp4' },
+      { ...withToken(), R2_JURISDICTION: 'eu' },
+    )
+    expect(res.status).toBe(201)
+    const t = await res.json<VideoTicket>()
+    const url = new URL(t.url)
+    expect(url.origin).toBe('https://0123456789abcdef0123456789abcdef.eu.r2.cloudflarestorage.com')
+    expect(url.pathname).toBe(`/berghald-media/${videoKey(t.id)}`)
+  })
+
   it('refuses anything over 200 MB, other types and empty files', async () => {
     expect((await ticket({ size: MAX_VIDEO_BYTES + 1, type: 'video/mp4' })).status).toBe(413)
     expect((await ticket({ size: MAX_VIDEO_BYTES, type: 'video/mp4' })).status).toBe(201)

@@ -1,6 +1,6 @@
 # Operating the live sites
 
-Checked commands for looking at a deployed site. Run them from `sites/<name>` (wrangler reads its `wrangler.jsonc`). Names below are Berghald's; the PR preview uses `berghald-preview` and `berghald-preview-media`.
+Checked commands for looking at a deployed site. Run them from `sites/<name>` (wrangler reads its `wrangler.jsonc`). Names below are Berghald's; the PR preview uses `berghald-preview` and `berghald-preview-media-eu`.
 
 ## Secrets
 
@@ -31,9 +31,12 @@ Without `--env preview`, wrangler warns about multiple environments and saves no
 
 ## R2
 
-- **List objects:** wrangler has no list command. Dashboard → R2 → `berghald-media` → Objects (a folder like `tmp/` is gone when empty).
-- **Fetch one object:** `npx wrangler r2 object get berghald-media/media/<id>.webp --remote --file out.webp`
-- **Lifecycle rules:** `npx wrangler r2 bucket lifecycle list berghald-media`. `tmp-1d` deletes `tmp/` after 1 day on both media buckets. `backups-90d` on `berghald-media` clears the copies under `backups/`, written before [backups](#backups) had their own bucket.
+The buckets are in the **EU jurisdiction**, fixed when a bucket is created. Every `wrangler r2` command on them needs `--jurisdiction eu` (the Cloudflare API: header `cf-r2-jurisdiction: eu`), and their S3 endpoint is `<account>.eu.r2.cloudflarestorage.com`. In `wrangler.jsonc`, the binding's `jurisdiction` and the `R2_JURISDICTION` var must match.
+
+- **Create a media bucket:** `npx wrangler r2 bucket create berghald-media-eu --jurisdiction eu`
+- **List objects:** wrangler has no list command. Dashboard → R2 → `berghald-media-eu` → Objects (a folder like `tmp/` is gone when empty).
+- **Fetch one object:** `npx wrangler r2 object get berghald-media-eu/media/<id>.webp --jurisdiction eu --remote --file out.webp`
+- **Lifecycle rules:** `npx wrangler r2 bucket lifecycle list berghald-media-eu --jurisdiction eu`. `tmp-1d` deletes `tmp/` after 1 day on both media buckets: `npx wrangler r2 bucket lifecycle add berghald-media-eu tmp-1d tmp/ --expire-days 1 --jurisdiction eu`. `backups-90d` on `berghald-media-eu` clears the copies under `backups/`, written before [backups](#backups) had their own bucket.
 
 ## Backups
 
@@ -41,7 +44,7 @@ The 03:00 UTC cron writes one JSON array of rows per table to `<YYYY-MM-DD>/<tab
 
 - **Did last night run?** Sentry → Crons → `berghald-backup` (project `berghald-server`; the first run creates it). A failed or missing run opens an issue, and each table that failed is reported as its own error.
 - **A table's file is missing** (it failed that night): take that file from the night before.
-- **Older copies**, written before this bucket, are in `berghald-media` as `backups/<YYYY-MM-DD>/<table>.json` (no `--jurisdiction`) until they expire.
+- **Older copies**, written before this bucket, are in `berghald-media-eu` as `backups/<YYYY-MM-DD>/<table>.json` until they expire.
 - **New bucket:** `npx wrangler r2 bucket create berghald-backups --jurisdiction eu`, then `npx wrangler r2 bucket lifecycle add berghald-backups expire-90d --expire-days 90 --jurisdiction eu`.
 
 ### Restore the live site
@@ -83,7 +86,7 @@ Not yet run against Cloudflare: the first backup in `berghald-backups` is writte
 
 Videos are PUT from the browser straight to R2 with a presigned URL, so each bucket needs a CORS rule and each Worker an S3 token for its bucket. Done once per site.
 
-1. **CORS rule** (an agent can do this): write `cors.json` in wrangler's format, then `npx wrangler r2 bucket cors set berghald-media --file cors.json` and check with `npx wrangler r2 bucket cors list berghald-media`.
+1. **CORS rule** (an agent can do this): write `cors.json` in wrangler's format, then `npx wrangler r2 bucket cors set berghald-media-eu --file cors.json --jurisdiction eu` and check with `npx wrangler r2 bucket cors list berghald-media-eu --jurisdiction eu`.
 
    ```json
    {
@@ -100,9 +103,9 @@ Videos are PUT from the browser straight to R2 with a presigned URL, so each buc
    }
    ```
 
-   On `berghald-preview-media`, use `"origins": ["*"]`: every PR has its own origin, and the presigned URL is what allows a PUT.
+   On `berghald-preview-media-eu`, use `"origins": ["*"]`: every PR has its own origin, and the presigned URL is what allows a PUT.
 
-2. **S3 token** (the user, in the dashboard: wrangler can't make it, and the secret shows once): R2 → API → Manage API tokens → Create Account API token: _Object Read & Write_, applied to that one bucket only. Then set `R2_ACCOUNT_ID` (the account ID on the R2 page), `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` with the commands in [Secrets](#secrets). The preview Worker gets its own token for `berghald-preview-media`. The bucket name is `R2_BUCKET` in `wrangler.jsonc`.
+2. **S3 token** (the user, in the dashboard: wrangler can't make it, and the secret shows once): R2 → API → Manage API tokens → Create Account API token: _Object Read & Write_, applied to that one bucket only. Then set `R2_ACCOUNT_ID` (the account ID on the R2 page), `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` with the commands in [Secrets](#secrets). The preview Worker gets its own token for `berghald-preview-media-eu`. The bucket name and jurisdiction are `R2_BUCKET` and `R2_JURISDICTION` in `wrangler.jsonc`.
 
 Without these, adding a video fails with `501 noVideoUpload` (logged as `media upload refused`), and a PUT refused by CORS shows as `PUT network`.
 
@@ -146,7 +149,7 @@ A bad deploy is two things: the Worker code and, since a deploy applies D1 migra
 
 The quote form saves to D1 (`enquiries`), then emails every address in Stillingar → "Senda fyrirspurnir á", one message each, with Worker `send_email` (binding `EMAIL`). A failed send never changes the visitor's answer: the row gets `email_status = 'failed'` and the nightly job retries it for 14 days.
 
-- **From:** `ENQUIRY_FROM` in `wrangler.jsonc` (prod and preview). It must be on a domain with Email Routing on, and **never the apex of a domain whose mailbox is elsewhere**: enabling routing replaces its MX records. Use a subdomain (`mail.<domain>`). Turn it on in the dashboard (Email → Email Routing → the domain) before the first send; routing adds MX and SPF records for that subdomain only.
+- **From:** `ENQUIRY_FROM` in `wrangler.jsonc` (prod and preview). Send from a subdomain (`mail.<domain>`), set up in the dashboard before the first send: Compute → Email Service → **Email Sending** → Onboard Domain, and pick the subdomain; its DNS records go under that subdomain only. **Not Email Routing:** onboarding a domain there writes MX records on the root domain, which breaks a mailbox hosted elsewhere.
 - **Recipients** must each be a verified destination address (Email → Email Routing → Destination addresses; account-level, 200 per account). An unverified one (`E_RECIPIENT_*`) is skipped and logged; the others still get the mail. Say so when the client adds an address.
 - **Turnstile:** create a widget (Turnstile → Add widget, Managed) for the site's hostnames, preview Worker included. Put the site key in `TURNSTILE_SITE_KEY` (`wrangler.jsonc`, public) and the secret with `wrangler secret put TURNSTILE_SECRET` (also `--env preview`). The placeholder key in `wrangler.jsonc` is Cloudflare's test key; without the secret the Worker refuses every enquiry outside development.
 - **Photos and links:** set `wrangler secret put ENQUIRY_SECRET` (a long random string; also `--env preview`). It signs upload tokens and the links in the email. Without it enquiries still save and send, but photos and the links are dropped (logged). Changing it breaks every link already sent. Photos live in R2 under `enquiries/<id>/` of the media bucket; no lifecycle rule covers them, the nightly job deletes them.
