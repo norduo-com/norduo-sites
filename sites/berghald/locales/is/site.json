@@ -32,11 +32,10 @@
     "accept": "Samþykkja",
     "settings": "Vafraköku stillingar",
     "necessary": "Nauðsynlegar vafrakökur",
-    "necessaryText": "Geymir val þitt um vafrakökur.",
     "alwaysOn": "Alltaf virkar",
     "statistics": "Tölfræði",
     "statisticsText": "Sýnir okkur hvernig vefurinn er notaður.",
-    "save": "Vista val"
+    "save": "Vista"
   },
   "call": {
     "short": "Hringja",

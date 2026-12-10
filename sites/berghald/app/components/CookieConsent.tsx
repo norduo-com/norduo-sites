@@ -31,7 +31,6 @@ export function CookieConsent() {
   const opener = useRef<Element | null>(null)
   const titleId = useId()
   const textId = useId()
-  const necessaryId = useId()
   const statisticsId = useId()
 
   useEffect(() => {
@@ -137,13 +136,10 @@ export function CookieConsent() {
           </a>
         )}
       </p>
-      {settings && (
+      {settings ? (
+        // One switch, so saving is the only action: off and "Vista" withdraws consent.
         <div className="gap-3 flex flex-col">
-          <Category
-            id={necessaryId}
-            title={t('consent.necessary')}
-            text={t('consent.necessaryText')}
-          >
+          <Category title={t('consent.necessary')}>
             <span className="bg-sage px-3 py-1 text-sm text-green rounded-full whitespace-nowrap">
               {t('consent.alwaysOn')}
             </span>
@@ -157,7 +153,7 @@ export function CookieConsent() {
           </Category>
           <button
             type="button"
-            className="btn btn-sm btn-dark"
+            className="btn btn-dark h-12"
             onClick={() => {
               choose(statistics)
             }}
@@ -165,54 +161,56 @@ export function CookieConsent() {
             {t('consent.save')}
           </button>
         </div>
-      )}
-      <div className="gap-2.5 flex">
-        <button
-          type="button"
-          className="btn btn-line h-12 flex-1"
-          onClick={() => {
-            choose(false)
-          }}
-        >
-          {t('consent.reject')}
-        </button>
-        <button
-          type="button"
-          className="btn btn-dark h-12 flex-1"
-          onClick={() => {
-            choose(true)
-          }}
-        >
-          {t('consent.accept')}
-        </button>
-      </div>
-      {!settings && (
-        <button
-          type="button"
-          className="self-start text-[15px] underline"
-          aria-expanded={false}
-          onClick={() => {
-            setStatistics(readConsent()?.statistics ?? false)
-            setSettings(true)
-          }}
-        >
-          {t('consent.settings')}
-        </button>
+      ) : (
+        <>
+          {/* Rejecting is as prominent as accepting: same size and style. */}
+          <div className="gap-2.5 flex">
+            <button
+              type="button"
+              className="btn btn-dark h-12 flex-1"
+              onClick={() => {
+                choose(false)
+              }}
+            >
+              {t('consent.reject')}
+            </button>
+            <button
+              type="button"
+              className="btn btn-dark h-12 flex-1"
+              onClick={() => {
+                choose(true)
+              }}
+            >
+              {t('consent.accept')}
+            </button>
+          </div>
+          <button
+            type="button"
+            className="self-start text-[15px] underline"
+            aria-expanded={false}
+            onClick={() => {
+              setStatistics(readConsent()?.statistics ?? false)
+              setSettings(true)
+            }}
+          >
+            {t('consent.settings')}
+          </button>
+        </>
       )}
     </div>
   )
 }
 
-/** One cookie category: its title and description on the left, its status or switch on the right. */
+/** One cookie category: its title (and description) on the left, its status or switch on the right. */
 function Category({
   id,
   title,
   text,
   children,
 }: {
-  id: string
+  id?: string
   title: string
-  text: string
+  text?: string
   children: ReactNode
 }) {
   return (
@@ -221,7 +219,7 @@ function Category({
         <p id={id} className="font-normal text-[15px]">
           {title}
         </p>
-        <p className="text-sm text-muted">{text}</p>
+        {text && <p className="text-sm text-muted">{text}</p>}
       </div>
       {children}
     </div>

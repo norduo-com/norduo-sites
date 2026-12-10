@@ -32,11 +32,10 @@
     "accept": "Accept",
     "settings": "Cookie settings",
     "necessary": "Necessary cookies",
-    "necessaryText": "Stores your cookie choice.",
     "alwaysOn": "Always on",
     "statistics": "Statistics",
     "statisticsText": "Shows us how the site is used.",
-    "save": "Save choice"
+    "save": "Save"
   },
   "call": {
     "short": "Call",

@@ -26,8 +26,16 @@ test('the server renders no cookie bar, and it shows itself after load', async (
   // An opaque white card, not text over the page, and it scrolls within the screen.
   await expect(bar).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   await expect(bar).toHaveCSS('overscroll-behavior-y', 'contain')
-  await expect(bar.getByRole('button', { name: 'Hafna', exact: true })).toBeVisible()
-  await expect(bar.getByRole('button', { name: 'Samþykkja', exact: true })).toBeVisible()
+  const reject = bar.getByRole('button', { name: 'Hafna', exact: true })
+  const accept = bar.getByRole('button', { name: 'Samþykkja', exact: true })
+  await expect(reject).toBeVisible()
+  await expect(accept).toBeVisible()
+  // Equally prominent: same size, same colours.
+  const look = (el: Element) => {
+    const { width, height, backgroundColor, color, fontWeight } = getComputedStyle(el)
+    return { width, height, backgroundColor, color, fontWeight }
+  }
+  expect(await reject.evaluate(look)).toEqual(await accept.evaluate(look))
   await expect(bar.getByRole('link', { name: 'Nánar um vafrakökur', exact: true })).toHaveAttribute(
     'href',
     '/vafrakokur',
@@ -68,13 +76,15 @@ test('the footer link reopens the settings and a changed choice is saved', async
   await expect(bar).toBeFocused()
   const statistics = bar.getByRole('switch', { name: 'Tölfræði', exact: true })
   await expect(statistics).toHaveAttribute('aria-checked', 'false')
-  // The necessary row: title, description and status are separate, and there is nothing to switch.
+  // The necessary row is a title and a status, with nothing to switch.
   await expect(bar.getByText('Nauðsynlegar vafrakökur', { exact: true })).toBeVisible()
-  await expect(bar.getByText('Geymir val þitt um vafrakökur.', { exact: true })).toBeVisible()
   await expect(bar.getByText('Alltaf virkar', { exact: true })).toBeVisible()
+  await expect(bar.getByText(/Geymir val þitt/)).toHaveCount(0)
   await expect(bar.getByRole('switch')).toHaveCount(1)
+  // "Vista" is the only button besides the switch.
+  await expect(bar.getByRole('button')).toHaveText(['Vista'])
   await statistics.click()
-  await bar.getByRole('button', { name: 'Vista val', exact: true }).click()
+  await bar.getByRole('button', { name: 'Vista', exact: true }).click()
   await expect(bar).toHaveCount(0)
   expect((await consentCookie(page))?.value).toBe('all')
   // Focus goes back to the link that opened it.
@@ -100,9 +110,41 @@ test('the button on the cookies page opens the settings', async ({ page }) => {
   await expect(bar.getByRole('switch', { name: 'Tölfræði', exact: true })).toBeVisible()
 })
 
+for (const [from, path, opener] of [
+  ['the footer link', '/', 'footer'],
+  ['the cookies page button', '/vafrakokur', 'main'],
+] as const) {
+  test(`consent can be withdrawn from ${from}`, async ({ page }) => {
+    await page.goto(path)
+    await page.getByRole('button', { name: 'Samþykkja', exact: true }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.locator(opener).getByRole('button', SETTINGS).click()
+    const bar = page.getByRole('dialog', BAR)
+    const statistics = bar.getByRole('switch', { name: 'Tölfræði', exact: true })
+    await expect(statistics).toHaveAttribute('aria-checked', 'true')
+    await statistics.click()
+    await bar.getByRole('button', { name: 'Vista', exact: true }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    expect((await consentCookie(page))?.value).toBe('necessary')
+  })
+}
+
+test('the cookies page says what the consent cookie is for, in both languages', async ({
+  page,
+}) => {
+  for (const [path, purpose] of [
+    ['/vafrakokur', 'Vistar val þitt um vafrakökur'],
+    ['/en/cookies', 'Stores your cookie choice'],
+  ] as const) {
+    await page.goto(path)
+    const row = page.getByRole('row').filter({ hasText: /berghald_samthykki/ })
+    await expect(row.getByRole('cell', { name: purpose, exact: true })).toBeVisible()
+  }
+})
+
 test('on a short screen the open settings stay inside it and scroll', async ({ page }) => {
-  // A phone on its side.
-  await page.setViewportSize({ width: 667, height: 375 })
+  // A small phone on its side.
+  await page.setViewportSize({ width: 568, height: 320 })
   // No slide-in, so the box isn't measured mid-animation.
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
@@ -113,14 +155,14 @@ test('on a short screen the open settings stay inside it and scroll', async ({ p
   await expect(bar.getByRole('switch', { name: 'Tölfræði', exact: true })).toBeVisible()
   const box = await bar.boundingBox()
   expect(box?.y).toBeGreaterThanOrEqual(0)
-  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(375)
-  // It is taller than the screen, so it scrolls: the title at the top and the buttons at the bottom
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(320)
+  // It is taller than the screen, so it scrolls: the title at the top and the button at the bottom
   // can both be reached.
   expect(await bar.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
   await bar.getByRole('heading', { name: 'Vafrakökur', exact: true }).scrollIntoViewIfNeeded()
   await expect(bar.getByRole('heading', { name: 'Vafrakökur', exact: true })).toBeInViewport()
-  await bar.getByRole('button', { name: 'Samþykkja', exact: true }).scrollIntoViewIfNeeded()
-  await expect(bar.getByRole('button', { name: 'Samþykkja', exact: true })).toBeInViewport()
+  await bar.getByRole('button', { name: 'Vista', exact: true }).scrollIntoViewIfNeeded()
+  await expect(bar.getByRole('button', { name: 'Vista', exact: true })).toBeInViewport()
 })
 
 test('the switch keeps its knob inside the track: left when off, right when on', async ({
