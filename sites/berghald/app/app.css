@@ -349,6 +349,7 @@ html.lenis body {
     justify-content: center;
     border: 1px solid currentcolor;
     border-radius: 50%;
+    cursor: pointer;
     transition:
       background 0.2s,
       color 0.2s;

@@ -265,10 +265,13 @@ test.describe('the services carousel arrows', () => {
     await page.addStyleTag({ content: '.scard { flex-basis: 70vw !important; }' })
     await expect(next).toBeEnabled()
     await expect(prev).toBeDisabled()
+    await expect(next).toHaveCSS('cursor', 'pointer')
 
     await next.click()
     await expect(prev).toBeEnabled()
     await expect(next).toBeDisabled()
+    await expect(prev).toHaveCSS('cursor', 'pointer')
+    await expect(next).toHaveCSS('cursor', 'default')
     // Focus moves on to the button that is still usable instead of getting lost.
     await expect(prev).toBeFocused()
     expect(await track.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0)
