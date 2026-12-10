@@ -46,6 +46,7 @@ const SUPPORTED = new Set([
   'email',
   'url',
   'tel',
+  'link',
   'year',
   'date',
   'toggle',
@@ -212,6 +213,22 @@ export function FieldInput(props: FieldInputProps) {
         {...common}
         type={field.kind}
         inputMode={field.kind}
+        autoComplete="off"
+        value={str}
+        onChange={(e) => {
+          onChange(orUndefined(e.target.value))
+        }}
+      />,
+    )
+  }
+
+  if (field.kind === 'link') {
+    // Plain text: a site path like "/verkefni" would fail the browser's own `type="url"` check.
+    return labelled(
+      <input
+        {...common}
+        type="text"
+        inputMode="url"
         autoComplete="off"
         value={str}
         onChange={(e) => {

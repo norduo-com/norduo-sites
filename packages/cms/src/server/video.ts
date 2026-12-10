@@ -6,6 +6,7 @@ import { media } from '../db/schema'
 import { MAX_VIDEO_BYTES, VIDEO_TYPE } from '../gallery'
 import type { MediaInfo } from '../media'
 import { ID, mediaByIds, type MediaFailure } from './media'
+import { runMode } from './run-mode'
 
 /*
  * Video upload (issues #19, #34). An MP4 is too big for a Worker request, so the browser PUTs
@@ -20,6 +21,8 @@ export interface VideoBindings {
   ENVIRONMENT?: string
   /** Name of the bucket behind `MEDIA`, for the S3 URL. */
   R2_BUCKET?: string
+  /** The bucket's jurisdiction, e.g. "eu", if it was created in one. */
+  R2_JURISDICTION?: string
   /** Secrets: the account and a bucket-scoped R2 token (Object Read & Write). */
   R2_ACCOUNT_ID?: string
   R2_ACCESS_KEY_ID?: string
@@ -39,10 +42,13 @@ export interface VideoTicket {
 }
 
 function s3(env: VideoBindings) {
-  const { R2_ACCOUNT_ID, R2_BUCKET, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } = env
+  const { R2_ACCOUNT_ID, R2_BUCKET, R2_JURISDICTION, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY } = env
   return R2_ACCOUNT_ID && R2_BUCKET && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY
     ? {
-        accountId: R2_ACCOUNT_ID,
+        // A bucket in a jurisdiction is only reachable on that jurisdiction's host.
+        host: [R2_ACCOUNT_ID, R2_JURISDICTION, 'r2.cloudflarestorage.com']
+          .filter(Boolean)
+          .join('.'),
         bucket: R2_BUCKET,
         accessKeyId: R2_ACCESS_KEY_ID,
         secretAccessKey: R2_SECRET_ACCESS_KEY,
@@ -54,7 +60,7 @@ function s3(env: VideoBindings) {
  * Without the S3 token, local dev and tests PUT to the Worker instead (`putLocalVideo`), with
  * the same checks R2 makes. Production never does: there it is an error.
  */
-const usesLocalPut = (env: VideoBindings) => !s3(env) && env.ENVIRONMENT !== 'production'
+const usesLocalPut = (env: VideoBindings) => !s3(env) && runMode(env) === 'development'
 
 /**
  * A presigned PUT for one MP4 of `size` bytes. `localUrl` is where the Worker takes the PUT
@@ -79,9 +85,7 @@ export async function presignVideo(
       ? { id, url: localUrl(id, size), headers }
       : { error: 'noVideoUpload', status: 501 }
   }
-  const url = new URL(
-    `https://${creds.accountId}.r2.cloudflarestorage.com/${creds.bucket}/${videoKey(id)}`,
-  )
+  const url = new URL(`https://${creds.host}/${creds.bucket}/${videoKey(id)}`)
   url.searchParams.set('X-Amz-Expires', String(PRESIGN_SECONDS))
   const signed = await new AwsV4Signer({
     method: 'PUT',

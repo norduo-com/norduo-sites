@@ -40,7 +40,14 @@ app.onError((error, c) => {
   return c.text('Internal Server Error', 500)
 })
 
-app.route('/api/cms', createCmsApi(cms, { enquiries: enquiryHooks, shareImage }))
+app.route(
+  '/api/cms',
+  createCmsApi(cms, {
+    enquiries: enquiryHooks,
+    shareImage,
+    reportError: (error) => void Sentry.captureException(error),
+  }),
+)
 
 // Photos at the fixed widths, made from the master and cached at the edge.
 app.route('/img', createImageRoute())
@@ -64,8 +71,20 @@ export default Sentry.withSentry(
   (env: Env) => sentryOptions(env.SENTRY_DSN, env.SENTRY_ENVIRONMENT, env.CF_VERSION_METADATA.id),
   {
     fetch: app.fetch,
-    scheduled(_controller, env, ctx) {
-      ctx.waitUntil(backupToR2(env))
+    scheduled(controller, env, ctx) {
+      // A Sentry cron monitor: it alerts when a run fails, and when a night has no run at all.
+      ctx.waitUntil(
+        Sentry.withMonitor(
+          'berghald-backup',
+          () => backupToR2(env, (error) => void Sentry.captureException(error)),
+          {
+            schedule: { type: 'crontab', value: controller.cron },
+            // Minutes late before a run counts as missed, and minutes before it counts as hung.
+            checkinMargin: 60,
+            maxRuntime: 15,
+          },
+        ),
+      )
       // After the 00:00 UTC reset of the free AI allowance: translations left pending.
       ctx.waitUntil(retryTranslations(cms, env, { shareImage }))
       // Enquiries: delete past retention, send those whose browser stopped, retry failed ones.

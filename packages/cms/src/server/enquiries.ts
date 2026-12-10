@@ -26,6 +26,7 @@ import {
   viewSignature,
 } from './enquiry-token'
 import { ID } from './media'
+import { runMode } from './run-mode'
 
 /*
  * Quote-form enquiries (GLOSSARY: Enquiry). The record, the Turnstile check, saving and the
@@ -137,7 +138,7 @@ export async function turnstileFailure(
   ip: string | undefined,
   env: EnquiryBindings,
 ): Promise<string | null> {
-  if (!env.TURNSTILE_SECRET) return env.ENVIRONMENT === 'development' ? null : 'no-secret'
+  if (!env.TURNSTILE_SECRET) return runMode(env) === 'development' ? null : 'no-secret'
   try {
     const res = await fetch(SITEVERIFY, {
       method: 'POST',
@@ -345,7 +346,7 @@ async function notify(
     hooks.send ??
     (env.EMAIL
       ? (message: OutgoingEmail) => env.EMAIL?.send(message).then(() => undefined)
-      : env.ENVIRONMENT === 'development'
+      : runMode(env) === 'development'
         ? (message: OutgoingEmail) => {
             console.log(`[enquiry email] to ${message.to}: ${message.subject}\n${message.text}`)
             return Promise.resolve()

@@ -95,7 +95,8 @@
     "unauthorized": "Innskráning rann út. Endurhlaðið síðunni til að skrá þig inn aftur.",
     "tooFew": "Veldu að minnsta kosti {{min}}.",
     "email": "Sláðu inn gilt netfang, t.d. nafn@fyrirtaeki.is.",
-    "url": "Sláðu inn fulla slóð sem byrjar á https://."
+    "url": "Sláðu inn fulla slóð sem byrjar á https://.",
+    "link": "Sláðu inn slóð á síðu (t.d. /verkefni) eða vistfang sem byrjar á https://, mailto: eða tel:."
   },
   "locales": {
     "is": "Íslenska",

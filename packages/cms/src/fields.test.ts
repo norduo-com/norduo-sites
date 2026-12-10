@@ -5,6 +5,7 @@ import {
   email,
   type Fields,
   group,
+  link,
   monthRange,
   multiSelect,
   relation,
@@ -34,6 +35,57 @@ describe('url', () => {
     expect(valid(fields, { facebook: 'facebook.com/berghald' })).toBe(false)
     expect(valid(fields, { facebook: 'javascript:alert(1)' })).toBe(false)
     expect(valid(fields, { facebook: 'https://bergháld.is/um-okkur' })).toBe(true)
+  })
+})
+
+describe('link', () => {
+  const fields = { link: link() }
+  it('accepts a site path and https, mailto and tel addresses', () => {
+    for (const value of [
+      '/',
+      '/verkefni',
+      '/verkefni/gardur?x=1#top',
+      'https://berghald.is/um-okkur',
+      'HTTPS://berghald.is',
+      'mailto:berghald@berghald.is',
+      'tel:+3546918944',
+      '  /um-okkur  ',
+    ])
+      expect(valid(fields, { link: value }), value).toBe(true)
+  })
+
+  it('refuses any other scheme, a host without a scheme and protocol-relative paths', () => {
+    for (const value of [
+      '',
+      'javascript:alert(1)',
+      ' javascript:alert(1)',
+      'JaVaScRiPt:alert(1)',
+      'data:text/html,x',
+      'vbscript:x',
+      'http://berghald.is',
+      'ftp://berghald.is',
+      'berghald.is',
+      'verkefni',
+      '//evil.test',
+      '/\\evil.test',
+      'https:evil.test',
+      'https://',
+      'mailto:',
+      'tel:',
+      '/a b',
+      '/a\nb',
+      'java\tscript:alert(1)',
+    ])
+      expect(valid(fields, { link: value }), value).toBe(false)
+  })
+
+  it('stores the link trimmed', () => {
+    expect(schemaOf(fields).parse({ link: '  /um-okkur ' })).toEqual({ link: '/um-okkur' })
+  })
+
+  it('is optional unless required', () => {
+    expect(valid(fields, {})).toBe(true)
+    expect(valid({ link: link({ required: true }) }, {})).toBe(false)
   })
 })
 

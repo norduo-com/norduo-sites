@@ -7,6 +7,7 @@ import {
   gallery,
   group,
   image,
+  link,
   monthRange,
   multiSelect,
   relation,
@@ -39,7 +40,7 @@ const header = () => ({
 /** A link styled as a button: its text, and a path on the site ("/verkefni") or a full URL. */
 const buttonFields = () => ({
   label: text({ i18n: true, max: 40 }),
-  link: text(),
+  link: link(),
 })
 const button = () => group(buttonFields())
 
