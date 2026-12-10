@@ -1251,7 +1251,7 @@ html.lenis body {
 /* Outside the layers so they beat the heading's utility class: smaller heading on short screens. */
 @media (min-width: 761px) and (min-height: 521px) and (max-height: 820px) {
   .done h1 {
-    font-size: clamp(40px, 7svh, 64px);
+    font-size: clamp(40px, min(5.4vw, 7svh), 64px);
   }
 }
 @media (max-height: 520px) and (orientation: landscape) {
