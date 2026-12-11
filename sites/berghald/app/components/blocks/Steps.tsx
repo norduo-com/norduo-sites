@@ -4,24 +4,30 @@ import { type CSSProperties, useRef, useState } from 'react'
 import { BlockIcon } from '../BlockIcon'
 import { useAnimated } from '../motion'
 
-export interface StepsBlock {
-  type: 'steps'
+interface StepsContent {
   eyebrow?: string | undefined
   heading?: string | undefined
-  /** Next steps in the thank-you hero: a numbered row on the green box, no icons or rail. */
-  inHero?: boolean | undefined
   steps: { icon?: string | undefined; title: string; text?: string | undefined }[]
 }
 
+export interface StepsBlock extends StepsContent {
+  type: 'steps'
+}
+
+/** Next steps for the thank-you hero: a numbered row on the green box, no icons or rail. */
+export interface NextStepsBlock extends StepsContent {
+  type: 'nextSteps'
+}
+
 /** The process in numbered steps; a line fills in along them as the page scrolls past. */
-export function Steps({ block }: { block: StepsBlock }) {
+export function Steps({ block }: { block: StepsBlock | NextStepsBlock }) {
   const ref = useRef<HTMLDivElement>(null)
   const animated = useAnimated()
   const [progress, setProgress] = useState(0)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 60%', 'end 55%'] })
   useMotionValueEvent(scrollYProgress, 'change', setProgress)
   const last = Math.max(1, block.steps.length - 1)
-  if (block.inHero) {
+  if (block.type === 'nextSteps') {
     return (
       <ol data-block="steps" className="next">
         {block.steps.map((step, i) => (

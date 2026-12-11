@@ -4,7 +4,8 @@ import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 're
 import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigation } from 'react-router'
 
-import { Blocks, hasBlock, renderBlocks } from '~/components/Blocks'
+import { loadBlocks } from '~/blocks.server'
+import { Blocks, hasBlock } from '~/components/Blocks'
 import { Icon } from '~/components/Icon'
 import { PageHeader } from '~/components/PageHeader'
 import { Photo } from '~/components/Photo'
@@ -53,10 +54,13 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
 
   const shown = projects.filter((p) => active === undefined || p.data.services?.includes(active))
   const covers = shown.map((p) => galleryCover(p.data.photos))
-  const media = await mediaByIds(
-    env.DB,
-    covers.flatMap((c) => (c ? [c.mediaId] : [])),
-  )
+  const [media, blocks] = await Promise.all([
+    mediaByIds(
+      env.DB,
+      covers.flatMap((c) => (c ? [c.mediaId] : [])),
+    ),
+    loadBlocks(env.DB, page?.blocks, { locale }),
+  ])
   const cards = shown.map((p, i) => {
     const cover = covers[i]
     return {
@@ -103,7 +107,7 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   return {
     head,
     header,
-    blocks: renderBlocks(page?.blocks, cms.blocks.text.fields.body.marks),
+    blocks,
     all: base,
     active,
     filters,
