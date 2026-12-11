@@ -55,8 +55,8 @@ export function ldJson(...nodes: Node[]): MetaDescriptor[] {
   })
 }
 
-/** The business is one entity: every page's nodes point at the home page's. */
-export const businessId = (origin: string) => `${origin}/#business`
+/** The company in one language is the node of that language's home page; other pages point at it. */
+export const businessId = (origin: string, homePath: string) => `${origin}${homePath}#business`
 
 const DAY_URLS: Record<(typeof WEEKDAYS)[number], string> = {
   mon: 'https://schema.org/Monday',
@@ -68,12 +68,15 @@ const DAY_URLS: Record<(typeof WEEKDAYS)[number], string> = {
   sun: 'https://schema.org/Sunday',
 }
 
-/** "8:00" and "8.00" as "08:00"; anything that is not a time of day is undefined. */
+/**
+ * "8:00" and "8.00" as "08:00"; anything that is not a time of day is undefined. "24:00" is
+ * kept: it is how a business that closes at midnight writes it.
+ */
 export function clockTime(value: string | undefined): string | undefined {
   const match = /^(\d{1,2})[:.](\d{2})$/.exec(value?.trim() ?? '')
   if (!match) return undefined
   const [hours, minutes] = [Number(match[1]), Number(match[2])]
-  if (hours > 23 || minutes > 59) return undefined
+  if (hours > 24 || minutes > 59 || (hours === 24 && minutes > 0)) return undefined
   return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
 }
 
@@ -122,7 +125,7 @@ export function businessNode(b: BusinessInput): Node {
   const email = clean(b.email)
   return {
     '@type': 'HomeAndConstructionBusiness',
-    '@id': businessId(b.origin),
+    '@id': businessId(b.origin, b.homePath),
     name: b.name,
     url: b.origin + b.homePath,
     description: b.description,
@@ -152,9 +155,9 @@ export function businessNode(b: BusinessInput): Node {
 }
 
 /** The company as a reference from another page's node. */
-const providerOf = (origin: string, name: string | undefined) => ({
+const providerOf = (origin: string, homePath: string, name: string | undefined) => ({
   '@type': 'Organization',
-  '@id': businessId(origin),
+  '@id': businessId(origin, homePath),
   name,
 })
 
@@ -170,6 +173,8 @@ export function serviceNodes(i: {
   origin: string
   /** Þjónusta's path in this locale. */
   path: string
+  /** The home page's path in this locale, where the company's node is. */
+  homePath: string
   providerName?: string | undefined
   area?: string | undefined
   services: readonly ServiceInput[]
@@ -188,7 +193,7 @@ export function serviceNodes(i: {
           serviceType: s.name,
           description: s.description,
           areaServed: i.area,
-          provider: providerOf(i.origin, i.providerName),
+          provider: providerOf(i.origin, i.homePath, i.providerName),
           hasOfferCatalog:
             items.length > 0
               ? {
@@ -210,6 +215,8 @@ export function projectNode(i: {
   origin: string
   locale: string
   path: string
+  /** The home page's path in this locale, where the company's node is. */
+  homePath: string
   name?: string | undefined
   description?: string | undefined
   /** An absolute URL. */
@@ -228,7 +235,7 @@ export function projectNode(i: {
     dateCreated: i.year === undefined ? undefined : String(i.year),
     inLanguage: i.locale,
     keywords: (i.services ?? []).map((s) => clean(s)).filter((s) => s !== undefined),
-    creator: providerOf(i.origin, i.providerName),
+    creator: providerOf(i.origin, i.homePath, i.providerName),
   }
 }
 

@@ -67,7 +67,9 @@ describe('opening hours', () => {
   it('reads times as HH:MM', () => {
     expect(clockTime('8:00')).toBe('08:00')
     expect(clockTime(' 17.30 ')).toBe('17:30')
-    expect(clockTime('24:00')).toBeUndefined()
+    expect(clockTime('24:00')).toBe('24:00')
+    expect(clockTime('24:30')).toBeUndefined()
+    expect(clockTime('25:00')).toBeUndefined()
     expect(clockTime('seint')).toBeUndefined()
     expect(clockTime(undefined)).toBeUndefined()
   })
@@ -109,7 +111,7 @@ describe('the business', () => {
       'script:ld+json': {
         '@context': 'https://schema.org',
         '@type': 'HomeAndConstructionBusiness',
-        '@id': businessId(origin),
+        '@id': businessId(origin, '/'),
         name: 'Berghald',
         url: 'https://berghald.is/',
         telephone: '+3545550100',
@@ -144,7 +146,7 @@ describe('the business', () => {
       'script:ld+json': {
         '@context': 'https://schema.org',
         '@type': 'HomeAndConstructionBusiness',
-        '@id': businessId(origin),
+        '@id': businessId(origin, '/'),
         name: 'Berghald',
         url: 'https://berghald.is/',
       },
@@ -158,6 +160,7 @@ describe('services, projects and breadcrumbs', () => {
       serviceNodes({
         origin,
         path: '/thjonusta',
+        homePath: '/',
         providerName: 'Berghald',
         services: [
           { slug: 'hellulogn', name: 'Hellulögn', description: 'Hellur.', items: ['Stéttar', ''] },
@@ -175,7 +178,7 @@ describe('services, projects and breadcrumbs', () => {
       name: 'Hellulögn',
       serviceType: 'Hellulögn',
       description: 'Hellur.',
-      provider: { '@type': 'Organization', '@id': businessId(origin), name: 'Berghald' },
+      provider: { '@type': 'Organization', '@id': businessId(origin, '/'), name: 'Berghald' },
       hasOfferCatalog: {
         '@type': 'OfferCatalog',
         name: 'Hellulögn',
@@ -192,6 +195,7 @@ describe('services, projects and breadcrumbs', () => {
         origin,
         locale: 'en',
         path: '/en/projects/stett',
+        homePath: '/en',
         name: 'A path',
         description: '',
         image: 'https://berghald.is/img/1440/abc',
@@ -210,7 +214,7 @@ describe('services, projects and breadcrumbs', () => {
       dateCreated: '2025',
       inLanguage: 'en',
       keywords: ['Paving'],
-      creator: { '@type': 'Organization', '@id': businessId(origin), name: 'Berghald' },
+      creator: { '@type': 'Organization', '@id': businessId(origin, '/en'), name: 'Berghald' },
     })
   })
 

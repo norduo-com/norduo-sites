@@ -17,17 +17,33 @@ export function pageMeta(
   locale: string,
 ): SeoMeta {
   const i18n = i18nFor(locale)
-  const meta = seoMeta(cms.pages[name].seo, header ?? {}, { siteName: cms.site.name })
+  // Text still in "[placeholder]" form counts as not written.
+  const seo = isRecord(header?.seo) ? header.seo : {}
+  const safe = {
+    title: clean(header?.title),
+    lead: clean(header?.lead),
+    seo: { ...seo, title: clean(seo.title), description: clean(seo.description) },
+  }
+  const meta = seoMeta(cms.pages[name].seo, safe, { siteName: cms.site.name })
   // `seoMeta` gives the bare site name when nothing in the header could make a title.
   const hasTitle = meta.title !== null && meta.title !== cms.site.name
-  const fallback =
-    name === 'home' ? i18n.t('seo.homeTitle') : `${i18n.t(`pages.${name}`)} – ${cms.site.name}`
+  // The home page's header title is only "Forsíða": without a title of the editor's own it
+  // gets a title that says what the company does.
+  const title =
+    name === 'home'
+      ? (safe.seo.title ?? i18n.t('seo.homeTitle'))
+      : hasTitle
+        ? meta.title
+        : `${i18n.t(`pages.${name}`)} – ${cms.site.name}`
   return {
     ...meta,
-    title: hasTitle ? meta.title : fallback,
+    title,
     description: clean(meta.description) ?? i18n.t(`seo.description.${name}`),
   }
 }
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** The label of a page: the title written in Vefstjórn, else the site's fixed one. */
 export function pageLabel(

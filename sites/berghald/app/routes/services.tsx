@@ -63,6 +63,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       serviceNodes({
         origin: url.origin,
         path,
+        homePath: pagePath(cms, 'home', locale) ?? '/',
         providerName: clean(settings?.company) ?? cms.site.name,
         area: settings?.serviceArea,
         services: services.map(({ slug, data }) => ({

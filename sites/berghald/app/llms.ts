@@ -64,10 +64,19 @@ function contactLines(c: LlmsLocale['contact'], locale: string): string[] {
     ...fact('phone', c.phone),
     ...fact('email', c.email),
     ...fact('area', c.area),
-    ...hoursLines(c.hours ?? [], locale).map((l, n) =>
-      n === 0 ? `- ${i18n.t('llms.hours')}: ${l}` : `  ${l}`,
-    ),
+    ...hours(c.hours ?? [], locale),
   ]
+}
+
+/** One row on the bullet's own line; several as a nested list, so no row runs into the next. */
+function hours(rows: readonly OpeningRow[], locale: string): string[] {
+  const lines = hoursLines(rows, locale)
+  if (lines.length === 0) return []
+  const label = `- ${i18nFor(locale).t('llms.hours')}:`
+  const [only] = lines
+  return lines.length === 1 && only
+    ? [`${label} ${only}`]
+    : [label, ...lines.map((l) => `  - ${l}`)]
 }
 
 /** The whole file: one block per locale, in the order given. */

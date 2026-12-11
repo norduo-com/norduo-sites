@@ -15,7 +15,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const [projects, services] = await Promise.all([
     listPublished(env.DB, cms, 'projects', { fields: ['services'] }),
-    listPublished(env.DB, cms, 'services', { fields: ['showProjects'] }),
+    listPublished(env.DB, cms, 'services', { fields: ['name', 'showProjects'] }),
   ])
   const base = pagePath(cms, 'projects', cms.site.defaultLocale) ?? '/'
   const xml = sitemapXml(cms, new URL(request.url).origin, {

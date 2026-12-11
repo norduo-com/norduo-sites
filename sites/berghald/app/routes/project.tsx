@@ -133,6 +133,7 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
         origin: url.origin,
         locale,
         path: `${base}/${params.slug}`,
+        homePath: pagePath(cms, 'home', locale) ?? '/',
         name: title,
         description: seo.description ?? undefined,
         image: absolute(

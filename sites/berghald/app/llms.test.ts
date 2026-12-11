@@ -97,6 +97,25 @@ describe('llms.txt', () => {
     expect(withForm).toContain('- Opnunartími: mán, fös: 08:00–17:00')
     expect(withForm).not.toContain('lau')
 
+    // More than one row: a nested list, so the rows stay apart.
+    const twoRows = llmsText({
+      name: 'Berghald',
+      summaries: [],
+      locales: [
+        {
+          ...empty,
+          locale: 'is',
+          contact: {
+            hours: [
+              { days: ['mon', 'tue'], opens: '08:00', closes: '17:00' },
+              { days: ['sat'], opens: '10:00', closes: '24:00' },
+            ],
+          },
+        },
+      ],
+    })
+    expect(twoRows).toContain('- Opnunartími:\n  - mán, þri: 08:00–17:00\n  - lau: 10:00–24:00\n')
+
     const withoutForm = llmsText({
       name: 'Berghald',
       summaries: [],

@@ -44,7 +44,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       services: services.map((s) => ({
         label: s.data.name,
         url: `${origin}${servicesPath}#${s.slug}`,
-        note: s.data.description ?? s.data.homeText,
+        note: clean(s.data.description) ?? clean(s.data.homeText),
       })),
       projects: [
         ...projects.map((p) => ({
