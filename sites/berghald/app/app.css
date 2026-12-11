@@ -9,18 +9,23 @@
 /* Let Tailwind see the classes used by the shared CMS admin. */
 @source '../../../packages/cms/src';
 
-/* Berghald's colours and type, from the prototype. */
+/* Berghald's colours and type, from the prototype, except a darker bg (DESIGN.md). */
 @theme {
   --font-sans: 'Outfit', 'Avenir Next', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
   --color-ink: #14181a;
   --color-muted: #5c6460;
-  --color-bg: #f4f5f1;
+  --color-bg: #eceee8;
   --color-card: #ffffff;
   --color-green: #2f5a36;
   --color-deep: #23452a;
   --color-acc: #ddf28c;
   --color-line: #dde0d9;
   --color-sage: #dce8d3;
+}
+
+/* Vefstjórn keeps the lighter background, so its grey text loses no contrast. */
+html:has([data-vefstjorn]) {
+  --color-bg: #f4f5f1;
 }
 
 @layer base {
@@ -530,7 +535,7 @@ html.lenis body {
     vertical-align: top;
   }
   .ctable th {
-    background: #edefea;
+    background: #e5e8e1;
     font-weight: 500;
   }
 

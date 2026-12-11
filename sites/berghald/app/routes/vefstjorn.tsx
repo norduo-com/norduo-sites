@@ -48,11 +48,13 @@ export default function Admin({ params, loaderData }: Route.ComponentProps) {
   const navigate = useNavigate()
   useEffect(() => void startSentry(settings), [settings])
   return (
-    <Vefstjorn
-      config={cms}
-      path={params['*']}
-      replace={(href) => void navigate(href, { replace: true })}
-    />
+    <div data-vefstjorn>
+      <Vefstjorn
+        config={cms}
+        path={params['*']}
+        replace={(href) => void navigate(href, { replace: true })}
+      />
+    </div>
   )
 }
 
