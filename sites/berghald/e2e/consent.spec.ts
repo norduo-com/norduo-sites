@@ -198,18 +198,24 @@ test('the bar animates out before it unmounts, and not under reduced motion', as
   await expect(bar).toHaveAttribute('data-state', 'open')
   const reject = page.getByRole('button', { name: 'Hafna', exact: true })
   await expect(reject).toHaveCSS('cursor', 'pointer')
-  // Sampled inside the page, so a slow runner can't miss the 300 ms exit: 50 ms after the click
-  // the bar is still mounted and playing its exit animation.
-  const during = await reject.evaluate(async (button) => {
-    if (button instanceof HTMLElement) button.click()
-    await new Promise((resolve) => setTimeout(resolve, 50))
-    const el = document.querySelector('[role="dialog"]')
-    return {
-      state: el?.getAttribute('data-state'),
-      animation: el && getComputedStyle(el).animationName,
-    }
-  })
-  expect(during).toEqual({ state: 'closed', animation: 'cookie-out' })
+  // Recorded inside the page the moment the state changes, so a busy runner can't miss the 300 ms
+  // exit: the bar is still mounted then, playing its exit animation.
+  const exit = await bar.evaluate(
+    (el) =>
+      new Promise((resolve) => {
+        new MutationObserver((_, observer) => {
+          observer.disconnect()
+          resolve({
+            state: el.getAttribute('data-state'),
+            mounted: el.isConnected,
+            animation: getComputedStyle(el).animationName,
+          })
+        }).observe(el, { attributeFilter: ['data-state'] })
+        const buttons = [...el.querySelectorAll('button')]
+        buttons.find((b) => b.textContent === 'Hafna')?.click()
+      }),
+  )
+  expect(exit).toEqual({ state: 'closed', mounted: true, animation: 'cookie-out' })
   await expect(bar).toHaveCount(0)
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
