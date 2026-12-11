@@ -21,7 +21,21 @@
     "kennitala": "Reg. no.",
     "follow": "Follow us",
     "madeBy": "Designed and built by",
-    "admin": "Admin"
+    "admin": "Admin",
+    "cookieSettings": "Cookie settings"
+  },
+  "consent": {
+    "title": "Cookies",
+    "text": "We use necessary cookies to make the site work and statistics cookies (Google Analytics) to see how it is used. Statistics cookies are only used with your consent.",
+    "more": "More about cookies",
+    "reject": "Reject",
+    "accept": "Accept",
+    "settings": "Cookie settings",
+    "necessary": "Necessary cookies",
+    "alwaysOn": "Always on",
+    "statistics": "Statistics",
+    "statisticsText": "Shows us how the site is used.",
+    "save": "Save"
   },
   "call": {
     "short": "Call",
@@ -209,7 +223,7 @@
         "type": "Statistics"
       }
     },
-    "settings": "Change cookie settings"
+    "settings": "Cookie settings"
   },
   "legal": {
     "lastChanged": "Last changed: {{date}}",

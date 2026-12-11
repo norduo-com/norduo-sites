@@ -18,7 +18,27 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'list',
-  use: { baseURL: `http://localhost:${port}`, trace: 'on-first-retry' },
+  use: {
+    baseURL: `http://localhost:${port}`,
+    trace: 'on-first-retry',
+    // A stored cookie choice, so the cookie bar doesn't cover other tests' click targets;
+    // consent.spec.ts clears it.
+    storageState: {
+      cookies: [
+        {
+          name: 'berghald_samthykki',
+          value: 'necessary',
+          domain: 'localhost',
+          path: '/',
+          expires: 4102444800,
+          httpOnly: false,
+          secure: false,
+          sameSite: 'Lax',
+        },
+      ],
+      origins: [],
+    },
+  },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
     { name: 'mobile', use: { ...devices['Pixel 7'] } },

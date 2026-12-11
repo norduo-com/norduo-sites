@@ -205,6 +205,8 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 - **Google Analytics**, since ads may run later:
   - Wired through the cookie bar with **Google Consent Mode v2**, which is required for ads in the EU/EEA
   - Nothing fires before consent
+  - Client-only (`app/consent.ts`, `CookieConsent.tsx`): the choice is the `berghald_samthykki` cookie (`all` or `necessary`, 12 months), read in the browser after hydration, never in a loader, so SSR and the edge cache are the same for everyone. The gtag script is only injected after statistics are accepted; withdrawing denies `analytics_storage` and deletes the `_ga` cookies. Ad signals stay denied (no marketing category yet)
+  - The measurement ID is the public var `GA_MEASUREMENT_ID` in `wrangler.jsonc`; unset, no analytics loads
 - **SEO**: sitemap.xml, meta/OG tags per page, Icelandic `lang` + hreflang for English
 
 ## 12. v1 admin scope (Berghald)

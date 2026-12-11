@@ -21,7 +21,21 @@
     "kennitala": "Kt.",
     "follow": "Fylgstu með",
     "madeBy": "Hannað og smíðað af",
-    "admin": "Vefstjórn"
+    "admin": "Vefstjórn",
+    "cookieSettings": "Vafraköku stillingar"
+  },
+  "consent": {
+    "title": "Vafrakökur",
+    "text": "Við notum nauðsynlegar vafrakökur til að vefurinn virki og tölfræðikökur (Google Analytics) til að sjá hvernig hann er notaður. Tölfræðikökur eru aðeins notaðar með þínu samþykki.",
+    "more": "Nánar um vafrakökur",
+    "reject": "Hafna",
+    "accept": "Samþykkja",
+    "settings": "Vafraköku stillingar",
+    "necessary": "Nauðsynlegar vafrakökur",
+    "alwaysOn": "Alltaf virkar",
+    "statistics": "Tölfræði",
+    "statisticsText": "Sýnir okkur hvernig vefurinn er notaður.",
+    "save": "Vista"
   },
   "call": {
     "short": "Hringja",
@@ -209,7 +223,7 @@
         "type": "Tölfræði"
       }
     },
-    "settings": "Breyta stillingum vafrakaka"
+    "settings": "Vafraköku stillingar"
   },
   "legal": {
     "lastChanged": "Síðast breytt: {{date}}",

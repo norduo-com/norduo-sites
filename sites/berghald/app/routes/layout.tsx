@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Outlet } from 'react-router'
 
 import { CallButton } from '~/components/CallButton'
+import { CookieConsent } from '~/components/CookieConsent'
 import { Footer } from '~/components/Footer'
 import { PageMotion } from '~/components/PageMotion'
 import { cloudflare } from '~/context'
@@ -42,7 +43,8 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       questions: s.data.questions,
     })),
   }
-  return { titles, footer, settings, quote }
+  // Public ID; the analytics script only loads in the browser after the visitor accepts.
+  return { titles, footer, settings, quote, analyticsId: env.GA_MEASUREMENT_ID }
 }
 
 export default function SiteLayout() {
@@ -60,6 +62,7 @@ export default function SiteLayout() {
       <Outlet />
       <Footer />
       {phone && <CallButton phone={phone} quote={quote} />}
+      <CookieConsent />
       <PageMotion />
     </>
   )
