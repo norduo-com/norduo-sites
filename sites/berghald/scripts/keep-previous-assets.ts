@@ -4,7 +4,7 @@
  * pages the previous Worker version serves (#154). So they are downloaded from the live site into
  * the new build. Each build lists its own files in /asset-manifest.json, which is how the next
  * deploy knows what to download. Downloaded files aren't listed as its own, so they last one
- * deploy.
+ * deploy (as long as each deploy starts from a fresh build folder, as CI's does).
  *
  * What can't be downloaded is left out with a warning, and the deploy goes on.
  *
