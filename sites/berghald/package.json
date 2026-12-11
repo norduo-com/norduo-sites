@@ -15,7 +15,7 @@
     "test:e2e": "playwright test && playwright test -c playwright.production.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply berghald --local",
     "db:migrate:remote": "wrangler d1 migrations apply berghald --remote",
-    "deploy": "sh scripts/predeploy.sh && wrangler d1 migrations apply berghald --remote && ./scripts/sourcemaps.sh && wrangler deploy",
+    "deploy": "sh scripts/predeploy.sh && wrangler d1 migrations apply berghald --remote && ./scripts/sourcemaps.sh && tsx scripts/keep-previous-assets.ts https://berghald.eythorkonrads.com && wrangler deploy",
     "db:migrate:preview": "wrangler d1 migrations apply berghald-preview --remote --env preview",
     "deploy:preview": "sh scripts/predeploy.sh && wrangler d1 migrations apply berghald-preview --remote --env preview && ./scripts/sourcemaps.sh && wrangler versions upload --preview-alias \"$PREVIEW_ALIAS\" --message \"$PREVIEW_ALIAS\"",
     "hero:posters": "node scripts/render-hero-posters.mjs",
