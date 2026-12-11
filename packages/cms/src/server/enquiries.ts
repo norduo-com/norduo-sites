@@ -12,6 +12,7 @@ import {
   MAX_THUMB_BYTES,
   TURNSTILE_ACTION,
 } from '../enquiry'
+import type { CmsBindings } from './bindings'
 import {
   canSign,
   checkFinishToken,
@@ -37,19 +38,8 @@ import { runMode } from './run-mode'
 
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 
-export interface EnquiryBindings extends TokenEnv {
-  DB: D1Database
-  /** Photos live here under `enquiries/<id>/`. */
-  MEDIA: R2Bucket
-  /** `send_email` binding. Without it nothing is sent (the status stays `failed`). */
-  EMAIL?: SendEmail
-  /** Sender of the notification, e.g. "Berghald <fyrirspurnir@mail.example.com>". */
-  ENQUIRY_FROM?: string
-  /** Turnstile secret (`wrangler secret put TURNSTILE_SECRET`). Required outside development. */
-  TURNSTILE_SECRET?: string
-  /** Only "development" may skip Turnstile and print mail instead of sending it. */
-  ENVIRONMENT?: string
-}
+export type EnquiryBindings = TokenEnv &
+  Pick<CmsBindings, 'DB' | 'MEDIA' | 'EMAIL' | 'ENQUIRY_FROM' | 'TURNSTILE_SECRET'>
 
 /** What the form sent, after the shared checks. */
 export interface EnquiryForm {

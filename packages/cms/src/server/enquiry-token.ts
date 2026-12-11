@@ -8,12 +8,10 @@
  * Without a secret nothing is signed or accepted, except while ENVIRONMENT=development.
  */
 
+import type { CmsBindings } from './bindings'
 import { runMode } from './run-mode'
 
-export interface TokenEnv {
-  ENQUIRY_SECRET?: string
-  ENVIRONMENT?: string
-}
+export type TokenEnv = Pick<CmsBindings, 'ENQUIRY_SECRET' | 'ENVIRONMENT'>
 
 const encoder = new TextEncoder()
 /** Local development and tests only; any other environment needs the real secret. */

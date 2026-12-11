@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { media } from '../db/schema'
 import { MAX_VIDEO_BYTES, VIDEO_TYPE } from '../gallery'
 import type { MediaInfo } from '../media'
+import type { CmsBindings } from './bindings'
 import { ID, mediaByIds, type MediaFailure } from './media'
 import { runMode } from './run-mode'
 
@@ -15,19 +16,17 @@ import { runMode } from './run-mode'
  * HEADs the object before it adds the media row.
  */
 
-export interface VideoBindings {
-  DB: D1Database
-  MEDIA: R2Bucket
-  ENVIRONMENT?: string
-  /** Name of the bucket behind `MEDIA`, for the S3 URL. */
-  R2_BUCKET?: string
-  /** The bucket's jurisdiction, e.g. "eu", if it was created in one. */
-  R2_JURISDICTION?: string
-  /** Secrets: the account and a bucket-scoped R2 token (Object Read & Write). */
-  R2_ACCOUNT_ID?: string
-  R2_ACCESS_KEY_ID?: string
-  R2_SECRET_ACCESS_KEY?: string
-}
+export type VideoBindings = Pick<
+  CmsBindings,
+  | 'DB'
+  | 'MEDIA'
+  | 'ENVIRONMENT'
+  | 'R2_BUCKET'
+  | 'R2_JURISDICTION'
+  | 'R2_ACCOUNT_ID'
+  | 'R2_ACCESS_KEY_ID'
+  | 'R2_SECRET_ACCESS_KEY'
+>
 
 export const videoKey = (id: string) => `media/${id}.mp4`
 

@@ -12,6 +12,7 @@ import {
   type MediaInfo,
 } from '../media'
 import { stripMetadata } from '../metadata'
+import type { CmsBindings } from './bindings'
 
 /*
  * Photo pipeline (ADR 0001, issues #4, #16, #20). Vefstjórn shrinks each photo in the browser
@@ -27,11 +28,7 @@ import { stripMetadata } from '../metadata'
  * - Orphans from either failure are the sweeper's job (`sweepOrphanMedia`, nightly cron).
  */
 
-export interface MediaBindings {
-  DB: D1Database
-  MEDIA: R2Bucket
-  IMAGES?: ImagesBinding
-}
+export type MediaBindings = Pick<CmsBindings, 'DB' | 'MEDIA' | 'IMAGES'>
 
 export const masterKey = (id: string) => `media/${id}.webp`
 export const tmpKey = (id: string) => `tmp/${id}`

@@ -39,6 +39,9 @@ async function readPublished(
         : "'{}'"
   const draftsToo = query.preview?.type === query.type && query.preview.slug === query.slug
   const translated = query.locale !== query.defaultLocale
+  // Raw SQL, not Drizzle: the columns are SQLite JSON expressions built from `fields`, and the
+  // second locale's column and join come and go. Field names are interpolated, so they must
+  // pass `isIdentifier`; every value is bound.
   const { results } = await db
     .prepare(
       `select d.slug, ${projection('d')} as data${translated ? `, ${projection('l')} as own` : ''}
