@@ -262,6 +262,7 @@ The token opens the preview app and the live admin app ("Berghald Vefstjórn", p
 - **Check Vefstjórn reports errors:** on any `/vefstjorn` screen, run `setTimeout(() => { throw new Error('Vefstjórn test') })` in the browser console. (An error thrown straight in the console isn't reported.)
 - **Projects:** `berghald-server` (Worker) and `berghald-vefstjorn` (browser) in the `norduo-au` org, EU region, IP storage off.
 - **DSNs:** `SENTRY_DSN` (Worker project) and `SENTRY_ADMIN_DSN` (Vefstjórn project), set with the commands in [Secrets](#secrets).
+- **A run warns "Source maps for … not uploaded":** Sentry was down (or refused the token) for all four tries, and the deploy went on without them. The site is fine; stack traces from that version stay minified. The next deploy uploads maps for its own build. If it keeps happening with Sentry up, check `SENTRY_AUTH_TOKEN`.
 - **Read issues and events** (agents: the `sentry` CLI, signed in once by the user). `statsPeriod` takes only `24h` or `14d`:
 
   ```sh
