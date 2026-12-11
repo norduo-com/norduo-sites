@@ -1,35 +1,73 @@
 #!/usr/bin/env bash
 # Usage: smoke.sh <base url>. Run after a deploy.
-# Fails if the home page or any /assets file it links isn't 200 (a page cached from an older
-# deploy links hashed files that no longer exist), or if an unknown URL isn't a 404.
+# Fails if the home page isn't 200, may be kept by a browser, never comes from the edge cache, or
+# links an /assets file that isn't 200, or if an unknown URL isn't a 404.
+# For a few seconds after a deploy a request can still reach the previous version, whose page links
+# files the new one doesn't have. So a failed pass is run again, starting from a freshly fetched
+# home page, and the script fails only if no whole pass succeeds.
 set -euo pipefail
 base=${1%/}
-fail=0
+attempts=${SMOKE_ATTEMPTS:-6}
+delay=${SMOKE_RETRY_DELAY:-10}
 
-fetch_status() { # <path>
-  curl -s -o /dev/null -w '%{http_code}' --retry 3 --retry-all-errors "$base$1"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+fetch() { # <path> <body file> <headers file>; prints the status, 000 if the transfer failed
+  local status
+  status=$(curl -s -o "$2" -D "$3" -w '%{http_code}' --max-time 20 "$base$1") || status=000
+  echo "$status"
 }
 
 check() { # <expected status> <path>
   local status
-  status=$(fetch_status "$2")
-  # A hashed asset can 404 for a moment while the new version rolls out to every data centre,
-  # so an /assets file that 404s is tried once more after a pause.
-  if [ "$status" = 404 ] && [ "$1" = 200 ] && [[ $2 == /assets/* ]]; then
-    echo "404 $2, retrying in ${SMOKE_RETRY_DELAY:-30}s"
-    sleep "${SMOKE_RETRY_DELAY:-30}"
-    status=$(fetch_status "$2")
-  fi
+  status=$(fetch "$2" /dev/null /dev/null)
   echo "$status $2"
-  [ "$status" = "$1" ] || fail=1
+  [ "$status" = "$1" ]
 }
 
-html=$(curl -sf --retry 3 --retry-all-errors "$base/")
-assets=$(grep -oE '/assets/[^"'"'"' )]+\.(css|js)' <<<"$html" | sort -u)
-[ -n "$assets" ] || { echo "no /assets links on $base/"; exit 1; }
+header() { # <name>; its line in the last home page response, if sent
+  grep -i "^$1:" "$tmp/headers" | tr -d '\r' || true
+}
 
-check 200 /
-for a in $assets; do check 200 "$a"; done
-check 404 /smoke-test-missing-page
+# The first request after a deploy renders the page; later ones come from the edge cache, whose
+# headers the zone's settings can rewrite. So / is fetched until one is a cache hit, and every
+# answer's cache-control is checked.
+check_home() { # leaves the page in $tmp/home
+  local status cache hit
+  for _ in 1 2 3 4 5; do
+    status=$(fetch / "$tmp/home" "$tmp/headers")
+    hit=$(header cf-cache-status)
+    echo "$status / ${hit:-(not from the edge cache)}"
+    [ "$status" = 200 ] || return 1
+    cache=$(header cache-control)
+    if [[ $cache != *no-cache* ]]; then
+      echo "browsers may keep / past the next deploy: ${cache:-no cache-control header}"
+      return 1
+    fi
+    if [[ $hit == *HIT ]]; then return 0; fi
+    sleep "${SMOKE_HIT_DELAY:-1}"
+  done
+  echo "/ never came from the edge cache"
+  return 1
+}
 
-exit $fail
+smoke() { # one pass; every asset is checked, so the log names all that are missing
+  local assets asset ok=0
+  check_home || return 1
+  assets=$(grep -oE '/assets/[^"'"'"' )]+\.(css|js)' "$tmp/home" | sort -u || true)
+  [ -n "$assets" ] || { echo "no /assets links on $base/"; return 1; }
+  for asset in $assets; do check 200 "$asset" || ok=1; done
+  check 404 /smoke-test-missing-page || ok=1
+  return $ok
+}
+
+for ((attempt = 1; attempt <= attempts; attempt++)); do
+  if smoke; then exit 0; fi
+  if ((attempt < attempts)); then
+    echo "attempt $attempt of $attempts failed, retrying in ${delay}s"
+    sleep "$delay"
+  fi
+done
+echo "smoke test failed after $attempts attempts"
+exit 1

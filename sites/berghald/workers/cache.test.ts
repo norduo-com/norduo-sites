@@ -156,6 +156,51 @@ describe('withPageCache', () => {
     expect(store.size).toBe(1)
   })
 
+  // A browser that kept a page would show it after a deploy, with its /assets files gone (#150).
+  it.each([200, 404])(
+    'tells the browser to revalidate a %i, rendered or from the cache',
+    async (status) => {
+      const store = stubCaches()
+      const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+      const waits: Promise<unknown>[] = []
+      const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+      const render = vi.fn(() => Promise.resolve(new Response('page', { status })))
+      const get = () => withPageCache(new Request('https://berghald.is/'), env, ctx, render)
+
+      const rendered = await get()
+      await Promise.all(waits)
+      const cached = await get()
+
+      expect(render).toHaveBeenCalledTimes(1)
+      for (const res of [rendered, cached]) {
+        expect(res.status).toBe(status)
+        expect(res.headers.get('cache-control')).toBe('private, no-cache')
+        expect(await res.text()).toBe('page')
+      }
+      // The edge copy keeps its TTL: its key changes with every deploy.
+      const [stored] = [...store.values()]
+      expect(stored?.headers.get('cache-control')).toMatch(/^public, max-age=\d+$/)
+    },
+  )
+
+  it('renders again after a deploy, so a cached page never outlives its assets', async () => {
+    stubCaches()
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+
+    const bodies: string[] = []
+    for (const id of ['d1', 'd2']) {
+      const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id } } as unknown as Env
+      const res = await withPageCache(new Request('https://berghald.is/'), env, ctx, () =>
+        Promise.resolve(new Response(`built by ${id}`)),
+      )
+      await Promise.all(waits)
+      bodies.push(await res.text())
+    }
+
+    expect(bodies).toEqual(['built by d1', 'built by d2'])
+  })
+
   it('serves a 404 from the cache on the second request, for at most an hour', async () => {
     const store = stubCaches()
     const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
