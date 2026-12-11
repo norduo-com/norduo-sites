@@ -5,7 +5,7 @@ description: Calm, premium landscaping site. Warm off-white canvas, white cards,
 colors:
   ink: '#14181A'
   muted: '#5C6460'
-  bg: '#F4F5F1'
+  bg: '#ECEEE8'
   card: '#FFFFFF'
   green: '#2F5A36'
   deep: '#23452A'
@@ -51,7 +51,7 @@ Tailwind theme colours in `app/app.css` (`bg-ink`, `text-muted`, `border-line`, 
 | ------- | --------- | ------------------------------------------------------------------------------------ |
 | `ink`   | `#14181A` | Text, dark boxes, `btn-dark`, pressed chips, footer, mobile bar                      |
 | `muted` | `#5C6460` | Secondary text, card descriptions, `lead` on light                                   |
-| `bg`    | `#F4F5F1` | Page background, form box fill                                                       |
+| `bg`    | `#ECEEE8` | Page background, form box fill. Vefstjórn stays on `#F4F5F1`                         |
 | `card`  | `#FFFFFF` | Cards, inputs                                                                        |
 | `green` | `#2F5A36` | Eyebrows and icons on light, switch-on, header gradient mid stop                     |
 | `deep`  | `#23452A` | Flat green boxes (CTA, quote), menu overlay                                          |
@@ -72,7 +72,7 @@ Tailwind theme colours in `app/app.css` (`bg-ink`, `text-muted`, `border-line`, 
 | `#DCE8D3`              | Pale-green icon circles (values, steps before reached) |
 | `#E6EFF9` on `#1F477F` | Season chip (the only blue)                            |
 | `#3A413D`              | Long-form body text on policy pages                    |
-| `#EDEFEA`              | Table header fill                                      |
+| `#E5E8E1`              | Table header fill                                      |
 | `#EEF5E6`              | Drop-zone drag-over fill                               |
 | `#C9CEC8`              | Switch track off                                       |
 | `rgb(20 24 26 / .16)`  | Dimmed words in the scroll-lit intro text              |
@@ -224,7 +224,7 @@ Each page is a header box followed by sections; every section starts with an eye
 - **Project page (built, differs):** media grid `2fr 1fr` (one large + two small tiles, `rounded-card`, height `clamp(320px,42vw,600px)`; 1 or 2 photos reflow; a video tile gets a 64px `acc` play button; tiles open the lightbox; a white pill caption bottom-left), then body `1fr 340px` (eyebrow, `h2`, paragraphs 18px `muted` | sticky facts card), prev/next row under a `line` hairline (12px uppercase labels, titles, right-aligned next), then "more projects" 3-up. Repo, by the owner's choice: facts and text come first, the photos below them. The gallery (`.gallery`) is rows of tiles in each photo's own shape, at most 420px tall from 768px and one column on phones. Also in the repo: no lightbox; facts left and text right; prev/next are underlined links with no hairline or labels; no "more projects".
 - **Thank-you (built, differs):** the green panel with nav and a centred block (min height `min(860px, 100svh - 2g)`; wider than 760px and 521–820px high, the circle is 80px, the gaps `cp` and the `h1` `clamp(40px,min(5.4vw,7svh),64px)` so it all fits; phones scroll): 112px `acc` circle with a drawn check and two expanding rings (repo: static circle and check), `h1` (`clamp(40px,5.4vw,80px)` / 1.05), `lead` (`white/85`, links underlined), a 3-column "what happens next" list under a `white/25` rule (small `acc` number, 500 title, 14px `white/75` text; stacks on mobile), then `btn-acc` + `btn-line`. Items fade in staggered (not built).
 - **404 (built):** panel header with eyebrow, `h1`, lead and `btn-acc` + `btn-line`; below, a `rounded-card` photo (min height `clamp(280px,40vw,520px)`) with a white caption chip bottom-left (16px/500 title, 14px text, 16px radius).
-- **Policy pages (built):** panel header, then `260px` sticky contents list (links 15, `muted`, hover white pill) beside prose (max 760px). Cookie table: white, 16px radius, 15px, `#EDEFEA` header, `line` row rules, horizontal scroll under 560px. Stacks at 960 (repo) / 1100 (prototype), contents list becoming wrapped pills.
+- **Policy pages (built):** panel header, then `260px` sticky contents list (links 15, `muted`, hover white pill) beside prose (max 760px). Cookie table: white, 16px radius, 15px, `#E5E8E1` header, `line` row rules, horizontal scroll under 560px. Stacks at 960 (repo) / 1100 (prototype), contents list becoming wrapped pills.
 
 ## 7. Depth and imagery
 
@@ -283,6 +283,7 @@ Prototype vs repo today. Prototype wins for the look unless noted; fix when touc
 | Area                              | Prototype                                                                                              | Repo                                                                                                                                                              |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Breakpoints                       | 1100 / 760                                                                                             | Tailwind `lg` 1024, `md` 768; `app.css` has 1100, 960, 760; tokens at 767                                                                                         |
+| Page background                   | `bg` `#F4F5F1`, table header `#EDEFEA`                                                                 | `#ECEEE8` and `#E5E8E1`, so white cards stand out more (owner's choice, intentional, keep)                                                                        |
 | `.eyebrow`, `.lead`               | Default colour built in                                                                                | Colourless; add `text-green`/`text-acc`, `text-muted`                                                                                                             |
 | `.btn`                            | Transparent border on all variants, colour transitions                                                 | Lift and arrow nudge; no border/transition on colour                                                                                                              |
 | Focus ring                        | `ink`, radius 8, `acc` in dark boxes                                                                   | `currentColor`, no radius                                                                                                                                         |
