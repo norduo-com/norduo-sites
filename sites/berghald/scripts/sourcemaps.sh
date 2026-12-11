@@ -6,9 +6,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 if [[ -n "${SENTRY_AUTH_TOKEN:-}" ]]; then
-  sentry-cli sourcemaps inject build/client build/server
-  sentry-cli sourcemaps upload --org norduo-au --project berghald-vefstjorn build/client
-  sentry-cli sourcemaps upload --org norduo-au --project berghald-server build/server
+  # A stored `sentry auth login` would otherwise win over SENTRY_AUTH_TOKEN.
+  export SENTRY_FORCE_ENV_TOKEN=1
+  export SENTRY_ORG=norduo-au
+  sentry sourcemap inject build/client
+  sentry sourcemap inject build/server
+  # --no-wait: in CI the CLI would otherwise hold the deploy until Sentry has processed the files.
+  SENTRY_PROJECT=berghald-vefstjorn sentry sourcemap upload --no-wait build/client
+  SENTRY_PROJECT=berghald-server sentry sourcemap upload --no-wait build/server
 else
   echo "SENTRY_AUTH_TOKEN is not set: source maps are not uploaded."
 fi

@@ -20,6 +20,3 @@ updates:
       # The types must match the Node version in .nvmrc.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
-      # 4.x renames the binary that sites/*/scripts/sourcemaps.sh calls (#149).
-      - dependency-name: '@sentry/cli'
-        update-types: ['version-update:semver-major']
