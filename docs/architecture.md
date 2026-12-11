@@ -166,7 +166,8 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 - **Secrets:** GitHub Actions secrets for CI/deploy (Cloudflare API token and account ID, in the `production` environment), and `wrangler secret` for runtime secrets (Sentry DSN, Turnstile secret, etc.). Nothing secret is committed; this is a public repo.
 - **Backups:**
   - D1 Time Travel gives 30 days of point-in-time restore.
-  - A nightly Cron Trigger also exports D1 to a bucket of its own (`berghald-backups`, EU jurisdiction), one object per table (`YYYY-MM-DD/<table>.json`), kept 90 days by its lifecycle rule. Each table is written on its own, and a Sentry cron monitor alerts when a night fails or doesn't run. `enquiries` is left out: customers' personal data follows its own retention (§5), and Time Travel covers it for 30 days. Photos and videos have no second copy. Restore steps: `docs/ops.md`.
+  - A nightly Cron Trigger also exports D1 to a bucket of its own (`berghald-backups`, EU jurisdiction), one object per table (`YYYY-MM-DD/<table>.json`), kept 90 days by its lifecycle rule. Each table is written on its own, and a Sentry cron monitor alerts when a night fails or doesn't run. `enquiries` is left out: customers' personal data follows its own retention (§5), and Time Travel covers it for 30 days. Restore steps: `docs/ops.md`.
+  - The same run copies new photos and videos to `berghald-media-copy` (EU jurisdiction), a limited number a night to stay within the free plan. It takes the files with a `media` row, so never enquiry photos. The copy has no lifecycle rule and nothing is deleted from it automatically.
 
 ## 9. Quality & tooling
 

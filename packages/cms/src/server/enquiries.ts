@@ -532,10 +532,10 @@ export async function deleteEnquiry(env: EnquiryBindings, id: string): Promise<v
 
 /*
  * Per night, so one run stays inside the free plan's 50 D1 queries per invocation. The cron
- * also runs the backup (4 queries) and the translation retry, in the same invocation. A
- * delivery costs about 5 queries (claim, recipients, services twice, status), a deletion 1,
- * plus 3 selects: 4 × 5 + 6 + 3 = 29, so about 33 with the backup. Whatever is left over waits
- * for the next night.
+ * also runs the backup (5 queries with the media copy) and the translation retry, in the same
+ * invocation. A delivery costs about 5 queries (claim, recipients, services twice, status), a
+ * deletion 1, plus 3 selects: 4 × 5 + 6 + 3 = 29, so about 34 with the backup. Whatever is left
+ * over waits for the next night.
  */
 const DELETE_BATCH = 6
 /** Emails sent per night, failed ones first, then enquiries whose browser stopped. */

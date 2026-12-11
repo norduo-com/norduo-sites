@@ -17,6 +17,7 @@ import cms from '../cms.config'
 import { backupToR2 } from './backup'
 import { withPageCache } from './cache'
 import { enquiryHooks } from './enquiries'
+import { copyMedia } from './media-copy'
 import { withRobots } from './robots'
 import { shareImage } from './share'
 
@@ -73,10 +74,12 @@ export default Sentry.withSentry(
     fetch: app.fetch,
     scheduled(controller, env, ctx) {
       // A Sentry cron monitor: it alerts when a run fails, and when a night has no run at all.
+      const report = (error: Error) => void Sentry.captureException(error)
       ctx.waitUntil(
         Sentry.withMonitor(
           'berghald-backup',
-          () => backupToR2(env, (error) => void Sentry.captureException(error)),
+          // `finally`: the photos are copied even when a table failed; either fails the run.
+          () => backupToR2(env, report).finally(() => copyMedia(env, report)),
           {
             schedule: { type: 'crontab', value: controller.cron },
             // Minutes late before a run counts as missed, and minutes before it counts as hung.
