@@ -1,5 +1,5 @@
 import { documents, media, mediaRefs } from '../db/schema'
-import { bumpContentVersion } from './translate'
+import { bumpContentVersion } from './content-version'
 import type { Db } from './types'
 
 /** R2 prefixes that hold content; `backups/` is left alone. */

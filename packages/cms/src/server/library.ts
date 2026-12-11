@@ -4,8 +4,8 @@ import { documents, media, mediaRefs } from '../db/schema'
 import type { CmsConfig } from '../define'
 import type { Fields } from '../fields'
 import { type MediaUse, mediaUsesOf, removeFromGalleries } from '../media'
+import { bumpContentVersion } from './content-version'
 import { isConflict, nextVersion, unlessChanged } from './guard'
-import { bumpContentVersion } from './translate'
 import { type Db, fieldsOfDocument } from './types'
 
 /* Myndasafn: every photo and video, where each is used, alt text and deleting. */

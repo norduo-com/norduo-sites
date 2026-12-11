@@ -1,7 +1,7 @@
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/d1'
 
-import { documents, siteMeta } from '../db/schema'
+import { documents } from '../db/schema'
 import type { CmsConfig } from '../define'
 import type { Fields } from '../fields'
 import {
@@ -13,6 +13,7 @@ import {
   translatableLeaves,
   type Translations,
 } from '../translate'
+import { bumpContentVersion } from './content-version'
 
 /*
  * Machine translation runs after the save is in D1 (in `waitUntil`, or the nightly cron),
@@ -147,8 +148,6 @@ export function workersAiTranslator(
 export const fakeTranslator: Translator = ({ segments, to }) =>
   Promise.resolve(segments.map((s) => `[${to}] ${s}`))
 
-type Db = ReturnType<typeof drizzle>
-
 /**
  * Translates the pending texts of one document into one locale and writes them, unless the
  * row changed meanwhile (then the next save or the cron picks them up). Never throws.
@@ -251,13 +250,6 @@ export async function translateDocument(
     console.warn('translation failed', { type: doc.type, slug: doc.slug, error: String(err) })
     return true
   }
-}
-
-export function bumpContentVersion(db: Db) {
-  return db
-    .insert(siteMeta)
-    .values({ key: 'content_version', value: 1 })
-    .onConflictDoUpdate({ target: siteMeta.key, set: { value: sql`${siteMeta.value} + 1` } })
 }
 
 /**

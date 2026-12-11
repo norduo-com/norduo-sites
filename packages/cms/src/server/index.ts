@@ -4,6 +4,7 @@ import { z } from 'zod'
 
 import type { CmsConfig } from '../define'
 import { verifyAccessJwt } from './access'
+import { bumpContentVersion } from './content-version'
 import {
   createDocument,
   deleteDocument,
@@ -32,7 +33,6 @@ import { resetContent } from './reset'
 import { guardRunMode, runMode } from './run-mode'
 import { makeShareImagesFor, type ShareImageHook } from './share'
 import {
-  bumpContentVersion,
   fakeTranslator,
   retryPendingTranslations,
   translateDocument,
@@ -43,6 +43,7 @@ import { fieldsOfDocument } from './types'
 import { completeVideo, presignVideo, putLocalVideo } from './video'
 
 export { hasMetadata, stripMetadata } from '../metadata'
+export { contentVersion } from './content-version'
 export { type AdminDocument } from './documents'
 export {
   deleteEnquiry,
@@ -59,7 +60,7 @@ export { type AdminMedia, type MediaUseRef, type MediaUses } from './library'
 export { createImageRoute, mediaByIds, negotiateFormat } from './media'
 export { type Overview } from './overview'
 export { grantPreview, PREVIEW_PARAM, type PreviewGrant } from './preview'
-export { contentVersion, getPage, getSingleton, listPublished, pageHeaders } from './read'
+export { getPage, getSingleton, listPublished, pageHeaders } from './read'
 export { guardRunMode, type RunMode, runMode } from './run-mode'
 export {
   createShareRoute,
