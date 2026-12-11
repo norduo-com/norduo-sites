@@ -249,12 +249,14 @@ function DocumentScreen({
     )
   }, [api, type, name])
 
+  const aside = note ? <Note text={note} /> : null
+
   return (
     <section className="max-w-6xl gap-6 flex flex-col">
       <PageHead heading={heading} back={back} />
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
       {!doc && !loadError && <p>{t('list.loading')}</p>}
-      {doc && (
+      {doc ? (
         <LocalizedEditor
           api={api}
           type={type}
@@ -264,8 +266,10 @@ function DocumentScreen({
           doc={doc}
           previewPath={previewPath}
           onSaved={() => undefined}
-          aside={note && <Note text={note} />}
+          aside={aside}
         />
+      ) : (
+        aside
       )}
     </section>
   )

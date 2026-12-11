@@ -299,6 +299,13 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
     : slug === null
       ? { slug: null, status: 'draft', data: {}, updatedAt: null }
       : (created ?? found ?? null)
+  // Beside the form, or on their own while there is none.
+  const aside = (
+    <>
+      <ListMessages warnings={list.warnings} />
+      {list.note && <Note text={list.note} />}
+    </>
+  )
 
   return (
     <section aria-labelledby={`${name}-item-heading`} className="max-w-6xl gap-6 flex flex-col">
@@ -310,7 +317,7 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
       {!items && !loadError && <p>{t('list.loading')}</p>}
       {slug !== null && items && !found && !created && <p role="alert">{t('editor.notFound')}</p>}
-      {current && (
+      {current ? (
         <LocalizedEditor
           api={api}
           type={name}
@@ -328,13 +335,10 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
           onDeleted={() => {
             window.location.assign(listHref)
           }}
-          aside={
-            <>
-              <ListMessages warnings={list.warnings} />
-              {list.note && <Note text={list.note} />}
-            </>
-          }
+          aside={aside}
         />
+      ) : (
+        aside
       )}
     </section>
   )

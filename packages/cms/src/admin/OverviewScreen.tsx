@@ -12,6 +12,8 @@ import { screenIcon } from './screenIcon'
 
 type Edit = Overview['recent'][number]
 
+const TWO_COLUMNS = 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+
 /** Greeting key for an hour of the day (0–23). */
 export function greetingFor(hour: number): 'morning' | 'day' | 'evening' {
   if (hour >= 5 && hour < 12) return 'morning'
@@ -84,6 +86,9 @@ export function OverviewScreen({
             singletons[type]?.showUnder === PAGES_SCREEN ? t('nav.pages') : '',
           ]
 
+  // Beside each other only when there are both latest edits and shortcuts to show.
+  const twoColumns = !loadError && shortcuts.length > 0
+
   const shortcutIcon = (to: string) => {
     const [screen = '', sub] = to.split('/')
     return sub === NEW_ITEM ? 'plus' : screenIcon(config, screen)
@@ -122,7 +127,7 @@ export function OverviewScreen({
         </section>
       )}
 
-      <div className="lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] grid items-start gap-grid">
+      <div className={`grid items-start gap-grid ${twoColumns ? TWO_COLUMNS : ''}`}>
         {overview && (
           <section aria-labelledby="recent-heading" className="vs-card">
             <h2 id="recent-heading">{t('overview.recent')}</h2>
@@ -152,7 +157,7 @@ export function OverviewScreen({
         )}
 
         {shortcuts.length > 0 && (
-          <div className="vs-card lg:col-start-2 lg:row-start-1">
+          <div className={`vs-card ${twoColumns ? 'lg:col-start-2 lg:row-start-1' : ''}`}>
             <h2>{t('overview.shortcuts')}</h2>
             <nav aria-label={t('overview.shortcuts')}>
               <ul className="gap-2 flex flex-col">

@@ -237,6 +237,13 @@
     background: var(--color-vs-surface);
     padding: var(--spacing-tp);
   }
+  /* A card inside a card (a block being translated) is drawn as a box, so its edge shows. */
+  .vs-card .vs-card {
+    border: 1px solid var(--color-vs-line);
+    border-radius: var(--radius-img);
+    background: var(--color-vs-subtle);
+    padding: var(--spacing-cp);
+  }
   .vs-btn {
     display: inline-flex;
     height: 44px;
@@ -358,7 +365,8 @@
   }
   .vs-input:focus-visible {
     border-color: var(--color-vs-ink);
-    outline: none;
+    /* Unseen, but forced colours draw it, where the border and shadow are lost. */
+    outline: 2px solid transparent;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-vs-ink) 10%, transparent);
   }
   .vs-input[aria-invalid='true'] {
@@ -593,8 +601,10 @@
     line-height: 1.6;
     overflow-wrap: anywhere;
   }
+  /* The editor's border shows focus; the outline is for forced colours, inside the clip. */
   .vs .vs-rte-body:focus-visible {
-    outline: none;
+    outline: 2px solid transparent;
+    outline-offset: -2px;
   }
   .vs-rte-body > * + * {
     margin-top: 10px;
@@ -833,5 +843,47 @@
     margin-left: auto;
     flex: none;
     color: var(--color-vs-muted);
+  }
+}
+
+/* Last, so these win over the rules above. */
+@layer components {
+  @media (prefers-reduced-motion: reduce) {
+    .vs-btn,
+    .vs-stat,
+    .vs-switch,
+    .vs-switch::after {
+      transition: none;
+    }
+    .vs-btn:hover:not(:disabled),
+    .vs-stat:hover {
+      transform: none;
+    }
+  }
+  /*
+   * Windows contrast themes drop backgrounds, which is how state is drawn here: show the
+   * real inputs again, and outline what is current.
+   */
+  @media (forced-colors: active) {
+    .vs-switch {
+      width: 20px;
+      height: 20px;
+      appearance: auto;
+    }
+    .vs-switch::after {
+      content: none;
+    }
+    .vs-pill input,
+    .vs-seg input {
+      position: static;
+      margin-right: 8px;
+      appearance: auto;
+      opacity: 1;
+    }
+    .vs-nav a[aria-current='page'],
+    .vs-item[aria-current='true'],
+    .vs-pill[aria-selected='true'] {
+      border: 3px solid Highlight;
+    }
   }
 }

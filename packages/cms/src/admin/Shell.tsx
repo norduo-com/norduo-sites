@@ -36,6 +36,9 @@ export function Shell({
   const opener = useRef<HTMLButtonElement>(null)
   const closer = useRef<HTMLButtonElement>(null)
   const drawer = useId()
+  const close = () => {
+    setOpen(false)
+  }
   const brand = logo ? <img src={logo} alt={siteName} /> : <span>{siteName}</span>
 
   useEffect(() => {
@@ -46,15 +49,15 @@ export function Shell({
       if (e.key === 'Escape') setOpen(false)
     }
     // The stylesheet's breakpoint: past it there is no drawer to be open.
-    const wide = window.matchMedia('(min-width: 901px)')
+    const narrow = window.matchMedia('(max-width: 900px)')
     const onResize = () => {
-      if (wide.matches) setOpen(false)
+      if (!narrow.matches) setOpen(false)
     }
     document.addEventListener('keydown', onKey)
-    wide.addEventListener('change', onResize)
+    narrow.addEventListener('change', onResize)
     return () => {
       document.removeEventListener('keydown', onKey)
-      wide.removeEventListener('change', onResize)
+      narrow.removeEventListener('change', onResize)
       returnTo?.focus()
     }
   }, [open])
@@ -79,7 +82,8 @@ export function Shell({
       </header>
       <div id={drawer} className="vs-side" data-open={open || undefined}>
         <div className="vs-side-head">
-          <a href={home} className="vs-brand">
+          {/* Links close it too, so Back doesn't restore the page with the drawer open. */}
+          <a href={home} className="vs-brand" onClick={close}>
             {brand}
             <span className="vs-kicker">{title}</span>
           </a>
@@ -88,16 +92,19 @@ export function Shell({
             type="button"
             className="vs-menu-btn"
             aria-label={t('nav.close')}
-            onClick={() => {
-              setOpen(false)
-            }}
+            onClick={close}
           >
             <Icon name="close" />
           </button>
         </div>
         <nav aria-label={t('nav.label')} className="vs-nav">
           {items.map((item) => (
-            <a key={item.href} href={item.href} aria-current={item.current ? 'page' : undefined}>
+            <a
+              key={item.href}
+              href={item.href}
+              aria-current={item.current ? 'page' : undefined}
+              onClick={close}
+            >
               <Icon name={item.icon} />
               {item.label}
             </a>
@@ -106,13 +113,7 @@ export function Shell({
       </div>
       {open && (
         // Pointer only; keyboards have Escape and the close button.
-        <div
-          className="vs-scrim"
-          aria-hidden="true"
-          onClick={() => {
-            setOpen(false)
-          }}
-        />
+        <div className="vs-scrim" aria-hidden="true" onClick={close} />
       )}
       <main className="vs-main" inert={open}>
         {children}

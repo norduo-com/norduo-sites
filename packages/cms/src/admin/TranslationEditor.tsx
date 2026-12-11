@@ -116,6 +116,7 @@ export function LocalizedEditor(props: EditorProps) {
           role="tabpanel"
           id={`${tabsId}-${locale}-panel`}
           aria-labelledby={`${tabsId}-${locale}`}
+          className="vs-col max-w-3xl"
         >
           <TranslationEditor
             key={opened}
@@ -127,6 +128,7 @@ export function LocalizedEditor(props: EditorProps) {
             fields={shown}
             previewPath={props.previewPath}
           />
+          {props.aside}
         </div>
       )}
     </div>
@@ -224,7 +226,7 @@ function TranslationEditor({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="vs-card max-w-3xl">
+    <form onSubmit={submit} noValidate className="vs-card">
       <p className="vs-sub">{t('translation.help')}</p>
       {Object.entries(fields).map(([name, field]) => {
         const state = touched.includes(name) ? undefined : stateOf(translations, name)
