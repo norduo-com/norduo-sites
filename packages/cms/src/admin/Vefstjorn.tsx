@@ -8,10 +8,11 @@ import { type AdminApi, adminApi, ApiError } from './api'
 import { CollectionScreen } from './CollectionScreen'
 import { AdminContext } from './context'
 import type { EditorDoc } from './Editor'
-import type { IconName } from './Icon'
 import { MediaScreen } from './MediaScreen'
 import { Note } from './Notices'
 import { OverviewScreen } from './OverviewScreen'
+import { PageHead } from './PageHead'
+import { screenIcon } from './screenIcon'
 import { Shell } from './Shell'
 import { LocalizedEditor } from './TranslationEditor'
 
@@ -67,16 +68,6 @@ export function Vefstjorn({
         : Object.hasOwn(config.collections, id)
           ? t(collectionLabelKey(id), { ns: 'cms' })
           : t(singletonLabelKey(id), { ns: 'cms' })
-
-  const iconOf = (id: string): IconName =>
-    config.admin?.icons?.[id] ??
-    (id === MEDIA_SCREEN
-      ? 'gallery'
-      : id === PAGES_SCREEN
-        ? 'doc'
-        : Object.hasOwn(config.collections, id)
-          ? 'list'
-          : 'gear')
 
   const collection = Object.hasOwn(config.collections, screen)
     ? config.collections[screen]
@@ -144,7 +135,7 @@ export function Vefstjorn({
           ...menu.map((id) => ({
             href: `${base}/${id}`,
             label: labelOf(id),
-            icon: iconOf(id),
+            icon: screenIcon(config, id),
             current: screen === id,
           })),
         ]}
@@ -197,21 +188,14 @@ function PagesScreen({
 }) {
   const { t } = useTranslation('vefstjorn')
   return (
-    <section aria-labelledby="pages-heading" className="max-w-2xl gap-3 flex flex-col">
-      <h1 id="pages-heading" className="text-2xl">
-        {t('nav.pages')}
-      </h1>
-      <ul className="gap-1 flex flex-col">
+    <section aria-labelledby="pages-heading" className="max-w-3xl gap-6 flex flex-col">
+      <PageHead id="pages-heading" heading={t('nav.pages')} />
+      <ul className="vs-menu">
         {items.map((item) => (
           <li key={item.name}>
-            <a
-              href={`${base}/${PAGES_SCREEN}/${item.name}`}
-              className="gap-3 rounded-lg bg-white px-3 py-2 hover:bg-neutral-50 flex items-center justify-between"
-            >
+            <a href={`${base}/${PAGES_SCREEN}/${item.name}`} className="vs-item">
               <span>{item.label}</span>
-              {item.route && (
-                <code className="font-mono text-sm text-neutral-500">{item.route}</code>
-              )}
+              {item.route && <code className="vs-help font-mono">{item.route}</code>}
             </a>
           </li>
         ))}

@@ -6,7 +6,9 @@ import { collectionLabelKey, noteKey } from '../labels'
 import type { AdminDocument } from '../server'
 import type { AdminApi } from './api'
 import type { EditorDoc, SavedDoc } from './Editor'
-import { Badges, ListMessages, Note } from './Notices'
+import { Icon } from './Icon'
+import { Badges, ListMessages, Note, StatusTag } from './Notices'
+import { PageHead } from './PageHead'
 import { LocalizedEditor } from './TranslationEditor'
 
 const NEW = Symbol('new')
@@ -92,23 +94,6 @@ const listed = (doc: AdminDocument): ListedDoc => ({
   data: doc.data,
 })
 
-function StatusTag({ status }: { status: AdminDocument['status'] }) {
-  const { t } = useTranslation('vefstjorn')
-  return (
-    <span
-      className={
-        status === 'published'
-          ? 'bg-green-100 px-2 text-sm text-green-900 rounded-full'
-          : 'bg-neutral-200 px-2 text-sm text-neutral-700 rounded-full'
-      }
-    >
-      {t(`status.${status}`)}
-    </span>
-  )
-}
-
-const primaryButton = 'rounded-lg bg-neutral-900 px-3 py-1.5 text-white'
-
 /**
  * Split layout: the collection's items on the left, the selected one's editor beside it.
  * Each item saves on its own with its own Drög/Birt.
@@ -135,82 +120,93 @@ function SplitScreen({ api, name, collection, sub }: Props) {
       : (items?.find((i) => i.slug === selected) ?? null)
 
   return (
-    <div className="gap-6 lg:grid-cols-[minmax(16rem,22rem)_1fr] grid">
-      <section aria-labelledby={`${name}-heading`} className="gap-3 flex flex-col">
-        <div className="gap-3 flex items-center justify-between">
-          <h1 id={`${name}-heading`} className="text-2xl">
-            {heading}
-          </h1>
+    <div className="gap-6 flex flex-col">
+      <PageHead
+        id={`${name}-heading`}
+        heading={heading}
+        actions={
           <button
             type="button"
             onClick={() => {
               open(NEW)
             }}
-            className={primaryButton}
+            className="vs-btn"
           >
+            <Icon name="plus" size={18} />
             {t('actions.new')}
           </button>
-        </div>
-        <ListMessages notice={list.notice} warnings={list.warnings} />
-        {list.note && <Note text={list.note} />}
-        {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
-        {!items && !loadError && <p>{t('list.loading')}</p>}
-        {items?.length === 0 && <p className="text-neutral-500">{t('list.empty')}</p>}
-        {items && items.length > 0 && (
-          <ul className="gap-1 flex flex-col">
-            {items.map((doc) => (
-              <li key={doc.slug}>
-                <button
-                  type="button"
-                  aria-current={selected === doc.slug ? 'true' : undefined}
-                  onClick={() => {
-                    open(doc.slug)
-                  }}
-                  className="gap-3 rounded-lg bg-white px-3 py-2 aria-current:ring-neutral-900 flex w-full flex-wrap items-center justify-between text-left aria-current:ring-2"
-                >
-                  <span>{list.titleOf(doc)}</span>
-                  <span className="gap-2 flex flex-wrap items-center">
-                    <Badges badges={badgesOf(collection, listed(doc))} />
-                    {drafts && <StatusTag status={doc.status} />}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        }
+      />
+      <ListMessages notice={list.notice} warnings={list.warnings} />
 
-      <section
-        aria-label={current?.slug === null ? t('editor.new') : heading}
-        className="bg-white rounded-card p-tp"
-      >
-        {current ? (
-          <>
-            {current.slug === null && <h2 className="mb-4 text-xl">{t('editor.new')}</h2>}
-            <LocalizedEditor
-              // A fresh editor per opened item, so unsaved edits never leak between items.
-              key={session}
-              api={api}
-              type={name}
-              owner={`collections.${name}`}
-              fields={collection.fields}
-              drafts={drafts}
-              preview={collection.preview}
-              doc={current}
-              onSaved={(saved) => {
-                list.saved(saved, current.slug)
-                setSelected(saved.slug)
-              }}
-              onDeleted={() => {
-                list.setItems((all) => all?.filter((i) => i.slug !== current.slug) ?? null)
-                setSelected(null)
-              }}
-            />
-          </>
-        ) : (
-          <p className="text-neutral-500">{t('editor.pick')}</p>
-        )}
-      </section>
+      <div className="lg:grid-cols-[minmax(15rem,20rem)_minmax(0,1fr)] grid items-start gap-grid">
+        <div className="min-w-0 flex flex-col gap-grid">
+          <section aria-labelledby={`${name}-heading`} className="vs-menu">
+            {loadError && (
+              <p role="alert" className="p-cp">
+                {t('errors.loadFailed')}
+              </p>
+            )}
+            {!items && !loadError && <p className="p-cp">{t('list.loading')}</p>}
+            {items?.length === 0 && <p className="vs-sub p-cp">{t('list.empty')}</p>}
+            {items && items.length > 0 && (
+              <ul className="gap-0.5 flex flex-col">
+                {items.map((doc) => (
+                  <li key={doc.slug}>
+                    <button
+                      type="button"
+                      aria-current={selected === doc.slug ? 'true' : undefined}
+                      onClick={() => {
+                        open(doc.slug)
+                      }}
+                      className="vs-item"
+                    >
+                      <span>{list.titleOf(doc)}</span>
+                      <span className="gap-2 flex flex-wrap items-center">
+                        <Badges badges={badgesOf(collection, listed(doc))} />
+                        {drafts && <StatusTag status={doc.status} />}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          {list.note && <Note text={list.note} />}
+        </div>
+
+        <section
+          aria-label={current?.slug === null ? t('editor.new') : heading}
+          className="vs-card"
+        >
+          {current ? (
+            <>
+              {current.slug === null && <h2>{t('editor.new')}</h2>}
+              <LocalizedEditor
+                // A fresh editor per opened item, so unsaved edits never leak between items.
+                key={session}
+                api={api}
+                type={name}
+                owner={`collections.${name}`}
+                fields={collection.fields}
+                drafts={drafts}
+                preview={collection.preview}
+                doc={current}
+                onSaved={(saved) => {
+                  list.saved(saved, current.slug)
+                  setSelected(saved.slug)
+                }}
+                onDeleted={() => {
+                  list.setItems((all) => all?.filter((i) => i.slug !== current.slug) ?? null)
+                  setSelected(null)
+                }}
+              />
+            </>
+          ) : (
+            <p className="vs-sub">{t('editor.pick')}</p>
+          )}
+        </section>
+      </div>
     </div>
   )
 }
@@ -225,45 +221,37 @@ function TableScreen({ api, name, collection, base }: Props) {
   const drafts = collection.drafts === true
 
   return (
-    <section aria-labelledby={`${name}-heading`} className="gap-4 flex flex-col">
-      <div className="gap-3 flex items-center justify-between">
-        <h1 id={`${name}-heading`} className="text-2xl">
-          {heading}
-        </h1>
-        <a href={`${base}/${name}/${NEW_ITEM}`} className={primaryButton}>
-          {t('actions.new')}
-        </a>
-      </div>
+    <section aria-labelledby={`${name}-heading`} className="gap-6 flex flex-col">
+      <PageHead
+        id={`${name}-heading`}
+        heading={heading}
+        actions={
+          <a href={`${base}/${name}/${NEW_ITEM}`} className="vs-btn">
+            <Icon name="plus" size={18} />
+            {t('actions.new')}
+          </a>
+        }
+      />
       <ListMessages notice={list.notice} warnings={list.warnings} />
       {list.note && <Note text={list.note} />}
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
       {!items && !loadError && <p>{t('list.loading')}</p>}
-      {items?.length === 0 && <p className="text-neutral-500">{t('list.empty')}</p>}
+      {items?.length === 0 && <p className="vs-sub">{t('list.empty')}</p>}
       {items && items.length > 0 && (
-        <div className="bg-white overflow-x-auto rounded-card">
-          <table className="w-full text-left">
-            <thead className="text-sm text-neutral-500">
+        <div className="vs-panel">
+          <table className="vs-table">
+            <thead>
               <tr>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  {t('table.title')}
-                </th>
-                <th scope="col" className="px-4 py-2 font-medium">
-                  {t('table.tags')}
-                </th>
-                {drafts && (
-                  <th scope="col" className="px-4 py-2 font-medium">
-                    {t('status.label')}
-                  </th>
-                )}
-                <th scope="col" className="px-4 py-2 font-medium">
-                  {t('table.updated')}
-                </th>
+                <th scope="col">{t('table.title')}</th>
+                <th scope="col">{t('table.tags')}</th>
+                {drafts && <th scope="col">{t('status.label')}</th>}
+                <th scope="col">{t('table.updated')}</th>
               </tr>
             </thead>
             <tbody>
               {items.map((doc) => (
-                <tr key={doc.slug} className="border-neutral-100 border-t">
-                  <th scope="row" className="px-4 py-2 font-normal">
+                <tr key={doc.slug}>
+                  <th scope="row">
                     <a
                       href={`${base}/${name}/${encodeURIComponent(doc.slug)}`}
                       className="hover:underline"
@@ -271,17 +259,15 @@ function TableScreen({ api, name, collection, base }: Props) {
                       {list.titleOf(doc)}
                     </a>
                   </th>
-                  <td className="px-4 py-2">
+                  <td>
                     <Badges badges={badgesOf(collection, listed(doc))} />
                   </td>
                   {drafts && (
-                    <td className="px-4 py-2">
+                    <td>
                       <StatusTag status={doc.status} />
                     </td>
                   )}
-                  <td className="px-4 py-2 text-sm text-neutral-600">
-                    {dateFormat.format(doc.updatedAt)}
-                  </td>
+                  <td className="text-vs-muted">{dateFormat.format(doc.updatedAt)}</td>
                 </tr>
               ))}
             </tbody>
