@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { ImageValue } from '../fields'
 import { imageUrl } from '../media'
 import { useAdmin } from './context'
+import { Icon } from './Icon'
 import { IMAGE_ACCEPT, UploadError, type UploadErrorCode, uploadImage } from './upload'
 
 /** One photo: pick a file, see it, replace or remove it. The upload starts on pick. */
@@ -42,14 +43,13 @@ export function ImageInput({
     }
   }
 
-  const button = 'rounded-lg border border-neutral-300 bg-white px-3 py-1.5 disabled:opacity-60'
   return (
     <div className="gap-2 flex flex-col items-start">
       {current && (
         <img
           src={imageUrl(current.mediaId, 480)}
           alt={t('image.preview')}
-          className="w-60 bg-neutral-100 aspect-[4/3] rounded-img object-cover"
+          className="vs-photo max-w-60"
         />
       )}
       <input
@@ -67,19 +67,20 @@ export function ImageInput({
           if (file) void pick(file)
         }}
       />
-      <div className="gap-3 flex flex-wrap items-center">
+      <div className="gap-2 flex flex-wrap items-center">
         <button
           type="button"
           disabled={busy}
-          className={button}
+          className="vs-btn vs-btn-sec"
           onClick={() => picker.current?.click()}
         >
+          <Icon name="upload" size={18} />
           {current ? t('image.replace') : t('image.choose')}
         </button>
         {current && !busy && (
           <button
             type="button"
-            className="rounded-lg px-3 py-1.5 text-red-700 hover:bg-red-50"
+            className="vs-link vs-link-danger"
             onClick={() => {
               onChange(undefined)
             }}
@@ -87,15 +88,15 @@ export function ImageInput({
             {t('image.remove')}
           </button>
         )}
-        <span aria-live="polite" className="text-sm text-neutral-500">
+        <span aria-live="polite" className="vs-help">
           {busy ? t('image.uploading') : ''}
         </span>
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="vs-error">
           {t(`image.errors.${error.code}`)}
           {error.detail && (
-            <span className="text-xs text-neutral-500 block">
+            <span className="vs-help block">
               {t('image.errorDetail', { detail: error.detail })}
             </span>
           )}

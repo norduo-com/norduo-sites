@@ -544,6 +544,10 @@
       grid-template-columns: minmax(0, 1fr) 340px;
     }
   }
+  /* A field with several parts that has a card to itself: its legend is the card's title. */
+  .vs-section > fieldset:only-child > legend {
+    font-size: 19px;
+  }
   .vs-rte {
     overflow: hidden;
     border: 1px solid var(--color-vs-border);

@@ -177,7 +177,7 @@ function SplitScreen({ api, name, collection, sub }: Props) {
 
         <section
           aria-label={current?.slug === null ? t('editor.new') : heading}
-          className="vs-card"
+          className="gap-4 min-w-0 flex flex-col"
         >
           {current ? (
             <>
@@ -203,7 +203,7 @@ function SplitScreen({ api, name, collection, sub }: Props) {
               />
             </>
           ) : (
-            <p className="vs-sub">{t('editor.pick')}</p>
+            <p className="vs-card text-vs-muted">{t('editor.pick')}</p>
           )}
         </section>
       </div>
@@ -301,44 +301,41 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
       : (created ?? found ?? null)
 
   return (
-    <div className="gap-6 lg:grid-cols-[1fr_minmax(14rem,20rem)] grid items-start">
-      <section aria-labelledby={`${name}-item-heading`} className="gap-4 flex flex-col">
-        <a href={listHref} className="text-sm text-neutral-600 hover:underline">
-          ← {heading}
-        </a>
-        <h1 id={`${name}-item-heading`} className="text-2xl">
-          {current?.slug ? list.titleOf(current) : t('editor.new')}
-        </h1>
-        {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
-        {!items && !loadError && <p>{t('list.loading')}</p>}
-        {slug !== null && items && !found && !created && <p role="alert">{t('editor.notFound')}</p>}
-        {current && (
-          <div className="bg-white rounded-card p-tp">
-            <LocalizedEditor
-              api={api}
-              type={name}
-              owner={`collections.${name}`}
-              fields={collection.fields}
-              drafts={collection.drafts === true}
-              preview={collection.preview}
-              doc={current}
-              onSaved={(saved) => {
-                list.saved(saved, current.slug)
-                setCreated(saved)
-                if (saved.slug !== slug) replace(`${listHref}/${encodeURIComponent(saved.slug)}`)
-                setSlug(saved.slug)
-              }}
-              onDeleted={() => {
-                window.location.assign(listHref)
-              }}
-            />
-          </div>
-        )}
-      </section>
-      <div className="gap-3 flex flex-col">
-        <ListMessages warnings={list.warnings} />
-        {list.note && <Note text={list.note} />}
-      </div>
-    </div>
+    <section aria-labelledby={`${name}-item-heading`} className="max-w-6xl gap-6 flex flex-col">
+      <PageHead
+        id={`${name}-item-heading`}
+        heading={current?.slug ? list.titleOf(current) : t('editor.new')}
+        back={{ href: listHref, label: heading }}
+      />
+      {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
+      {!items && !loadError && <p>{t('list.loading')}</p>}
+      {slug !== null && items && !found && !created && <p role="alert">{t('editor.notFound')}</p>}
+      {current && (
+        <LocalizedEditor
+          api={api}
+          type={name}
+          owner={`collections.${name}`}
+          fields={collection.fields}
+          drafts={collection.drafts === true}
+          preview={collection.preview}
+          doc={current}
+          onSaved={(saved) => {
+            list.saved(saved, current.slug)
+            setCreated(saved)
+            if (saved.slug !== slug) replace(`${listHref}/${encodeURIComponent(saved.slug)}`)
+            setSlug(saved.slug)
+          }}
+          onDeleted={() => {
+            window.location.assign(listHref)
+          }}
+          aside={
+            <>
+              <ListMessages warnings={list.warnings} />
+              {list.note && <Note text={list.note} />}
+            </>
+          }
+        />
+      )}
+    </section>
   )
 }

@@ -250,29 +250,22 @@ function DocumentScreen({
   }, [api, type, name])
 
   return (
-    <section className="max-w-2xl gap-4 flex flex-col">
-      {back && (
-        <a href={back.href} className="text-sm text-neutral-600 hover:underline">
-          ← {back.label}
-        </a>
-      )}
-      <h1 className="text-2xl">{heading}</h1>
-      {note && <Note text={note} />}
+    <section className="max-w-6xl gap-6 flex flex-col">
+      <PageHead heading={heading} back={back} />
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
       {!doc && !loadError && <p>{t('list.loading')}</p>}
       {doc && (
-        <div className="bg-white rounded-card p-tp">
-          <LocalizedEditor
-            api={api}
-            type={type}
-            owner={owner}
-            fields={fields}
-            drafts={false}
-            doc={doc}
-            previewPath={previewPath}
-            onSaved={() => undefined}
-          />
-        </div>
+        <LocalizedEditor
+          api={api}
+          type={type}
+          owner={owner}
+          fields={fields}
+          drafts={false}
+          doc={doc}
+          previewPath={previewPath}
+          onSaved={() => undefined}
+          aside={note && <Note text={note} />}
+        />
       )}
     </section>
   )

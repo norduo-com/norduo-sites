@@ -1,14 +1,13 @@
 import { type SyntheticEvent, useEffect, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { ListedDoc } from '../define'
 import type { Field, Fields } from '../fields'
 import { fieldLabelKeys } from '../labels'
 import type { AdminDocument } from '../server'
 import type { Translations, TranslationState } from '../translate'
 import { type AdminApi, ApiError, isConflict } from './api'
 import { useAdmin } from './context'
-import { Editor, type EditorDoc, type SavedDoc } from './Editor'
+import { Editor, type EditorProps } from './Editor'
 import { FieldInput } from './inputs'
 
 type Nested = Field & { fields?: Fields }
@@ -58,19 +57,6 @@ const languageName = (locale: string, display: string) => {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-interface EditorProps {
-  api: AdminApi
-  type: string
-  owner: string
-  fields: Fields
-  drafts: boolean
-  doc: EditorDoc
-  previewPath?: string
-  preview?: (doc: ListedDoc) => string | null
-  onSaved: (doc: SavedDoc) => void
-  onDeleted?: () => void
-}
-
 /**
  * The document editor with a language switch when the site has more than one locale and the
  * document has translatable fields. The default locale is edited in full; another locale only
@@ -102,7 +88,7 @@ export function LocalizedEditor(props: EditorProps) {
         setLocale(l)
         setOpened((n) => n + 1)
       }}
-      className="rounded-lg px-3 py-1.5 aria-selected:bg-neutral-900 aria-selected:text-white disabled:opacity-50"
+      className="vs-pill"
     >
       {t(`locales.${l}`, { defaultValue: languageName(l, 'is') })}
     </button>
@@ -111,10 +97,10 @@ export function LocalizedEditor(props: EditorProps) {
   return (
     <div className="gap-4 flex flex-col">
       <div className="gap-3 flex flex-wrap items-center">
-        <div role="tablist" aria-label={t('translation.language')} className="gap-1 flex">
+        <div role="tablist" aria-label={t('translation.language')} className="gap-2 flex">
           {[defaultLocale, ...others].map(tab)}
         </div>
-        <p className="text-sm text-neutral-500">{t('translation.auto')}</p>
+        <p className="vs-help">{t('translation.auto')}</p>
       </div>
       {/* The default locale's editor stays mounted, so its unsaved edits survive a switch. */}
       <div
@@ -238,8 +224,8 @@ function TranslationEditor({
   }
 
   return (
-    <form onSubmit={submit} noValidate className="gap-5 flex flex-col">
-      <p className="text-sm text-neutral-600">{t('translation.help')}</p>
+    <form onSubmit={submit} noValidate className="vs-card max-w-3xl">
+      <p className="vs-sub">{t('translation.help')}</p>
       {Object.entries(fields).map(([name, field]) => {
         const state = touched.includes(name) ? undefined : stateOf(translations, name)
         const machine = machineKeys(translations, name)
@@ -247,13 +233,7 @@ function TranslationEditor({
           <div key={name} className="gap-2 flex flex-col">
             {state && state !== 'reviewed' && (
               <div className="gap-2 flex flex-wrap items-center">
-                <span
-                  className={
-                    state === 'machine'
-                      ? 'bg-amber-100 px-2 text-sm text-amber-900 rounded-full'
-                      : 'bg-neutral-200 px-2 text-sm text-neutral-700 rounded-full'
-                  }
-                >
+                <span className={state === 'machine' ? 'vs-badge vs-badge-warn' : 'vs-badge'}>
                   {t(`translation.state.${state}`)}
                 </span>
                 {state === 'machine' && (
@@ -261,7 +241,7 @@ function TranslationEditor({
                     type="button"
                     disabled={busy}
                     onClick={() => void send(machine)}
-                    className="text-sm text-neutral-700 underline"
+                    className="vs-link underline"
                     aria-label={t('translation.approveField', {
                       field: t(fieldLabelKeys(owner, name), { ns: 'cms' }),
                     })}
@@ -291,14 +271,10 @@ function TranslationEditor({
         )
       })}
       <div className="gap-3 flex flex-wrap items-center">
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-lg bg-neutral-900 px-4 py-2 text-white disabled:opacity-60"
-        >
+        <button type="submit" disabled={busy} className="vs-btn vs-btn-lg">
           {busy ? t('actions.saving') : t('actions.save')}
         </button>
-        <p role="status" className={message?.tone === 'error' ? 'text-red-700' : 'text-green-800'}>
+        <p role="status" className={message?.tone === 'error' ? 'vs-error' : 'text-sm text-vs-ok'}>
           {message?.text}
         </p>
       </div>

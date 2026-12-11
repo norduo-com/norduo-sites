@@ -68,16 +68,16 @@ export function SeoInput({
   const row = (k: Part, note: string, control: ReactNode) => {
     const error = errorOf(k)
     return (
-      <div className="gap-1 flex flex-col">
-        <label htmlFor={id(k)} className="font-medium">
+      <div className="gap-1.5 flex flex-col">
+        <label htmlFor={id(k)} className="vs-label">
           {t(`seo.${k}`)}
         </label>
         {control}
-        <p id={`${id(k)}-note`} className="text-sm text-neutral-500">
+        <p id={`${id(k)}-note`} className="vs-help">
           {note}
         </p>
         {error && (
-          <p id={`${id(k)}-error`} className="text-sm text-red-700">
+          <p id={`${id(k)}-error`} className="vs-error">
             {t(error.key, { max: error.max, min: error.min })}
           </p>
         )}
@@ -90,8 +90,8 @@ export function SeoInput({
   const crumbs = [host, ...(previewPath ?? '').split('/').filter(Boolean)].join(' › ')
 
   return (
-    <fieldset className="gap-4 rounded-lg border-neutral-200 p-4 flex flex-col border">
-      <legend className="px-1 font-medium">{t('seo.label')}</legend>
+    <fieldset className="gap-4 min-w-0 flex flex-col">
+      <legend className="vs-label mb-4">{t('seo.label')}</legend>
 
       {row(
         'keyword',
@@ -152,15 +152,11 @@ export function SeoInput({
           />,
         )}
 
-      <div
-        role="group"
-        aria-label={t('seo.preview')}
-        className="gap-1 bg-white p-4 shadow-sm rounded-lg border-neutral-200 flex flex-col border"
-      >
-        <p className="text-sm font-medium text-neutral-500">{t('seo.preview')}</p>
-        <p className="text-sm text-neutral-600">{crumbs}</p>
-        <p className="text-xl text-blue-800">{meta.title ?? t('seo.noTitle')}</p>
-        <p className="text-sm text-neutral-700">{meta.description ?? t('seo.noDescription')}</p>
+      <div role="group" aria-label={t('seo.preview')} className="vs-box gap-1 break-words">
+        <p className="vs-help font-medium">{t('seo.preview')}</p>
+        <p className="vs-help">{crumbs}</p>
+        <p className="text-lg text-vs-info leading-snug">{meta.title ?? t('seo.noTitle')}</p>
+        <p className="text-sm text-vs-muted">{meta.description ?? t('seo.noDescription')}</p>
       </div>
     </fieldset>
   )
