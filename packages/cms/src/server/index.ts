@@ -169,6 +169,12 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
   // limits and the site's own check stand in front of D1, R2 and the mailbox.
   const enquiryHooks = hooks.enquiries
   if (enquiryHooks) {
+    const background = (c: Context<{ Bindings: CmsBindings }>) => ({
+      later: (work: Promise<unknown>) => {
+        afterResponse(c, work)
+      },
+      reportError: hooks.reportError,
+    })
     app.post('/enquiries', async (c) => {
       // The form's fields add up to well under 16 KB: refuse anything bigger before parsing it.
       if (Number(c.req.header('content-length') ?? 0) > 16 * 1024)
@@ -181,9 +187,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
         body,
         c.req.header('cf-connecting-ip'),
         new URL(c.req.url).origin,
-        (work) => {
-          afterResponse(c, work)
-        },
+        background(c),
       )
       if (result.ok) {
         return c.json({ ok: true, id: result.id, uploads: result.uploads, finish: result.finish })
@@ -202,9 +206,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
         enquiryHooks,
         c.req.param('id'),
         c.req.query('t'),
-        (work) => {
-          afterResponse(c, work)
-        },
+        background(c),
       )
       return finished ? c.json({ ok: true }) : c.json({ error: 'Rejected' }, 403)
     })

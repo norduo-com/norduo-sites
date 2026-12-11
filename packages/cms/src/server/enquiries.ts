@@ -204,8 +204,15 @@ function photoNumber(value: string): number | null {
   return /^\d$/.test(value) && Number(value) < MAX_PHOTOS ? Number(value) : null
 }
 
-/** Runs work the visitor's response doesn't wait for (`waitUntil`). */
-type Later = (work: Promise<unknown>) => void
+/** Where a notification that didn't go out is reported (`CmsHooks.reportError`). */
+type ReportError = (error: Error) => void
+
+/** How the visitor's request sends the notification. */
+export interface Background {
+  /** Runs work the response doesn't wait for (`waitUntil`). */
+  later: (work: Promise<unknown>) => void
+  reportError?: ReportError
+}
 
 /**
  * Saves the enquiry. Without photos the client is emailed right after the response; with
@@ -219,7 +226,7 @@ export async function receiveEnquiry(
   body: unknown,
   ip: string | undefined,
   origin: string,
-  later: Later,
+  background: Background,
 ): Promise<EnquiryResult> {
   const parsed = enquirySchema(locales).safeParse(body)
   if (!parsed.success) return { ok: false, status: 400 }
@@ -260,7 +267,7 @@ export async function receiveEnquiry(
   })
 
   if (wanted === 0 || !signable) {
-    later(deliverQuietly(env, hooks, id))
+    background.later(deliverQuietly(env, hooks, id, background.reportError))
     return { ok: true, id, uploads: [] }
   }
   const uploads = await Promise.all(Array.from({ length: wanted }, (_, n) => putToken(env, id, n)))
@@ -272,16 +279,23 @@ export async function receiveEnquiry(
   }
 }
 
+/** A short name for an error. Its message may quote the enquiry, so that is never used. */
+function codeOf(error: unknown): string {
+  if (!(error instanceof Error)) return 'unknown'
+  return 'code' in error ? String(error.code) : error.name
+}
+
 /**
  * Sends the email once. The row is claimed first (pending → failed, atomically), so two finish
  * calls, or a finish and the nightly job, can't both send; a send that dies midway stays
- * `failed` and the nightly job retries it.
+ * `failed` and the nightly job retries it. An email that reaches nobody is reported.
  */
 async function deliver(
   env: EnquiryBindings,
   hooks: EnquiryHooks,
   id: string,
   from: 'pending' | 'failed',
+  reportError: ReportError | undefined,
 ): Promise<void> {
   const db = drizzle(env.DB)
   const [row] = await db
@@ -290,14 +304,18 @@ async function deliver(
     .where(and(eq(enquiries.id, id), eq(enquiries.emailStatus, from)))
     .returning()
   if (!row) return
-  const sent = await notify(env, hooks, row).catch((error: unknown) => {
-    console.error('Enquiry email failed', error)
-    return false
-  })
+  const failure = await notify(env, hooks, row).catch(codeOf)
+  if (failure !== null) {
+    // A new error with only a code: nothing from the enquiry reaches the logs or Sentry.
+    console.error(`Enquiry email failed (${failure})`)
+    reportError?.(new Error(`Enquiry email failed (${failure})`))
+  }
   // The enquiry is saved: a failed status write must not turn into an error the visitor retries.
   await db
     .update(enquiries)
-    .set(sent ? { emailStatus: 'sent', emailedAt: new Date() } : { emailStatus: 'failed' })
+    .set(
+      failure === null ? { emailStatus: 'sent', emailedAt: new Date() } : { emailStatus: 'failed' },
+    )
     .where(eq(enquiries.id, id))
     .catch((error: unknown) => {
       console.error('Enquiry status not saved', error)
@@ -305,13 +323,20 @@ async function deliver(
 }
 
 /**
- * `deliver` for the visitor's own request: the enquiry is already saved, so a D1 error on the
- * claim must not become a 500 the visitor retries (a second row, and the first one is emailed
- * by the nightly job as well). The row stays `pending` and the nightly job sends it.
+ * `deliver` that never throws: the enquiry is already saved, and one that fails must not stop
+ * the rest of the nightly run. After a D1 error on the claim the row keeps its status, so the
+ * nightly job sends it.
  */
-async function deliverQuietly(env: EnquiryBindings, hooks: EnquiryHooks, id: string) {
-  await deliver(env, hooks, id, 'pending').catch((error: unknown) => {
+async function deliverQuietly(
+  env: EnquiryBindings,
+  hooks: EnquiryHooks,
+  id: string,
+  reportError: ReportError | undefined,
+  from: 'pending' | 'failed' = 'pending',
+) {
+  await deliver(env, hooks, id, from, reportError).catch((error: unknown) => {
     console.error('Enquiry email not sent', error)
+    reportError?.(new Error(`Enquiry email not sent (${codeOf(error)})`))
   })
 }
 
@@ -354,15 +379,16 @@ async function linksOf(env: EnquiryBindings, row: EnquiryRow): Promise<EnquiryLi
 
 /**
  * One message per recipient, so an address that isn't verified in Cloudflare (`E_RECIPIENT_*`)
- * is skipped and logged while the others still get it. True when at least one went out.
+ * is skipped and logged while the others still get it. Null when at least one went out, else
+ * why none did: `no-recipients`, `not-configured`, or the codes of the failed sends.
  */
 async function notify(
   env: EnquiryBindings,
   hooks: EnquiryHooks,
   row: EnquiryRow,
-): Promise<boolean> {
+): Promise<string | null> {
   const to = await hooks.recipients(env)
-  if (to.length === 0) return false
+  if (to.length === 0) return 'no-recipients'
   const mail = await hooks.mail(row, env, await linksOf(env, row))
   const from = env.ENQUIRY_FROM
   const send =
@@ -377,21 +403,21 @@ async function notify(
             return Promise.resolve()
           }
         : undefined)
-  if (!send || !from) return false
+  if (!send || !from) return 'not-configured'
 
   const results = await Promise.all(
     to.map(async (address) => {
       try {
         await inTime(send({ from, to: address, replyTo: row.email, ...mail }))
-        return true
+        return null
       } catch (error) {
-        const code = error instanceof Error && 'code' in error ? String(error.code) : 'unknown'
+        const code = codeOf(error)
         console.error(`Enquiry email to a recipient failed (${code})`)
-        return false
+        return code
       }
     }),
   )
-  return results.includes(true)
+  return results.includes(null) ? null : [...new Set(results)].join(',')
 }
 
 /**
@@ -469,10 +495,10 @@ export async function finishEnquiry(
   hooks: EnquiryHooks,
   id: string,
   token: string | undefined,
-  later: Later,
+  background: Background,
 ): Promise<boolean> {
   if (!ID.test(id) || !(await checkFinishToken(env, id, token))) return false
-  later(deliverQuietly(env, hooks, id))
+  background.later(deliverQuietly(env, hooks, id, background.reportError))
   return true
 }
 
@@ -599,12 +625,12 @@ function yearsBefore(now: Date, years: number) {
 /**
  * The nightly job: deletes enquiries past retention (12 months, or 4 years from marking as a
  * job), sends the email of enquiries whose browser stopped before finishing, and retries
- * failed emails.
+ * failed emails. An email that fails again is reported through `reportError`.
  */
 export async function runEnquiryJobs(
   env: EnquiryBindings,
   hooks: EnquiryHooks,
-  now = new Date(),
+  { reportError, now = new Date() }: { reportError?: ReportError; now?: Date } = {},
 ): Promise<void> {
   const db = drizzle(env.DB)
   const expired = await db
@@ -638,9 +664,7 @@ export async function runEnquiryJobs(
     .limit(DELIVER_BATCH)
   // One enquiry that throws must not stop the rest of the run.
   const attempt = (id: string, from: 'pending' | 'failed') =>
-    deliver(env, hooks, id, from).catch((error: unknown) => {
-      console.error('Enquiry email not sent', error)
-    })
+    deliverQuietly(env, hooks, id, reportError, from)
   for (const { id } of failed) await attempt(id, 'failed')
 
   const stale = await db

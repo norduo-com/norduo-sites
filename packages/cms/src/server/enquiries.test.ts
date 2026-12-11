@@ -1,3 +1,5 @@
+import { inspect } from 'node:util'
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { defineCms } from '../define'
@@ -365,6 +367,112 @@ describe('the notification email', () => {
   })
 })
 
+describe('a notification that reaches nobody', () => {
+  /** What the visitor typed: none of it may reach the error report or the logs. */
+  const typed = ['Jón', 'jon@example.com', '555 0100', 'Vantar hellulögn']
+  const everything = (value: unknown) => inspect(value, { depth: 6 })
+
+  /** A send whose error quotes the enquiry, as a careless library could. */
+  const leaky = (message: OutgoingEmail) =>
+    Promise.reject(
+      Object.assign(new Error(`rejected ${message.replyTo}: ${message.text}`), {
+        code: 'E_SEND_FAILED',
+      }),
+    )
+
+  function setup(overrides: Partial<EnquiryHooks>) {
+    const reportError = vi.fn<(error: unknown) => void>()
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const api = createCmsApi(cms, { enquiries: hooks(overrides), reportError })
+    const submit = async () => {
+      const res = await api.request('/enquiries', submission(body), bindings(), executionCtx)
+      await settle()
+      return res
+    }
+    return { reportError, errors, submit }
+  }
+
+  it('is reported with its code and nothing the visitor typed', async () => {
+    const { reportError, errors, submit } = setup({ send: leaky })
+    expect((await submit()).status).toBe(200)
+    expect((await first()).email_status).toBe('failed')
+    expect(reportError).toHaveBeenCalledOnce()
+    const reported = reportError.mock.calls[0]?.[0]
+    expect(reported).toEqual(new Error('Enquiry email failed (E_SEND_FAILED)'))
+    for (const value of typed) {
+      expect(everything(reported)).not.toContain(value)
+      expect(everything(errors.mock.calls)).not.toContain(value)
+    }
+  })
+
+  it('is reported when the site’s email builder throws, without what it threw', async () => {
+    const { reportError, errors, submit } = setup({
+      mail: (row) => Promise.reject(new Error(`cannot render ${row.message} for ${row.email}`)),
+    })
+    expect((await submit()).status).toBe(200)
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(new Error('Enquiry email failed (Error)'))
+    for (const value of typed) {
+      expect(everything(reportError.mock.calls)).not.toContain(value)
+      expect(everything(errors.mock.calls)).not.toContain(value)
+    }
+  })
+
+  it('is reported when there is nobody to send to', async () => {
+    const { reportError, submit } = setup({ recipients: () => Promise.resolve([]) })
+    await submit()
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(
+      new Error('Enquiry email failed (no-recipients)'),
+    )
+  })
+
+  it('is reported by the nightly retry too, and not when the retry works', async () => {
+    const { reportError, submit } = setup({ send: leaky })
+    await submit()
+    reportError.mockClear()
+    const env = { DB: db.d1, MEDIA: db.r2, ENQUIRY_FROM: 'F <f@mail.example.com>' }
+
+    await runEnquiryJobs(env, hooks({ send: leaky }), { reportError })
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(
+      new Error('Enquiry email failed (E_SEND_FAILED)'),
+    )
+    expect((await first()).email_status).toBe('failed')
+
+    reportError.mockClear()
+    await runEnquiryJobs(env, hooks(), { reportError })
+    expect(reportError).not.toHaveBeenCalled()
+    expect((await first()).email_status).toBe('sent')
+  })
+
+  it('is not reported while another recipient got it, or when it is sent', async () => {
+    const { reportError, submit } = setup({})
+    await submit()
+    expect((await first()).email_status).toBe('sent')
+    expect(reportError).not.toHaveBeenCalled()
+  })
+
+  it('is reported when the claim itself fails, and the row stays pending', async () => {
+    const reportError = vi.fn<(error: unknown) => void>()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const flaky = {
+      prepare: (sql: string) => {
+        if (sql.startsWith('update "enquiries"')) throw new Error('D1_ERROR: lost')
+        return db.d1.prepare(sql)
+      },
+    } as unknown as D1Database
+    const api = createCmsApi(cms, { enquiries: hooks(), reportError })
+    const res = await api.request(
+      '/enquiries',
+      submission(body),
+      { ...bindings(), DB: flaky },
+      executionCtx,
+    )
+    await settle()
+    expect(res.status).toBe(200)
+    expect((await first()).email_status).toBe('pending')
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(new Error('Enquiry email not sent (Error)'))
+  })
+})
+
 // ---------- photos, links and retention (#45) ----------
 
 const jpeg = (extra = 0) =>
@@ -541,7 +649,7 @@ describe('a D1 error after the enquiry is saved', () => {
     await runEnquiryJobs(
       { DB: db.d1, MEDIA: db.r2, ENQUIRY_FROM: 'F <f@mail.example.com>' },
       hooks(),
-      later,
+      { now: later },
     )
     expect((await first()).email_status).toBe('sent')
   })
@@ -615,7 +723,7 @@ describe('nightly job', () => {
     await insert('00000000-0000-4000-8000-000000000002', days(300)) // unmarked, kept
     await insert('00000000-0000-4000-8000-000000000003', days(900), { job_at: days(100) }) // job, kept
     await insert('00000000-0000-4000-8000-000000000004', days(2000), { job_at: days(1500) }) // job, expired
-    await runEnquiryJobs({ DB: db.d1, MEDIA: db.r2 }, hooks(), now)
+    await runEnquiryJobs({ DB: db.d1, MEDIA: db.r2 }, hooks(), { now })
     expect(await ids()).toEqual([
       '00000000-0000-4000-8000-000000000002',
       '00000000-0000-4000-8000-000000000003',
@@ -640,7 +748,7 @@ describe('nightly job', () => {
         ENQUIRY_FROM: 'F <f@mail.example.com>',
       },
       hooks(),
-      now,
+      { now },
     )
     const statuses = await db.d1
       .prepare('select id, email_status from enquiries order by id')

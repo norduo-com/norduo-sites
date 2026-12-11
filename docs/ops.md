@@ -44,6 +44,8 @@ Sentry watches the site and sends email to the members of the `norduo-au` org. T
 
 Sentry's own "Send a notification for high priority issues" is still on too.
 
+**Enquiry email:** when no recipient gets the notification of a quote-form enquiry, the Worker reports `Enquiry email failed (<code>)` (or `Enquiry email not sent (<code>)` when D1 stopped it), from the visitor's request and from the nightly retry alike. The report holds a code (`E_RECIPIENT_*`, `E_SEND_TIMEOUT`, `no-recipients`, `not-configured`) and nothing from the enquiry. It arrives through `Worker: new issue (production)` once; later failures land in the same Sentry issue, so look there rather than waiting for another email (the spike alert needs more than 10 in an hour). Find the rows with `select id, created_at from enquiries where email_status = 'failed'`.
+
 - **See them:** `sentry api "organizations/norduo-au/detectors/2739925/"` and `sentry alert issues list norduo-au/berghald-server`.
 - **At launch, move the monitor to berghald.is:** save this as `/tmp/monitor.json`, then run `sentry api -X PUT "organizations/norduo-au/detectors/2739925/" --input /tmp/monitor.json`, and update the URL above.
 
