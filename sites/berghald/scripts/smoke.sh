@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Usage: smoke.sh <base url>. Run after a deploy.
-# Fails if the home page isn't 200, may be kept by a browser, or links an /assets file that isn't
-# 200, or if an unknown URL isn't a 404.
+# Fails if the home page isn't 200, may be kept by a browser, never comes from the edge cache, or
+# links an /assets file that isn't 200, or if an unknown URL isn't a 404.
 # For a few seconds after a deploy a request can still reach the previous version, whose page links
 # files the new one doesn't have. So a failed pass is run again, starting from a freshly fetched
 # home page, and the script fails only if no whole pass succeeds.
@@ -26,20 +26,30 @@ check() { # <expected status> <path>
   [ "$status" = "$1" ]
 }
 
-# Fetched twice, as the first request after a deploy renders the page and the second is normally
-# served from the edge cache, which sends its own headers.
+header() { # <name>; its line in the last home page response, if sent
+  grep -i "^$1:" "$tmp/headers" | tr -d '\r' || true
+}
+
+# The first request after a deploy renders the page; later ones come from the edge cache, whose
+# headers the zone's settings can rewrite. So / is fetched until one is a cache hit, and every
+# answer's cache-control is checked.
 check_home() { # leaves the page in $tmp/home
-  local status cache
-  for _ in 1 2; do
+  local status cache hit
+  for _ in 1 2 3 4 5; do
     status=$(fetch / "$tmp/home" "$tmp/headers")
-    echo "$status /"
+    hit=$(header cf-cache-status)
+    echo "$status / ${hit:-(not from the edge cache)}"
     [ "$status" = 200 ] || return 1
-    cache=$(grep -i '^cache-control:' "$tmp/headers" | tr -d '\r' || true)
+    cache=$(header cache-control)
     if [[ $cache != *no-cache* ]]; then
       echo "browsers may keep / past the next deploy: ${cache:-no cache-control header}"
       return 1
     fi
+    if [[ $hit == *HIT ]]; then return 0; fi
+    sleep "${SMOKE_HIT_DELAY:-1}"
   done
+  echo "/ never came from the edge cache"
+  return 1
 }
 
 smoke() { # one pass; every asset is checked, so the log names all that are missing

@@ -18,6 +18,10 @@ interface Site {
   missingStatus?: number
   /** Assets answer 200, then the connection drops before the whole file is sent. */
   truncated?: boolean
+  /** Whether the home page is a cache hit from the second request on. */
+  edgeCache?: boolean
+  /** The cache-control of a cache hit, if it differs. */
+  hitCacheControl?: string
 }
 
 async function serve({
@@ -26,12 +30,18 @@ async function serve({
   cacheControl = 'private, no-cache',
   missingStatus = 404,
   truncated = false,
+  edgeCache = true,
+  hitCacheControl = cacheControl,
 }: Site = {}) {
   let served = 0
   const server = createServer((req, res) => {
     if (req.url === '/') {
+      const hit = edgeCache && served > 0
       const build = pages[Math.min(served++, pages.length - 1)] ?? ''
-      res.writeHead(200, { 'cache-control': cacheControl })
+      res.writeHead(200, {
+        'cache-control': hit ? hitCacheControl : cacheControl,
+        ...(hit && { 'cf-cache-status': 'HIT' }),
+      })
       res.end(
         `<link rel="stylesheet" href="/assets/root-${build}.css"/>` +
           `<script>import("/assets/entry-${build}.js")</script>`,
@@ -55,7 +65,7 @@ async function serve({
 /** Not spawnSync: the server above answers from this process. */
 function smoke(base: string) {
   const child = spawn('bash', [script, base], {
-    env: { ...process.env, SMOKE_ATTEMPTS: '3', SMOKE_RETRY_DELAY: '0' },
+    env: { ...process.env, SMOKE_ATTEMPTS: '3', SMOKE_RETRY_DELAY: '0', SMOKE_HIT_DELAY: '0' },
   })
   let output = ''
   child.stdout.on('data', (chunk) => (output += String(chunk)))
@@ -101,6 +111,19 @@ describe('smoke.sh', () => {
     const result = await smoke(await serve({ cacheControl: 'public, max-age=86400' }))
     expect(result.status).toBe(1)
     expect(result.output).toContain('public, max-age=86400')
+  })
+
+  // A zone setting can rewrite the header on cache hits only.
+  it('fails when only the cached home page may be kept by browsers', async () => {
+    const result = await smoke(await serve({ hitCacheControl: 'public, max-age=14400' }))
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('public, max-age=14400')
+  })
+
+  it('fails when the home page never comes from the edge cache', async () => {
+    const result = await smoke(await serve({ edgeCache: false }))
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('/ never came from the edge cache')
   })
 
   it('fails when an unknown URL is not a 404', async () => {
