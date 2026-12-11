@@ -181,6 +181,9 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
         body,
         c.req.header('cf-connecting-ip'),
         new URL(c.req.url).origin,
+        (work) => {
+          afterResponse(c, work)
+        },
       )
       if (result.ok) {
         return c.json({ ok: true, id: result.id, uploads: result.uploads, finish: result.finish })
@@ -193,11 +196,18 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
       const { status } = await putPhoto(c.env, id, n, kind, c.req.query('t'), c.req.raw)
       return c.body(null, status)
     })
-    app.post('/enquiries/:id/finish', async (c) =>
-      (await finishEnquiry(c.env, enquiryHooks, c.req.param('id'), c.req.query('t')))
-        ? c.json({ ok: true })
-        : c.json({ error: 'Rejected' }, 403),
-    )
+    app.post('/enquiries/:id/finish', async (c) => {
+      const finished = await finishEnquiry(
+        c.env,
+        enquiryHooks,
+        c.req.param('id'),
+        c.req.query('t'),
+        (work) => {
+          afterResponse(c, work)
+        },
+      )
+      return finished ? c.json({ ok: true }) : c.json({ error: 'Rejected' }, 403)
+    })
     app.get('/enquiries/:id/photos/:n/:kind', (c) => {
       const { id, n, kind } = c.req.param()
       return servePhoto(c.env, id, n, kind, c.req.query('sig'))

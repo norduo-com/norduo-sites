@@ -73,23 +73,38 @@ const body = {
   token: 'good',
 }
 
-function post(h: EnquiryHooks, payload: unknown, env: Record<string, unknown> = {}) {
+// The email goes out after the response, in `waitUntil`: collect that work so a test can wait.
+const pending: Promise<unknown>[] = []
+const executionCtx = {
+  waitUntil: (work: Promise<unknown>) => void pending.push(work),
+  passThroughOnException: () => undefined,
+  props: {},
+}
+const settle = () => Promise.all(pending.splice(0))
+
+const bindings = () => ({
+  DB: db.d1,
+  MEDIA: db.r2,
+  ENQUIRY_SECRET: 'test-secret',
+  ENQUIRY_FROM: 'Berghald <f@mail.example.com>',
+})
+
+const submission = (payload: unknown) => ({
+  method: 'POST',
+  body: JSON.stringify(payload),
+  headers: { 'content-type': 'application/json' },
+})
+
+async function post(h: EnquiryHooks, payload: unknown, env: Record<string, unknown> = {}) {
   const app = createCmsApi(cms, { enquiries: h })
-  return app.request(
+  const res = await app.request(
     '/enquiries',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      headers: { 'content-type': 'application/json' },
-    },
-    {
-      DB: db.d1,
-      MEDIA: db.r2,
-      ENQUIRY_SECRET: 'test-secret',
-      ENQUIRY_FROM: 'Berghald <f@mail.example.com>',
-      ...env,
-    },
+    submission(payload),
+    { ...bindings(), ...env },
+    executionCtx,
   )
+  await settle()
+  return res
 }
 
 const rows = () =>
@@ -270,6 +285,86 @@ describe('POST /enquiries', () => {
   })
 })
 
+describe('the notification email', () => {
+  /** A send that waits until the test lets it go. */
+  function heldSend() {
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    return {
+      send: () => held,
+      release: () => {
+        release()
+      },
+    }
+  }
+
+  it('is sent after the visitor has the answer', async () => {
+    const { send, release } = heldSend()
+    const api = createCmsApi(cms, { enquiries: hooks({ send }) })
+    const res = await api.request('/enquiries', submission(body), bindings(), executionCtx)
+    expect(res.status).toBe(200)
+    expect((await first()).emailed_at).toBeNull()
+    release()
+    await settle()
+    expect((await first()).email_status).toBe('sent')
+  })
+
+  it('is sent after the answer to the finish call too', async () => {
+    const { send, release } = heldSend()
+    const api = createCmsApi(cms, { enquiries: hooks({ send }) })
+    const begun = await api.request(
+      '/enquiries',
+      submission({ ...body, photos: 1 }),
+      bindings(),
+      executionCtx,
+    )
+    const { id, finish } = await begun.json<{ id: string; finish: string }>()
+    const res = await api.request(
+      `/enquiries/${id}/finish?t=${encodeURIComponent(finish)}`,
+      { method: 'POST' },
+      bindings(),
+      executionCtx,
+    )
+    expect(res.status).toBe(200)
+    expect((await first()).emailed_at).toBeNull()
+    release()
+    await settle()
+    expect((await first()).email_status).toBe('sent')
+  })
+
+  /** Sends give up after milliseconds instead of seconds. */
+  function quickTimeout() {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const real = AbortSignal.timeout.bind(AbortSignal)
+    return vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => real(20))
+  }
+  const hangs = () => new Promise<void>(() => undefined)
+
+  it('gives up on a send that hangs and still sends to the others', async () => {
+    const timeout = quickTimeout()
+    const reached: string[] = []
+    await post(
+      hooks({
+        send: (message) => {
+          if (message.to === 'a@example.com') return hangs()
+          reached.push(message.to)
+          return Promise.resolve()
+        },
+      }),
+      body,
+    )
+    expect(timeout).toHaveBeenCalledWith(10_000)
+    expect(reached).toEqual(['bad@example.com', 'b@example.com'])
+    expect((await first()).email_status).toBe('sent')
+  })
+
+  it('is left failed, for the nightly job, when every send hangs', async () => {
+    quickTimeout()
+    expect((await post(hooks({ send: hangs }), body)).status).toBe(200)
+    expect((await first()).email_status).toBe('failed')
+  })
+})
+
 // ---------- photos, links and retention (#45) ----------
 
 const jpeg = (extra = 0) =>
@@ -296,14 +391,16 @@ const local = (url: URL) => url.pathname.replace('/api/cms', '') + url.search
 
 function app(h: EnquiryHooks, env: Record<string, unknown> = {}) {
   const api = createCmsApi(cms, { enquiries: h })
-  return (path: string, init?: RequestInit) =>
-    api.request(path, init, {
-      DB: db.d1,
-      MEDIA: bucket,
-      ENQUIRY_SECRET: 'test-secret',
-      ENQUIRY_FROM: 'Berghald <f@mail.example.com>',
-      ...env,
-    })
+  return async (path: string, init?: RequestInit) => {
+    const res = await api.request(
+      path,
+      init,
+      { ...bindings(), MEDIA: bucket, ...env },
+      executionCtx,
+    )
+    await settle()
+    return res
+  }
 }
 
 async function begin(call: ReturnType<typeof app>, photos = 3) {

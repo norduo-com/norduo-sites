@@ -39,6 +39,8 @@ import { runMode } from './run-mode'
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 /** The visitor waits for this; with no answer the enquiry is accepted unverified. */
 const SITEVERIFY_TIMEOUT_MS = 5_000
+/** Per email. Sends run side by side, well inside the 30 s a Worker has after its response. */
+const SEND_TIMEOUT_MS = 10_000
 
 export type EnquiryBindings = TokenEnv &
   Pick<CmsBindings, 'DB' | 'MEDIA' | 'EMAIL' | 'ENQUIRY_FROM' | 'TURNSTILE_SECRET'>
@@ -202,10 +204,13 @@ function photoNumber(value: string): number | null {
   return /^\d$/.test(value) && Number(value) < MAX_PHOTOS ? Number(value) : null
 }
 
+/** Runs work the visitor's response doesn't wait for (`waitUntil`). */
+type Later = (work: Promise<unknown>) => void
+
 /**
- * Saves the enquiry. Without photos the client is emailed at once; with photos the email
- * waits for the finish call (or the nightly job). A failed email never fails the enquiry, and
- * neither does a Turnstile outage: the enquiry is saved as `unverified`.
+ * Saves the enquiry. Without photos the client is emailed right after the response; with
+ * photos the email waits for the finish call (or the nightly job). A failed email never fails
+ * the enquiry, and neither does a Turnstile outage: the enquiry is saved as `unverified`.
  */
 export async function receiveEnquiry(
   env: EnquiryBindings,
@@ -214,6 +219,7 @@ export async function receiveEnquiry(
   body: unknown,
   ip: string | undefined,
   origin: string,
+  later: Later,
 ): Promise<EnquiryResult> {
   const parsed = enquirySchema(locales).safeParse(body)
   if (!parsed.success) return { ok: false, status: 400 }
@@ -254,7 +260,7 @@ export async function receiveEnquiry(
   })
 
   if (wanted === 0 || !signable) {
-    await deliverQuietly(env, hooks, id)
+    later(deliverQuietly(env, hooks, id))
     return { ok: true, id, uploads: [] }
   }
   const uploads = await Promise.all(Array.from({ length: wanted }, (_, n) => putToken(env, id, n)))
@@ -362,7 +368,9 @@ async function notify(
   const send =
     hooks.send ??
     (env.EMAIL
-      ? (message: OutgoingEmail) => env.EMAIL?.send(message).then(() => undefined)
+      ? async (message: OutgoingEmail) => {
+          await env.EMAIL?.send(message)
+        }
       : runMode(env) === 'development'
         ? (message: OutgoingEmail) => {
             console.log(`[enquiry email] to ${message.to}: ${message.subject}\n${message.text}`)
@@ -371,17 +379,34 @@ async function notify(
         : undefined)
   if (!send || !from) return false
 
-  let sent = 0
-  for (const address of to) {
-    try {
-      await send({ from, to: address, replyTo: row.email, ...mail })
-      sent++
-    } catch (error) {
-      const code = error instanceof Error && 'code' in error ? String(error.code) : 'unknown'
-      console.error(`Enquiry email to a recipient failed (${code})`)
-    }
-  }
-  return sent > 0
+  const results = await Promise.all(
+    to.map(async (address) => {
+      try {
+        await inTime(send({ from, to: address, replyTo: row.email, ...mail }))
+        return true
+      } catch (error) {
+        const code = error instanceof Error && 'code' in error ? String(error.code) : 'unknown'
+        console.error(`Enquiry email to a recipient failed (${code})`)
+        return false
+      }
+    }),
+  )
+  return results.includes(true)
+}
+
+/**
+ * Gives up on a send after `SEND_TIMEOUT_MS`. The `send_email` binding takes no signal, so the
+ * send itself can't be cancelled: one that still goes through later may be sent again by the
+ * nightly retry.
+ */
+function inTime(sending: Promise<void>): Promise<void> {
+  const signal = AbortSignal.timeout(SEND_TIMEOUT_MS)
+  return new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => {
+      reject(Object.assign(new Error('Email send timed out'), { code: 'E_SEND_TIMEOUT' }))
+    })
+    sending.then(resolve, reject)
+  })
 }
 
 // ---------- photos ----------
@@ -444,9 +469,10 @@ export async function finishEnquiry(
   hooks: EnquiryHooks,
   id: string,
   token: string | undefined,
+  later: Later,
 ): Promise<boolean> {
   if (!ID.test(id) || !(await checkFinishToken(env, id, token))) return false
-  await deliverQuietly(env, hooks, id)
+  later(deliverQuietly(env, hooks, id))
   return true
 }
 

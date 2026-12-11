@@ -217,7 +217,7 @@ A bad deploy is two things: the Worker code and, since a deploy applies D1 migra
 
 ## Enquiry email
 
-The quote form saves to D1 (`enquiries`), then emails every address in Stillingar → "Senda fyrirspurnir á", one message each, with Worker `send_email` (binding `EMAIL`). A failed send never changes the visitor's answer: the row gets `email_status = 'failed'` and the nightly job retries it for 14 days.
+The quote form saves to D1 (`enquiries`), then emails every address in Stillingar → "Senda fyrirspurnir á", one message each, with Worker `send_email` (binding `EMAIL`). The emails go out after the visitor has the answer (`waitUntil`), and each send is given up after 10 s. When none goes out the row gets `email_status = 'failed'` and the nightly job retries it for 14 days.
 
 - **From:** `ENQUIRY_FROM` in `wrangler.jsonc` (prod and preview). Send from a subdomain (`mail.<domain>`), set up in the dashboard before the first send: Compute → Email Service → **Email Sending** → Onboard Domain, and pick the subdomain; its DNS records go under that subdomain only. **Not Email Routing:** onboarding a domain there writes MX records on the root domain, which breaks a mailbox hosted elsewhere.
 - **Recipients** must each be a verified destination address (Email → Email Routing → Destination addresses; account-level, 200 per account). An unverified one (`E_RECIPIENT_*`) is skipped and logged; the others still get the mail. Say so when the client adds an address.
