@@ -77,27 +77,59 @@ describe('copyMedia', () => {
     expect(await copies()).not.toContain('media/00.mp4')
     expect(console.log).toHaveBeenLastCalledWith('mediaCopy', {
       copied: COPIES_PER_NIGHT,
+      failed: 0,
       waiting: 1,
     })
 
     await copyMedia(env, vi.fn())
     expect(await copies()).toHaveLength(COPIES_PER_NIGHT + 1)
-    expect(console.log).toHaveBeenLastCalledWith('mediaCopy', { copied: 1, waiting: 0 })
+    expect(console.log).toHaveBeenLastCalledWith('mediaCopy', {
+      copied: 1,
+      failed: 0,
+      waiting: 0,
+    })
   })
 
   it('copies the other files when one fails, reports it once and rejects', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    // The newest row has no file, so every other one comes after the failure.
-    await row('media/gone.mp4', 2)
+    // The newest file fails, so the other one comes after the failure.
+    await file('media/bad.mp4')
+    await row('media/bad.mp4', 2)
     await file('media/a.mp4')
     await row('media/a.mp4', 1)
+    const bucket = env.MEDIA_COPY
+    const failing = {
+      list: (options: R2ListOptions) => bucket.list(options),
+      put: (key: string, body: ReadableStream, options: R2PutOptions) =>
+        key === 'media/bad.mp4'
+          ? Promise.reject(new Error('R2 down'))
+          : bucket.put(key, body, options),
+    } as unknown as R2Bucket
     const reportError = vi.fn()
 
-    await expect(copyMedia(env, reportError)).rejects.toThrow('Media copy failed')
+    await expect(copyMedia({ ...env, MEDIA_COPY: failing }, reportError)).rejects.toThrow(
+      'Media copy failed',
+    )
 
     expect(await copies()).toEqual(['media/a.mp4'])
     expect(reportError).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ message: 'Media copy failed' }),
     )
+  })
+
+  it("reports files that are gone without letting them fill the night's batch", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    for (let n = 1; n <= COPIES_PER_NIGHT; n++) await row(`media/gone-${String(n)}.mp4`, n)
+    await file('media/older.mp4')
+    await row('media/older.mp4', 0)
+
+    await expect(copyMedia(env, vi.fn())).rejects.toThrow('Media copy failed')
+
+    expect(await copies()).toEqual(['media/older.mp4'])
+    expect(console.log).toHaveBeenLastCalledWith('mediaCopy', {
+      copied: 1,
+      failed: COPIES_PER_NIGHT,
+      waiting: 0,
+    })
   })
 })

@@ -7,8 +7,8 @@
  */
 
 /**
- * A run on Workers Free gets 10 ms CPU and 1,000 R2 and D1 calls, shared with the rest of the
- * cron. A copy takes two calls; files over this wait for the next night.
+ * A run on Workers Free gets 10 ms CPU, 1,000 R2 calls and 50 D1 queries, shared with the rest
+ * of the cron. A copy takes two R2 calls; files over this wait for the next night.
  */
 export const COPIES_PER_NIGHT = 20
 
@@ -29,31 +29,41 @@ export async function copyMedia(env: CopyEnv, reportError: (error: Error) => voi
 async function copyMissing({ DB, MEDIA, MEDIA_COPY }: CopyEnv): Promise<void> {
   // Optional only because the preview Worker, which has no cron, has no such bucket.
   if (!MEDIA_COPY) throw new Error('No MEDIA_COPY binding')
-  const copied = await mediaKeys(MEDIA_COPY)
-  // Newest first, so a new upload doesn't wait behind a backlog.
+  // Newest first, so a new upload doesn't wait behind a backlog. The rows are read before the
+  // bucket is listed: a row is only added once its file is stored.
   const { results } = await DB.prepare(
     "select key from media where key like 'media/%' order by created_at desc",
   ).all<{ key: string }>()
-  const missing = results.map((r) => r.key).filter((key) => !copied.has(key))
-  const tonight = missing.slice(0, COPIES_PER_NIGHT)
+  const stored = await mediaKeys(MEDIA)
+  const copies = await mediaKeys(MEDIA_COPY)
+  const uncopied = results.map((r) => r.key).filter((key) => !copies.has(key))
+  // A row whose file is gone is a failure, but takes no place in tonight's batch.
+  const failed = uncopied
+    .filter((key) => !stored.has(key))
+    .map((key) => new Error(`${key} is not in the media bucket`))
+  const copyable = uncopied.filter((key) => stored.has(key))
+  const tonight = copyable.slice(0, COPIES_PER_NIGHT)
 
-  const failed: Error[] = []
+  let copied = 0
   // One at a time, and streamed: a video is too big to hold in memory.
   for (const key of tonight) {
     try {
       const file = await MEDIA.get(key)
       if (!file) throw new Error('No such file in the media bucket')
       await MEDIA_COPY.put(key, file.body, { httpMetadata: file.httpMetadata })
+      copied++
     } catch (cause) {
       failed.push(new Error(`${key} not copied`, { cause }))
-      console.error(failed.at(-1))
     }
   }
   console.log('mediaCopy', {
-    copied: tonight.length - failed.length,
-    waiting: missing.length - tonight.length,
+    copied,
+    failed: failed.length,
+    waiting: copyable.length - tonight.length,
   })
   if (failed.length > 0) {
+    // A few are enough to start from, and a lost bucket would otherwise log every file.
+    for (const error of failed.slice(0, 10)) console.error(error)
     throw new AggregateError(failed, `${String(failed.length)} files not copied`)
   }
 }

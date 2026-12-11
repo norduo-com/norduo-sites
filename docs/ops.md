@@ -112,8 +112,8 @@ The same cron copies every file of the media library (`media/<id>.webp` and `.mp
   done < /tmp/media.txt
   ```
 
-- **Deleted by mistake in Vefstjórn:** the row is gone too, and the nightly cleanup removes a file without one. Find the id by filename in an earlier night's `media.json`, download the file with the `get` command above and add it in Vefstjórn again.
-- **Erase a file for good** (someone asks for it): deleting it in Vefstjórn leaves the copy, so also run `npx wrangler r2 object delete berghald-media-copy/media/<id>.webp --jurisdiction eu --remote`.
+- **Deleted by mistake in Vefstjórn:** the row and the file go at once, so only the copy is left, if a night has passed since the upload. Find the id by filename in an earlier night's `media.json`, download the file with the `get` command above and add it in Vefstjórn again.
+- **Erase a file for good** (someone asks for it): deleting it in Vefstjórn leaves the copy, so also run `npx wrangler r2 object delete berghald-media-copy/media/<id>.webp --jurisdiction eu --remote` (`.mp4` for a video; its poster is a photo of its own).
 
 ### Restore the live site
 
