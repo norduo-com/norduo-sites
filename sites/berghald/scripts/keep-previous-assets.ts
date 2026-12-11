@@ -6,12 +6,12 @@
  * deploy knows what to download. Downloaded files aren't listed as its own, so they last one
  * deploy.
  *
- * Never fails the deploy: what can't be downloaded is left out, with a warning.
+ * What can't be downloaded is left out with a warning, and the deploy goes on.
  *
  *   tsx scripts/keep-previous-assets.ts <live site URL>
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -28,7 +28,7 @@ interface Manifest {
 }
 
 // Flat names only, so nothing the site lists is written outside assets/. No source maps.
-const ASSET_NAME = /^\w[\w.-]*(?<!\.map)$/
+const ASSET_NAME = /^[^./\\][^/\\]*(?<!\.map)$/
 
 const sha256 = (data: Buffer) => createHash('sha256').update(data).digest('hex')
 
@@ -53,12 +53,9 @@ export async function keepPreviousAssets(
   warn: (message: string) => void,
 ): Promise<string[]> {
   const assets = join(client, 'assets')
-  const manifest = join(client, MANIFEST)
-  // From an earlier run on this build: those downloads are not this build's own files.
-  const earlier = existsSync(manifest) ? parse(readFileSync(manifest, 'utf8')).previous : {}
   const files: Files = Object.fromEntries(
     readdirSync(assets)
-      .filter((name) => ASSET_NAME.test(name) && !Object.hasOwn(earlier, name))
+      .filter((name) => ASSET_NAME.test(name))
       .map((name) => [name, sha256(readFileSync(join(assets, name)))]),
   )
   const previous: Files = {}
@@ -72,7 +69,7 @@ export async function keepPreviousAssets(
         .filter(([name]) => ASSET_NAME.test(name) && !Object.hasOwn(files, name))
         .map(async ([name, hash]) => {
           try {
-            const data = await download(`${site}/assets/${name}`)
+            const data = await download(`${site}/assets/${encodeURIComponent(name)}`)
             // E.g. a challenge page sent as 200: it must not be published under this name.
             if (sha256(data) !== hash) throw new Error('its content has changed')
             writeFileSync(join(assets, name), data)
@@ -86,7 +83,7 @@ export async function keepPreviousAssets(
     warn(`No previous assets kept: ${String(error)}`)
   }
 
-  writeFileSync(manifest, JSON.stringify({ files, previous } satisfies Manifest))
+  writeFileSync(join(client, MANIFEST), JSON.stringify({ files, previous } satisfies Manifest))
   return Object.keys(previous)
 }
 

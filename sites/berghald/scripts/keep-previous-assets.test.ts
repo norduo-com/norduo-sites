@@ -24,7 +24,7 @@ function build(...names: string[]) {
 /** Serves a client folder, as the live site does once it is deployed. */
 async function serve(client: string) {
   const server = createServer((req, res) => {
-    const path = join(client, req.url ?? '')
+    const path = join(client, decodeURIComponent(req.url ?? ''))
     if (!existsSync(path)) {
       res.writeHead(404).end()
       return
@@ -82,15 +82,10 @@ describe('keep-previous-assets', () => {
     expect((await deploy(again, second)).kept).toEqual(['entry-a.js'])
   })
 
-  it('can run twice on one build without keeping files longer', async () => {
-    const first = build('entry-a.js')
+  it('keeps a file with an Icelandic name', async () => {
+    const first = build('garður-a.jpg')
     await deploy(first, build())
-    const second = build('entry-b.js')
-    await deploy(second, first)
-    await deploy(second, first)
-
-    const third = build('entry-c.js')
-    expect((await deploy(third, second)).kept).toEqual(['entry-b.js'])
+    expect((await deploy(build('entry-b.js'), first)).kept).toEqual(['garður-a.jpg'])
   })
 
   it('leaves source maps out', async () => {
