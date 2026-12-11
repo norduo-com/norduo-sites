@@ -54,6 +54,30 @@ test('the contact details come from Stillingar and the privacy note links to the
   ).toHaveAttribute('href', '/personuvernd')
 })
 
+for (const path of ['/verkefni', '/en/projects']) {
+  test(`the photo upload button on ${path} has room around its icon and label`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 700 })
+    await page.goto(path)
+    const room = await page.locator('.drop label.btn').evaluate((label) => {
+      const box = label.getBoundingClientRect()
+      const content = document.createRange()
+      content.selectNodeContents(label)
+      const inner = content.getBoundingClientRect()
+      const zone = label.parentElement?.getBoundingClientRect()
+      return {
+        left: inner.left - box.left,
+        right: box.right - inner.right,
+        outside: box.right - (zone?.right ?? 0),
+      }
+    })
+    expect(room.left).toBeGreaterThanOrEqual(16)
+    expect(room.right).toBeGreaterThanOrEqual(16)
+    expect(room.outside).toBeLessThanOrEqual(0)
+  })
+}
+
 test('?job= picks the service, and the English form sends to the English thank-you page', async ({
   page,
 }) => {
