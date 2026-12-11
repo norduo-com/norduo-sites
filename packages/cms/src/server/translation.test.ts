@@ -197,6 +197,23 @@ describe('machine translation on save', () => {
     expect(await contentVersion(db.d1)).toBe(before + 1)
   })
 
+  it('writes nothing and keeps the content version when the row changed meanwhile', async () => {
+    const t = setup(() => Promise.reject(new TranslationError('quota', '3036')))
+    const slug = await t.create({ name: 'Kranabíll' })
+    const before = await contentVersion(db.d1)
+
+    const overtaken: Translator = async ({ segments }) => {
+      await db.d1
+        .prepare("update documents set updated_at = updated_at + 1 where locale = 'en'")
+        .run()
+      return segments.map((s) => `EN ${s}`)
+    }
+    await retryTranslations(cms, t.env, { translator: overtaken })
+
+    expect((await t.english(slug)).translations?.name?.state).toBe('pending')
+    expect(await contentVersion(db.d1)).toBe(before)
+  })
+
   it('never fails a save when translation throws', async () => {
     const t = setup(() => Promise.reject(new Error('boom')))
     const slug = await t.create({ name: 'Kranabíll' })

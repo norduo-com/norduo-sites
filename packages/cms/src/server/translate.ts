@@ -13,7 +13,7 @@ import {
   translatableLeaves,
   type Translations,
 } from '../translate'
-import { bumpContentVersion } from './content-version'
+import { bumpContentVersionIfChanged } from './content-version'
 
 /*
  * Machine translation runs after the save is in D1 (in `waitUntil`, or the nightly cron),
@@ -243,7 +243,7 @@ export async function translateDocument(
             eq(documents.updatedAt, target.updatedAt),
           ),
         ),
-      bumpContentVersion(db),
+      bumpContentVersionIfChanged(db),
     ])
     return !quota
   } catch (err) {
