@@ -58,6 +58,8 @@ test.describe('the edge page cache', () => {
   const status = async (request: Parameters<Parameters<typeof test>[2]>[0]['request']) => {
     const res = await request.get('/')
     expect(res.status()).toBe(200)
+    // Hit or miss, the browser must not keep the page past a deploy.
+    expect(res.headers()['cache-control']).toBe('private, no-cache')
     return res.headers()['cf-cache-status']
   }
 

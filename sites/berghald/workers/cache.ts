@@ -42,6 +42,21 @@ const PAGE_TTL = 86400
 const NOT_FOUND_TTL = 3600
 
 /**
+ * What browsers are told: ask again before using a stored copy. Only the edge may keep a page,
+ * because only its key carries the deploy version; a browser that kept one would show it after a
+ * deploy, linking /assets files that are gone. Set on every response, cache hits too: on a hit
+ * the zone's Browser Cache TTL raises a short max-age to its own.
+ */
+const BROWSER_CACHE_CONTROL = 'private, no-cache'
+
+function forBrowser(response: Response): Response {
+  // Responses from the renderer or the cache may have immutable headers.
+  const copy = new Response(response.body, response)
+  copy.headers.set('cache-control', BROWSER_CACHE_CONTROL)
+  return copy
+}
+
+/**
  * The cache key: the page URL plus the versions the response depends on, as query params.
  * They go in the query, not the fragment: the Cache API may ignore a fragment, and then every
  * version would share one entry. `cacheUrl` drops any `__`-prefixed param a visitor sends, so
@@ -97,7 +112,7 @@ export async function withPageCache(
   const cache = await caches.open('pages')
 
   const hit = await cache.match(key)
-  if (hit) return hit
+  if (hit) return forBrowser(hit)
 
   // Rendered from the same URL as the key, so a cached page never depends on a dropped param.
   const response = await render(page.href === url.href ? request : new Request(page, request))
@@ -107,5 +122,5 @@ export async function withPageCache(
     copy.headers.set('cache-control', `public, max-age=${String(ttl)}`)
     ctx.waitUntil(cache.put(key, copy))
   }
-  return response
+  return forBrowser(response)
 }
