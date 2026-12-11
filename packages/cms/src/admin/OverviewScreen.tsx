@@ -95,7 +95,7 @@ export function OverviewScreen({
   }
 
   return (
-    <div className="max-w-6xl gap-6 flex flex-col">
+    <div className="max-w-6xl flex flex-col gap-grid">
       <PageHead
         heading={hour === null ? t('nav.overview') : t(`overview.greeting.${greetingFor(hour)}`)}
         sub={config.site.name}

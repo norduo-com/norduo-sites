@@ -120,7 +120,7 @@ function SplitScreen({ api, name, collection, sub }: Props) {
       : (items?.find((i) => i.slug === selected) ?? null)
 
   return (
-    <div className="gap-6 flex flex-col">
+    <div className="flex flex-col gap-grid">
       <PageHead
         id={`${name}-heading`}
         heading={heading}
@@ -221,7 +221,7 @@ function TableScreen({ api, name, collection, base }: Props) {
   const drafts = collection.drafts === true
 
   return (
-    <section aria-labelledby={`${name}-heading`} className="gap-6 flex flex-col">
+    <section aria-labelledby={`${name}-heading`} className="flex flex-col gap-grid">
       <PageHead
         id={`${name}-heading`}
         heading={heading}
@@ -308,7 +308,7 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
   )
 
   return (
-    <section aria-labelledby={`${name}-item-heading`} className="max-w-6xl gap-6 flex flex-col">
+    <section aria-labelledby={`${name}-item-heading`} className="max-w-6xl flex flex-col gap-grid">
       <PageHead
         id={`${name}-item-heading`}
         heading={current?.slug ? list.titleOf(current) : t('editor.new')}

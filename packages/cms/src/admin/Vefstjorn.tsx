@@ -188,7 +188,7 @@ function PagesScreen({
 }) {
   const { t } = useTranslation('vefstjorn')
   return (
-    <section aria-labelledby="pages-heading" className="max-w-3xl gap-6 flex flex-col">
+    <section aria-labelledby="pages-heading" className="max-w-3xl flex flex-col gap-grid">
       <PageHead id="pages-heading" heading={t('nav.pages')} />
       <ul className="vs-menu">
         {items.map((item) => (
@@ -252,7 +252,7 @@ function DocumentScreen({
   const aside = note ? <Note text={note} /> : null
 
   return (
-    <section className="max-w-6xl gap-6 flex flex-col">
+    <section className="max-w-6xl flex flex-col gap-grid">
       <PageHead heading={heading} back={back} />
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
       {!doc && !loadError && <p>{t('list.loading')}</p>}

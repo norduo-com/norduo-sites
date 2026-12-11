@@ -67,10 +67,10 @@
     height: 100dvh;
     flex: none;
     flex-direction: column;
-    gap: 26px;
+    gap: var(--spacing-tp);
     overflow-y: auto;
     background: var(--color-vs-ink);
-    padding: 24px 14px 18px;
+    padding: var(--spacing-tp) var(--spacing-cp) var(--spacing-cp);
     color: white;
   }
   .vs-side :focus-visible,
@@ -133,8 +133,8 @@
     min-width: 0;
     flex: 1;
     flex-direction: column;
-    gap: 24px;
-    padding: 32px var(--spacing-g) 96px;
+    gap: var(--spacing-grid);
+    padding: var(--spacing-g) var(--spacing-g) var(--spacing-s);
   }
   .vs-topbar,
   .vs-menu-btn {
@@ -193,9 +193,6 @@
       z-index: 39;
       background: rgb(0 0 0 / 0.4);
     }
-    .vs-main {
-      padding-top: 20px;
-    }
   }
   @media (prefers-reduced-motion: reduce) {
     .vs-side,
@@ -232,7 +229,7 @@
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 18px;
+    gap: var(--spacing-grid);
     border-radius: var(--radius-card);
     background: var(--color-vs-surface);
     padding: var(--spacing-tp);
@@ -539,13 +536,13 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-items: start;
-    gap: 24px;
+    gap: var(--spacing-grid);
   }
   .vs-col {
     display: flex;
     min-width: 0;
     flex-direction: column;
-    gap: 24px;
+    gap: var(--spacing-grid);
   }
   @container (min-width: 56rem) {
     .vs-editor-cols {
@@ -872,6 +869,12 @@
     }
     .vs-switch::after {
       content: none;
+    }
+    /* The logo is drawn for the dark sidebar, which a light theme takes away. */
+    .vs-brand img,
+    .vs-topbar img {
+      forced-color-adjust: none;
+      background: black;
     }
     .vs-pill input,
     .vs-seg input {

@@ -113,7 +113,7 @@ export function MediaScreen({
   }
 
   return (
-    <section aria-labelledby="media-heading" className="gap-6 flex flex-col">
+    <section aria-labelledby="media-heading" className="flex flex-col gap-grid">
       <PageHead
         id="media-heading"
         heading={t('nav.media')}
