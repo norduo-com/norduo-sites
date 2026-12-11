@@ -147,7 +147,7 @@ export async function loadAboutBlocks(
           },
         ]
       default:
-        return renderBlocks([block], marks)
+        return renderBlocks([block], marks, { media })
     }
   })
 }
