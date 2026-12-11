@@ -83,12 +83,39 @@ The buckets are in the **EU jurisdiction**, fixed when a bucket is created. Ever
 
 ## Backups
 
-The 03:00 UTC cron writes one JSON array of rows per table to `<YYYY-MM-DD>/<table>.json` in `berghald-backups`, where a lifecycle rule deletes it after 90 days. The bucket is in the EU jurisdiction, so every wrangler R2 command on it needs `--jurisdiction eu`. `enquiries` is not backed up, and photos and videos have no second copy. The preview Worker has no cron, so `berghald-preview-backups` stays empty.
+The 03:00 UTC cron writes one JSON array of rows per table to `<YYYY-MM-DD>/<table>.json` in `berghald-backups`, where a lifecycle rule deletes it after 90 days. The bucket is in the EU jurisdiction, so every wrangler R2 command on it needs `--jurisdiction eu`. `enquiries` is not backed up. Photos and videos get [their own copy](#photos-and-videos). The preview Worker has no cron, so `berghald-preview-backups` stays empty.
 
-- **Did last night run?** Sentry → Crons → `berghald-backup` (project `berghald-server`; the first run creates it). A failed or missing run opens an issue, and each table that failed is reported as its own error.
+- **Did last night run?** Sentry → Crons → `berghald-backup` (project `berghald-server`; the first run creates it). A failed or missing run opens an issue; each table that failed is reported as its own error, and the photo copy as `Media copy failed`.
 - **A table's file is missing** (it failed that night): take that file from the night before.
 - **Older copies**, written before this bucket, are in `berghald-media-eu` as `backups/<YYYY-MM-DD>/<table>.json` until they expire.
 - **New bucket:** `npx wrangler r2 bucket create berghald-backups --jurisdiction eu`, then `npx wrangler r2 bucket lifecycle add berghald-backups expire-90d --expire-days 90 --jurisdiction eu`.
+
+### Photos and videos
+
+The same cron copies every file of the media library (`media/<id>.webp` and `.mp4`) that isn't there yet to `berghald-media-copy`, at most 20 a night, newest first. A big library therefore takes several nights the first time: [Logs](#logs) show `mediaCopy` with how many are still `waiting`. Enquiry photos are never copied. The bucket has **no lifecycle rule** (`npx wrangler r2 bucket create berghald-media-copy --jurisdiction eu` is all it needs), and its size counts toward R2's free 10 GB like the originals.
+
+- **Restore a file** that is gone from the media bucket while its row is still in D1 (for a video: `.mp4` and `video/mp4`):
+
+  ```sh
+  npx wrangler r2 object get berghald-media-copy/media/<id>.webp --jurisdiction eu --remote --file /tmp/restore.webp
+  npx wrangler r2 object put berghald-media-eu/media/<id>.webp --jurisdiction eu --remote --file /tmp/restore.webp --content-type image/webp
+  ```
+
+- **Restore every file** (the media bucket was lost, D1 is fine):
+
+  ```sh
+  npx wrangler d1 execute berghald --remote --json --command "select key, mime from media" | jq -r '.[0].results[] | "\(.key) \(.mime)"' > /tmp/media.txt
+  while read -r key mime; do
+    npx wrangler r2 object get "berghald-media-copy/$key" --jurisdiction eu --remote --file /tmp/restore.bin < /dev/null &&
+      npx wrangler r2 object put "berghald-media-eu/$key" --jurisdiction eu --remote --file /tmp/restore.bin --content-type "$mime" < /dev/null ||
+      echo "NOT restored: $key"
+  done < /tmp/media.txt
+  ```
+
+- **A file that is in neither bucket** can't be restored, and its row fails `berghald-backup` every night, hiding other failures. Delete that item in Vefstjórn (add it again if someone still has the original).
+
+- **Deleted by mistake in Vefstjórn:** the row and the file go at once, so only the copy is left, if a night has passed since the upload. Find the id by filename in an earlier night's `media.json`, download the file with the `get` command above and add it in Vefstjórn again.
+- **Erase a file for good** (someone asks for it): deleting it in Vefstjórn leaves the copy, so also run `npx wrangler r2 object delete berghald-media-copy/media/<id>.webp --jurisdiction eu --remote` (`.mp4` for a video; its poster is a photo of its own).
 
 ### Restore the live site
 

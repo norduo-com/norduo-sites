@@ -70,6 +70,7 @@ npx wrangler login
 npx wrangler d1 create berghald        # paste the database_id into wrangler.jsonc
 npx wrangler r2 bucket create berghald-media-eu --jurisdiction eu
 npx wrangler r2 bucket create berghald-backups --jurisdiction eu   # expiry rule: docs/ops.md, Backups
+npx wrangler r2 bucket create berghald-media-copy --jurisdiction eu   # no expiry rule
 ```
 
 Then put Cloudflare Access in front of `berghald.is/vefstjorn*` and `berghald.is/api/cms/admin*`.
