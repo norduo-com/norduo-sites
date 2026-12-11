@@ -25,9 +25,10 @@
     "R2_JURISDICTION": "eu",
     // Quote form. The sender must be on a domain onboarded to Email Sending (docs/ops.md, Enquiry email);
     // recipients are the addresses in Stillingar, each verified in the Cloudflare dashboard.
-    // The Turnstile site key is public; the secret is TURNSTILE_SECRET.
+    // The Turnstile site key is public; the secret is TURNSTILE_SECRET and must be the same
+    // widget's. Preview below uses Cloudflare's test key.
     "ENQUIRY_FROM": "Berghald <fyrirspurnir@mail.eythorkonrads.com>",
-    "TURNSTILE_SITE_KEY": "1x00000000000000000000BB",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGpH9aG1tqbLS8bn",
   },
   "send_email": [{ "name": "EMAIL" }],
   "d1_databases": [

@@ -40,6 +40,8 @@ interface TurnstileApi {
       action: string
       /** `interaction-only` keeps the widget hidden unless the visitor has to do something. */
       appearance: 'interaction-only'
+      /** `normal` is 300px wide; `compact` is 150px, for forms narrower than that. */
+      size: 'normal' | 'compact'
       callback: (token: string) => void
       'expired-callback': () => void
       'error-callback': () => void
@@ -200,6 +202,8 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
           sitekey: siteKey,
           action: TURNSTILE_ACTION,
           appearance: 'interaction-only',
+          // On a small phone the 300px widget would be cut off at the form's edge.
+          size: el.clientWidth < 300 ? 'compact' : 'normal',
           callback: (token) => {
             setValue('token', token)
           },
