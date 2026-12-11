@@ -35,6 +35,11 @@ case " \${FAKE_FAIL_PROJECTS:-} " in *" $SENTRY_PROJECT "*) exit 1 ;; esac
 [ "$(wc -l < "$tries")" -gt "\${FAKE_FAIL_FIRST:-0}" ]
 `
 
+/** Doesn't wait; logs how long the script asked for. */
+const fakeSleep = `#!/bin/sh
+echo "$1" >> "$FAKE_LOG.sleep"
+`
+
 /** A site folder with the script in scripts/ and a build with a map in each of the build's folders. */
 function site() {
   const dir = mkdtempSync(join(tmpdir(), 'sourcemaps-'))
@@ -53,8 +58,10 @@ function site() {
     writeFileSync(join(dir, file), '')
   }
   mkdirSync(join(dir, 'bin'))
-  writeFileSync(join(dir, 'bin/sentry'), fakeSentry)
-  chmodSync(join(dir, 'bin/sentry'), 0o755)
+  for (const [name, text] of Object.entries({ sentry: fakeSentry, sleep: fakeSleep })) {
+    writeFileSync(join(dir, 'bin', name), text)
+    chmodSync(join(dir, 'bin', name), 0o755)
+  }
   return dir
 }
 
@@ -76,7 +83,10 @@ function run(dir: string, env: Record<string, string> = {}) {
     : []
   const uploads = (project: string) =>
     log.filter((line) => line.startsWith(`${project} sourcemap upload`)).length
-  return { ...result, log, uploads }
+  const sleeps = existsSync(join(dir, 'sentry.log.sleep'))
+    ? readFileSync(join(dir, 'sentry.log.sleep'), 'utf8').trim().split('\n').map(Number)
+    : []
+  return { ...result, log, uploads, sleeps }
 }
 
 const has = (dir: string, file: string) => existsSync(join(dir, file))
@@ -128,6 +138,13 @@ describe('sourcemaps.sh', () => {
     expect(result.uploads('berghald-server')).toBe(1)
     expect(result.stdout).toContain('::warning::Source maps for berghald-vefstjorn')
     expect(result.stdout).not.toContain('::warning::Source maps for berghald-server')
+  })
+
+  it('waits longer before each next try', () => {
+    const dir = site()
+    const result = run(dir, { FAKE_FAIL_PROJECTS: 'berghald-server', SOURCEMAPS_RETRY_DELAY: '5' })
+    expect(result.sleeps).toEqual([5, 10, 15])
+    expect(result.stdout).toContain('retrying in 10s')
   })
 
   it('takes the number of tries from SOURCEMAPS_ATTEMPTS', () => {
