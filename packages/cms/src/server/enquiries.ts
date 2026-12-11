@@ -285,6 +285,25 @@ function codeOf(error: unknown): string {
   return 'code' in error ? String(error.code) : error.name
 }
 
+/** Where an error was thrown, for the logs: the stack's frames, never its message. */
+function framesOf(error: unknown): string {
+  if (!(error instanceof Error)) return ''
+  return (error.stack ?? '')
+    .split('\n')
+    .filter((line) => line.trimStart().startsWith('at '))
+    .slice(0, 6)
+    .join('\n')
+}
+
+/** Reports a failed notification as a new error with only `message`; a hook that throws is logged. */
+function report(reportError: ReportError | undefined, message: string) {
+  try {
+    reportError?.(new Error(message))
+  } catch {
+    console.error('Enquiry email report failed')
+  }
+}
+
 /**
  * Sends the email once. The row is claimed first (pending → failed, atomically), so two finish
  * calls, or a finish and the nightly job, can't both send; a send that dies midway stays
@@ -304,11 +323,14 @@ async function deliver(
     .where(and(eq(enquiries.id, id), eq(enquiries.emailStatus, from)))
     .returning()
   if (!row) return
-  const failure = await notify(env, hooks, row).catch(codeOf)
+  const failure = await notify(env, hooks, row).catch((error: unknown) => {
+    // Only where it was thrown: the message of a site's hook may quote the enquiry.
+    console.error('Enquiry email threw', framesOf(error))
+    return codeOf(error)
+  })
   if (failure !== null) {
-    // A new error with only a code: nothing from the enquiry reaches the logs or Sentry.
     console.error(`Enquiry email failed (${failure})`)
-    reportError?.(new Error(`Enquiry email failed (${failure})`))
+    report(reportError, `Enquiry email failed (${failure})`)
   }
   // The enquiry is saved: a failed status write must not turn into an error the visitor retries.
   await db
@@ -336,7 +358,7 @@ async function deliverQuietly(
 ) {
   await deliver(env, hooks, id, from, reportError).catch((error: unknown) => {
     console.error('Enquiry email not sent', error)
-    reportError?.(new Error(`Enquiry email not sent (${codeOf(error)})`))
+    report(reportError, `Enquiry email not sent (${codeOf(error)})`)
   })
 }
 

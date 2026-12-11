@@ -443,6 +443,24 @@ describe('a notification that reaches nobody', () => {
     expect((await first()).email_status).toBe('sent')
   })
 
+  it('still gets its status written when the error hook itself throws', async () => {
+    const { reportError, submit } = setup({ send: leaky })
+    reportError.mockImplementation(() => {
+      throw new Error('Sentry is down')
+    })
+    expect((await submit()).status).toBe(200)
+    expect(reportError).toHaveBeenCalledOnce()
+    expect((await first()).email_status).toBe('failed')
+  })
+
+  it('logs where a site hook threw, so a bug can be found', async () => {
+    const { errors, submit } = setup({ mail: () => Promise.reject(new TypeError('x')) })
+    await submit()
+    const logged = everything(errors.mock.calls)
+    expect(logged).toContain('Enquiry email threw')
+    expect(logged).toMatch(/\bat /)
+  })
+
   it('is not reported while another recipient got it, or when it is sent', async () => {
     const { reportError, submit } = setup({})
     await submit()
