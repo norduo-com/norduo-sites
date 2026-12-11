@@ -216,6 +216,54 @@ describe('POST /enquiries', () => {
     expect((await post(real, body, { TURNSTILE_SECRET: 's' })).status).toBe(200)
   })
 
+  const unverified = () =>
+    db.d1
+      .prepare('select unverified from enquiries')
+      .all<{ unverified: number }>()
+      .then((r) => r.results.map((row) => row.unverified))
+
+  it.each<[string, () => Promise<Response>]>([
+    ['cannot be reached', () => Promise.reject(new TypeError('fetch failed'))],
+    ['answers with a server error', () => Promise.resolve(new Response('oops', { status: 503 }))],
+    [
+      'answers a server error with a verdict in it',
+      () => Promise.resolve(Response.json({ success: false }, { status: 500 })),
+    ],
+    ['rate-limits', () => Promise.resolve(new Response('slow down', { status: 429 }))],
+    ['answers something unreadable', () => Promise.resolve(new Response('<html></html>'))],
+    [
+      'reports its own internal error',
+      () => Promise.resolve(Response.json({ success: false, 'error-codes': ['internal-error'] })),
+    ],
+  ])('accepts the enquiry as unverified when siteverify %s', async (_, answer) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(answer)
+    const res = await post(hooks({ verifyHuman: undefined }), body, { TURNSTILE_SECRET: 's' })
+    expect(res.status).toBe(200)
+    expect(await unverified()).toEqual([1])
+    expect(sent).toHaveLength(2)
+  })
+
+  it('refuses a token siteverify rejects, even with a 400', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ success: false, 'error-codes': ['invalid-input-response'] }, { status: 400 }),
+    )
+    const res = await post(hooks({ verifyHuman: undefined }), body, { TURNSTILE_SECRET: 's' })
+    expect(res.status).toBe(403)
+    expect(await rows()).toEqual([])
+  })
+
+  it('waits 5 seconds for siteverify', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ success: true, action: 'quote' }),
+    )
+    await post(hooks({ verifyHuman: undefined }), body, { TURNSTILE_SECRET: 's' })
+    expect(timeout).toHaveBeenCalledWith(5_000)
+    expect(await unverified()).toEqual([0])
+  })
+
   it('is not mounted without the site hooks', async () => {
     const res = await createCmsApi(cms).request('/enquiries', { method: 'POST' }, { DB: db.d1 })
     expect(res.status).toBe(404)

@@ -43,6 +43,13 @@
       "when": 1796424252200,
       "tag": "0005_freezing_silver_fox",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797009991596,
+      "tag": "0006_nice_triton",
+      "breakpoints": true
     }
   ]
 }

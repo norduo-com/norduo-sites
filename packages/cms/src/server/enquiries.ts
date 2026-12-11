@@ -37,6 +37,8 @@ import { runMode } from './run-mode'
  */
 
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+/** The visitor waits for this; with no answer the enquiry is accepted unverified. */
+const SITEVERIFY_TIMEOUT_MS = 5_000
 
 export type EnquiryBindings = TokenEnv &
   Pick<CmsBindings, 'DB' | 'MEDIA' | 'EMAIL' | 'ENQUIRY_FROM' | 'TURNSTILE_SECRET'>
@@ -118,21 +120,35 @@ export function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
+export interface TurnstileFailure {
+  /**
+   * `no-secret`, `unreachable`, `http-<status>`, or Cloudflare's own error codes
+   * (`invalid-input-secret`, `timeout-or-duplicate`, ...).
+   */
+  reason: string
+  /** Siteverify gave no verdict on the token, so the enquiry is accepted unverified. */
+  outage: boolean
+}
+
 /**
  * Turnstile's siteverify: the token must be fresh, from this form (action) and ours (secret).
- * Returns null when it passes, else why not: `no-secret`, `unreachable`, `http-<status>`, or
- * Cloudflare's own error codes (`invalid-input-secret`, `timeout-or-duplicate`, ...).
+ * Returns null when it passes, else why not. An outage is siteverify not answering, answering
+ * with an HTTP error, or reporting its own `internal-error`; a rejected token never is.
  */
 export async function turnstileFailure(
   token: string,
   ip: string | undefined,
   env: EnquiryBindings,
-): Promise<string | null> {
-  if (!env.TURNSTILE_SECRET) return runMode(env) === 'development' ? null : 'no-secret'
+): Promise<TurnstileFailure | null> {
+  const rejected = (reason: string) => ({ reason, outage: false })
+  const unavailable = (reason: string) => ({ reason, outage: true })
+  if (!env.TURNSTILE_SECRET) {
+    return runMode(env) === 'development' ? null : rejected('no-secret')
+  }
   try {
     const res = await fetch(SITEVERIFY, {
       method: 'POST',
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(SITEVERIFY_TIMEOUT_MS),
       body: new URLSearchParams({
         secret: env.TURNSTILE_SECRET,
         response: token,
@@ -142,22 +158,28 @@ export async function turnstileFailure(
     // Siteverify answers 400 with the error codes for a bad secret or token, so read the body.
     const result = await res
       .json<{
-        success: boolean
+        success?: boolean
         action?: string
         'error-codes'?: string[]
         metadata?: { result_with_testing_key?: boolean }
-      }>()
+      } | null>()
       .catch(() => null)
-    if (!result) return `http-${String(res.status)}`
+    if (res.status >= 500 || res.status === 429 || typeof result?.success !== 'boolean') {
+      return unavailable(`http-${String(res.status)}`)
+    }
     // Cloudflare's test keys answer with no action; they say so in the metadata, and only
     // when the secret configured is one of the test secrets.
     const tested = result.metadata?.result_with_testing_key === true
-    if (result.success && (tested || result.action === TURNSTILE_ACTION)) return null
-    return result.success
-      ? `action-${result.action ?? 'none'}`
-      : (result['error-codes'] ?? []).join(',') || 'rejected'
+    if (result.success) {
+      return tested || result.action === TURNSTILE_ACTION
+        ? null
+        : rejected(`action-${result.action ?? 'none'}`)
+    }
+    const codes = (result['error-codes'] ?? []).join(',')
+    return codes === 'internal-error' ? unavailable(codes) : rejected(codes || 'rejected')
   } catch {
-    return 'unreachable'
+    // The caller logs this reason.
+    return unavailable('unreachable')
   }
 }
 
@@ -182,7 +204,8 @@ function photoNumber(value: string): number | null {
 
 /**
  * Saves the enquiry. Without photos the client is emailed at once; with photos the email
- * waits for the finish call (or the nightly job). A failed email never fails the enquiry.
+ * waits for the finish call (or the nightly job). A failed email never fails the enquiry, and
+ * neither does a Turnstile outage: the enquiry is saved as `unverified`.
  */
 export async function receiveEnquiry(
   env: EnquiryBindings,
@@ -198,11 +221,14 @@ export async function receiveEnquiry(
   const failure = hooks.verifyHuman
     ? (await hooks.verifyHuman(token, ip, env))
       ? null
-      : 'rejected'
+      : { reason: 'rejected', outage: false }
     : await turnstileFailure(token, ip, env)
-  if (failure !== null) {
-    console.warn('Enquiry refused: Turnstile check failed', { reason: failure })
-    return { ok: false, status: 403, reason: failure }
+  if (failure && !failure.outage) {
+    console.warn('Enquiry refused: Turnstile check failed', { reason: failure.reason })
+    return { ok: false, status: 403, reason: failure.reason }
+  }
+  if (failure) {
+    console.warn('Enquiry accepted unverified: Turnstile unavailable', { reason: failure.reason })
   }
   const checked = await hooks.check(form, env)
   if (!checked) return { ok: false, status: 400 }
@@ -224,6 +250,7 @@ export async function receiveEnquiry(
     locale: form.locale,
     answers: checked.answers,
     origin,
+    unverified: failure !== null,
   })
 
   if (wanted === 0 || !signable) {
