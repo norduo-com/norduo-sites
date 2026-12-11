@@ -54,6 +54,23 @@ test('a project page shows its gallery, video, facts and neighbours', async ({ p
   )
 })
 
+test('a project page puts its text above a gallery of modest tiles', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/verkefni')
+  await page.getByRole('link', { name: /Prufugarður í Garðabæ/ }).click()
+  // Sizes are only real once the new page and its stylesheet have loaded.
+  await page.waitForURL(/\/verkefni\/[^/]+$/)
+  const gallery = page.getByRole('region', { name: 'Myndir og myndbönd', exact: true })
+  const facts = await page.getByText('maí – ágúst', { exact: true }).boundingBox()
+  const box = await gallery.boundingBox()
+  expect(facts?.y).toBeLessThan(box?.y ?? 0)
+  const heights = await gallery
+    .getByRole('listitem')
+    .evaluateAll((tiles) => tiles.map((tile) => tile.getBoundingClientRect().height))
+  expect(heights).toHaveLength(3)
+  for (const height of heights) expect(height).toBeLessThanOrEqual(421)
+})
+
 test('English routes keep the shared slug and the language switch', async ({ page }) => {
   await page.goto('/en/projects')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('[en] Nýleg verkefni')

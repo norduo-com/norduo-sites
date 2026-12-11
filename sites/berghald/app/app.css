@@ -66,6 +66,22 @@
   padding-inline: var(--spacing-g);
 }
 
+/* Every pill and circle that fills on hover fades at this pace. */
+:root {
+  --fill-time: 0.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fill-time: 0s;
+  }
+}
+@utility fade-fill {
+  transition:
+    background-color var(--fill-time) ease,
+    color var(--fill-time) ease,
+    border-color var(--fill-time) ease;
+}
+
 @layer components {
   .eyebrow {
     font-size: 14px;
@@ -119,6 +135,19 @@
     background: var(--color-acc);
     color: var(--color-ink);
   }
+  /*
+   * A button's or card link's forward arrow slides right on hover. It moves inside the
+   * padding, so nothing changes size.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.btn, .link) [data-icon='arrow'] {
+      transition: transform 0.25s ease;
+    }
+    .btn:not(:disabled):hover [data-icon='arrow'],
+    a:hover .link [data-icon='arrow'] {
+      transform: translateX(4px);
+    }
+  }
 }
 
 /* The Um okkur page, ported from the prototype: story collage and the team and equipment grids. */
@@ -161,6 +190,42 @@
   @media (min-width: 768px) {
     .collage {
       height: clamp(340px, 36vw, 520px);
+    }
+  }
+}
+
+/*
+ * A project's photos and videos: one column on phones. From 768px they sit in rows, each tile
+ * as wide as its own shape (--r, width ÷ height) calls for, so nothing is cropped, tiles in a
+ * row are equally tall and none is taller than 420px.
+ */
+@layer components {
+  .gallery {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-grid);
+  }
+  .gallery li {
+    overflow: hidden;
+    aspect-ratio: var(--r);
+    border-radius: var(--radius-card);
+    background: var(--color-card);
+  }
+  .gallery li > * {
+    width: 100%;
+    height: 100%;
+  }
+  @media (min-width: 768px) {
+    .gallery {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    .gallery li {
+      min-width: 0;
+      max-width: calc(var(--r) * 420px);
+      flex: var(--r) 1 calc(var(--r) * 300px);
     }
   }
 }
@@ -296,9 +361,7 @@ html.lenis body {
     justify-content: center;
     border: 1px solid rgb(255 255 255 / 0.6);
     border-radius: 50%;
-    transition:
-      background 0.2s,
-      color 0.2s;
+    @apply fade-fill;
   }
   .scrolldown:hover .round {
     background: #fff;
@@ -351,9 +414,7 @@ html.lenis body {
     border: 1px solid currentcolor;
     border-radius: 50%;
     cursor: pointer;
-    transition:
-      background 0.2s,
-      color 0.2s;
+    @apply fade-fill;
   }
   .icon-btn:enabled:hover {
     background: var(--color-ink);
@@ -400,6 +461,7 @@ html.lenis body {
     padding: 8px 12px;
     border-radius: 10px;
     color: var(--color-muted);
+    @apply fade-fill;
   }
   .toc a:hover {
     background: #fff;
@@ -836,10 +898,12 @@ html.lenis body {
     font-size: 15px;
     color: var(--color-muted);
   }
+  /* From the centre of the first circle to the centre of the last: the right inset is one
+     column (with the 24px gaps taken out) less half a circle. */
   .rail {
     position: absolute;
     top: 48px;
-    right: calc(100% / var(--n) - 24px + 48px);
+    right: calc((100% - (var(--n) - 1) * 24px) / var(--n) - 48px);
     left: 48px;
     height: 2px;
     background: repeating-linear-gradient(90deg, #a9afa9 0 6px, transparent 6px 12px);
@@ -907,7 +971,8 @@ html.lenis body {
     flex-direction: column;
     gap: 6px;
   }
-  .fld label,
+  /* Not the upload button, a label that keeps its own button padding and size. */
+  .fld label:where(:not(.btn)),
   .fld legend {
     padding: 0;
     font-size: 14px;
@@ -1064,10 +1129,7 @@ html.lenis body {
     background: #fff;
     padding: 0 18px;
     font-size: 15px;
-    transition:
-      background 0.2s,
-      color 0.2s,
-      border-color 0.2s;
+    @apply fade-fill;
   }
   .opt input {
     position: absolute;

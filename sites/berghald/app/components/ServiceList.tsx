@@ -35,7 +35,7 @@ export function ServiceList({ services }: { services: readonly ServiceView[] }) 
           <a
             key={s.slug}
             href={`#${s.slug}`}
-            className="h-10 border-neutral-400 bg-white px-4 text-sm hover:border-ink hover:bg-ink hover:text-white inline-flex items-center rounded-full border"
+            className="fade-fill h-10 border-neutral-400 bg-white px-4 text-sm hover:border-ink hover:bg-ink hover:text-white inline-flex items-center rounded-full border"
           >
             {s.name}
           </a>

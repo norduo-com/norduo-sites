@@ -57,6 +57,7 @@ export function Icon({ name, size = 20 }: { name: keyof typeof PATHS; size?: num
       strokeLinejoin="round"
       aria-hidden="true"
       focusable="false"
+      data-icon={name}
     >
       {PATHS[name]}
     </svg>
