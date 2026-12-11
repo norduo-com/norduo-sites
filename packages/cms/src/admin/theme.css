@@ -1,0 +1,833 @@
+/*
+ * Vefstjórn's look; the rules are in ../../DESIGN.md.
+ *
+ * A site imports this after Tailwind and @norduo/ui/tokens.css (spacing and radius come from
+ * there) and sets any of the colours below under `html:has([data-vefstjorn])`.
+ */
+@theme static {
+  --color-vs-ink: var(--color-neutral-900);
+  --color-vs-muted: var(--color-neutral-600);
+  --color-vs-bg: var(--color-neutral-100);
+  --color-vs-surface: var(--color-white);
+  --color-vs-subtle: var(--color-neutral-50);
+  --color-vs-chip: var(--color-neutral-200);
+  --color-vs-line: var(--color-neutral-200);
+  --color-vs-border: var(--color-neutral-300);
+  /* The current menu item, on the dark sidebar. */
+  --color-vs-accent: var(--color-neutral-200);
+  --color-vs-accent-ink: var(--color-neutral-900);
+  /* A switch that is on. */
+  --color-vs-on: var(--color-green-700);
+  --color-vs-ok-bg: var(--color-green-100);
+  --color-vs-ok: var(--color-green-900);
+  --color-vs-warn-bg: var(--color-orange-100);
+  --color-vs-warn: var(--color-orange-900);
+  --color-vs-info-bg: var(--color-blue-100);
+  --color-vs-info: var(--color-blue-900);
+  --color-vs-danger: var(--color-red-700);
+  --color-vs-danger-bg: var(--color-red-100);
+}
+
+/* Shell: a dark sidebar beside the screen; below 900px a top bar and a drawer. */
+@layer components {
+  .vs {
+    display: flex;
+    min-height: 100dvh;
+    background: var(--color-vs-bg);
+    color: var(--color-vs-ink);
+    font-weight: 400;
+    line-height: 1.45;
+  }
+  .vs :focus-visible {
+    outline: 2px solid var(--color-vs-ink);
+    outline-offset: 2px;
+  }
+  .vs h1 {
+    font-size: 32px;
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .vs h2 {
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: normal;
+  }
+  .vs h3 {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: normal;
+  }
+  .vs-side {
+    position: sticky;
+    top: 0;
+    display: flex;
+    width: 264px;
+    height: 100dvh;
+    flex: none;
+    flex-direction: column;
+    gap: 26px;
+    overflow-y: auto;
+    background: var(--color-vs-ink);
+    padding: 24px 14px 18px;
+    color: white;
+  }
+  .vs-side :focus-visible,
+  .vs-topbar :focus-visible {
+    outline-color: var(--color-vs-accent);
+  }
+  .vs-side-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .vs-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .vs-brand img,
+  .vs-topbar img {
+    width: auto;
+    height: 20px;
+    align-self: flex-start;
+  }
+  .vs-kicker {
+    color: rgb(255 255 255 / 0.65);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .vs-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .vs-nav a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 12px;
+    border-radius: 999px;
+    padding: 0 14px;
+    color: rgb(255 255 255 / 0.9);
+    font-size: 15px;
+    transition:
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .vs-nav a:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+  .vs-nav a[aria-current='page'] {
+    background: var(--color-vs-accent);
+    color: var(--color-vs-accent-ink);
+    font-weight: 500;
+  }
+  .vs-main {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 24px;
+    padding: 32px var(--spacing-g) 96px;
+  }
+  .vs-topbar,
+  .vs-menu-btn {
+    display: none;
+  }
+  .vs-menu-btn {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  @media (max-width: 900px) {
+    .vs {
+      flex-direction: column;
+    }
+    .vs-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--color-vs-ink);
+      padding: 10px var(--spacing-g);
+      color: white;
+    }
+    .vs-menu-btn {
+      display: inline-flex;
+    }
+    /* Closed, the drawer is out of sight and out of the tab order. */
+    .vs-side {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      z-index: 40;
+      height: auto;
+      transform: translateX(-100%);
+      visibility: hidden;
+      transition:
+        transform 0.3s,
+        visibility 0.3s;
+    }
+    /* Visible at once, so focus can move into it as it slides in. */
+    .vs-side[data-open] {
+      transform: none;
+      visibility: visible;
+      transition: transform 0.3s;
+    }
+    .vs-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 39;
+      background: rgb(0 0 0 / 0.4);
+    }
+    .vs-main {
+      padding-top: 20px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vs-side,
+    .vs-side[data-open] {
+      transition: none;
+    }
+  }
+}
+
+/* Page head, cards and buttons. */
+@layer components {
+  .vs-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 24px;
+  }
+  .vs-sub {
+    margin-top: 4px;
+    color: var(--color-vs-muted);
+    font-size: 15px;
+  }
+  .vs-crumb {
+    display: inline-flex;
+    min-height: 28px;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    color: var(--color-vs-muted);
+    font-size: 14px;
+  }
+  .vs-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 18px;
+    border-radius: var(--radius-card);
+    background: var(--color-vs-surface);
+    padding: var(--spacing-tp);
+  }
+  .vs-btn {
+    display: inline-flex;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--color-vs-ink);
+    border-radius: 999px;
+    background: var(--color-vs-ink);
+    padding: 0 18px;
+    color: white;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  .vs-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.12);
+  }
+  .vs-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .vs-btn-sec {
+    border-color: var(--color-vs-border);
+    background: var(--color-vs-surface);
+    color: var(--color-vs-ink);
+  }
+  .vs-btn-danger {
+    border-color: color-mix(in srgb, var(--color-vs-danger) 30%, white);
+    background: var(--color-vs-surface);
+    color: var(--color-vs-danger);
+  }
+  .vs-btn-danger-solid {
+    border-color: var(--color-vs-danger);
+    background: var(--color-vs-danger);
+  }
+  .vs-btn-lg {
+    height: 52px;
+    font-size: 16px;
+  }
+  .vs-btn-sm {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  /* A quiet action: reordering, removing a part, closing a message. */
+  .vs-link {
+    display: inline-flex;
+    min-height: 32px;
+    min-width: 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .vs-link:hover:not(:disabled) {
+    background: var(--color-vs-chip);
+  }
+  .vs-link:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+  .vs-link-danger {
+    color: var(--color-vs-danger);
+  }
+  .vs-link-danger:hover:not(:disabled) {
+    background: var(--color-vs-danger-bg);
+  }
+}
+
+/* Form fields. */
+@layer components {
+  .vs-label {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .vs-help {
+    color: var(--color-vs-muted);
+    font-size: 13px;
+  }
+  .vs-error {
+    color: var(--color-vs-danger);
+    font-size: 13px;
+  }
+  .vs-input {
+    min-width: 0;
+    min-height: 46px;
+    border: 1px solid var(--color-vs-border);
+    border-radius: var(--radius-img);
+    background-color: var(--color-vs-surface);
+    padding: 0 14px;
+    color: var(--color-vs-ink);
+    font-size: 15px;
+    transition:
+      border-color 0.2s,
+      box-shadow 0.2s;
+  }
+  textarea.vs-input {
+    padding: 12px 14px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  select.vs-input {
+    appearance: none;
+    padding-right: 44px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='gray' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 16px center;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+  .vs-input:focus-visible {
+    border-color: var(--color-vs-ink);
+    outline: none;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-vs-ink) 10%, transparent);
+  }
+  .vs-input[aria-invalid='true'] {
+    border-color: var(--color-vs-danger);
+  }
+  /* A search field with its icon inside. */
+  .vs-search {
+    position: relative;
+    display: flex;
+    flex: 1 1 240px;
+  }
+  .vs-search svg {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    color: var(--color-vs-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .vs-search input {
+    width: 100%;
+    padding-left: 42px;
+  }
+  /* A yes/no field: its label, then a checkbox drawn as a switch. */
+  .vs-switchrow {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .vs-switch {
+    position: relative;
+    width: 48px;
+    height: 30px;
+    flex: none;
+    margin: 0;
+    appearance: none;
+    border-radius: 999px;
+    background: var(--color-vs-border);
+    cursor: pointer;
+    transition: background-color 0.25s;
+  }
+  .vs-switch::after {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+    content: '';
+    transition: transform 0.25s;
+  }
+  .vs-switch:checked {
+    background: var(--color-vs-on);
+  }
+  .vs-switch:checked::after {
+    transform: translateX(18px);
+  }
+  /*
+   * Checkboxes as pills (.vs-pill) and radios as a segmented control (.vs-seg). The real
+   * input covers its label, unseen, so it keeps its role, name and keyboard behaviour.
+   */
+  .vs-pill,
+  .vs-seg label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .vs-pill input,
+  .vs-seg input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    appearance: none;
+    border-radius: inherit;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .vs-pill {
+    min-height: 40px;
+    border: 1px solid var(--color-vs-border);
+    background: var(--color-vs-surface);
+    padding: 0 16px;
+  }
+  .vs-pill:has(input:checked),
+  .vs-pill[aria-selected='true'] {
+    border-color: var(--color-vs-ink);
+    background: var(--color-vs-ink);
+    color: white;
+  }
+  .vs-pill:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .vs-seg {
+    display: flex;
+    gap: 4px;
+    border-radius: 999px;
+    background: var(--color-vs-bg);
+    padding: 4px;
+  }
+  .vs-seg label {
+    min-height: 38px;
+    flex: 1;
+    padding: 0 14px;
+    color: var(--color-vs-muted);
+  }
+  .vs-seg label:has(input:checked) {
+    background: var(--color-vs-surface);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
+    color: var(--color-vs-ink);
+    font-weight: 500;
+  }
+  .vs-pill:has(input:focus-visible),
+  .vs-seg label:has(input:focus-visible) {
+    outline: 2px solid var(--color-vs-ink);
+    outline-offset: 2px;
+  }
+  /* Fields that sit side by side where there is room (a group's). */
+  .vs-fieldgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    align-items: start;
+    gap: var(--spacing-grid);
+  }
+  /* One item of a repeater or a gallery, inside a card. */
+  .vs-box {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 14px;
+    border: 1px solid var(--color-vs-line);
+    border-radius: var(--radius-img);
+    background: var(--color-vs-subtle);
+    padding: var(--spacing-cp);
+  }
+  .vs-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+    gap: var(--spacing-grid);
+  }
+  .vs-photo {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-img);
+    background: var(--color-vs-chip);
+    object-fit: cover;
+  }
+}
+
+/*
+ * A document's form: the fields, with saving and the side matters (search engines, relations)
+ * in a second column where the form itself is wide enough.
+ */
+@layer components {
+  .vs-editor {
+    container-type: inline-size;
+  }
+  .vs-editor-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
+  }
+  .vs-col {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 24px;
+  }
+  @container (min-width: 56rem) {
+    .vs-editor-cols {
+      grid-template-columns: minmax(0, 1fr) 340px;
+    }
+  }
+  .vs-rte {
+    overflow: hidden;
+    border: 1px solid var(--color-vs-border);
+    border-radius: var(--radius-img);
+    background: var(--color-vs-surface);
+  }
+  .vs-rte:focus-within {
+    border-color: var(--color-vs-ink);
+  }
+  .vs-rte:has([aria-invalid='true']) {
+    border-color: var(--color-vs-danger);
+  }
+  .vs-rte-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    border-bottom: 1px solid var(--color-vs-line);
+    background: var(--color-vs-subtle);
+    padding: 4px 8px;
+  }
+  .vs-tool {
+    display: inline-flex;
+    min-width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 0 8px;
+    color: var(--color-vs-muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .vs-tool:hover {
+    background: var(--color-vs-chip);
+    color: var(--color-vs-ink);
+  }
+  .vs-rte-body {
+    min-height: 128px;
+    padding: 14px 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  .vs .vs-rte-body:focus-visible {
+    outline: none;
+  }
+  .vs-rte-body > * + * {
+    margin-top: 10px;
+  }
+  .vs .vs-rte-body h2 {
+    font-size: 20px;
+  }
+  .vs .vs-rte-body h3 {
+    font-size: 17px;
+  }
+  .vs-rte-body ul {
+    padding-left: 24px;
+    list-style: disc;
+  }
+  .vs-rte-body ol {
+    padding-left: 24px;
+    list-style: decimal;
+  }
+  .vs-rte-body a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Lists, tables, tags and messages. */
+@layer components {
+  .vs-badge {
+    display: inline-flex;
+    min-height: 26px;
+    align-items: center;
+    border-radius: 999px;
+    background: var(--color-vs-chip);
+    padding: 0 10px;
+    color: var(--color-vs-muted);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .vs-badge-ok {
+    background: var(--color-vs-ok-bg);
+    color: var(--color-vs-ok);
+  }
+  .vs-badge-warn {
+    background: var(--color-vs-warn-bg);
+    color: var(--color-vs-warn);
+  }
+  .vs-badge-info {
+    background: var(--color-vs-info-bg);
+    color: var(--color-vs-info);
+  }
+  .vs-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    border-radius: var(--radius-img);
+    background: var(--color-vs-info-bg);
+    padding: 14px 20px;
+    color: var(--color-vs-info);
+    font-size: 15px;
+  }
+  .vs-banner svg {
+    flex: none;
+    margin-top: 1px;
+  }
+  .vs-banner-warn {
+    background: var(--color-vs-warn-bg);
+    color: var(--color-vs-warn);
+  }
+  .vs-banner-danger {
+    background: var(--color-vs-danger-bg);
+    color: var(--color-vs-ink);
+  }
+  /* A card holding a table or a list that runs to its edges. */
+  .vs-panel {
+    overflow-x: auto;
+    border-radius: var(--radius-card);
+    background: var(--color-vs-surface);
+  }
+  .vs-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .vs-table th,
+  .vs-table td {
+    padding: 14px 12px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .vs-table :is(th, td):first-child {
+    padding-left: var(--spacing-tp);
+  }
+  .vs-table :is(th, td):last-child {
+    padding-right: var(--spacing-tp);
+  }
+  .vs-table thead th {
+    padding-top: 18px;
+    color: var(--color-vs-muted);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .vs-table tbody :is(th, td) {
+    border-top: 1px solid var(--color-vs-line);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .vs-table tbody th {
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .vs-table tbody tr:hover {
+    background: var(--color-vs-subtle);
+  }
+  @media (max-width: 600px) {
+    .vs-table th,
+    .vs-table td {
+      padding-inline: 6px;
+    }
+    .vs-table :is(th, td):first-child {
+      padding-left: var(--spacing-cp);
+    }
+    .vs-table :is(th, td):last-child {
+      padding-right: var(--spacing-cp);
+    }
+    .vs-table thead th {
+      letter-spacing: 0.02em;
+    }
+  }
+  /* Rows divided by hairlines, inside a card. */
+  .vs-rows > li {
+    border-top: 1px solid var(--color-vs-line);
+  }
+  .vs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 4px;
+  }
+  .vs-row:hover {
+    background: var(--color-vs-subtle);
+  }
+  /* A card of items to pick from. */
+  .vs-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: var(--radius-card);
+    background: var(--color-vs-surface);
+    padding: 12px;
+  }
+  .vs-item {
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    border-radius: var(--radius-img);
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.2s;
+  }
+  .vs-item:hover {
+    background: var(--color-vs-subtle);
+  }
+  .vs-item[aria-current='true'] {
+    background: var(--color-vs-bg);
+    font-weight: 600;
+  }
+}
+
+/* The overview: counts, then shortcuts. */
+@layer components {
+  .vs-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: var(--spacing-grid);
+  }
+  .vs-stat {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    gap: 6px;
+    border-radius: var(--radius-card);
+    background: var(--color-vs-surface);
+    padding: var(--spacing-tp);
+    transition:
+      transform 0.25s,
+      box-shadow 0.25s;
+  }
+  .vs-stat:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.08);
+  }
+  /* The big number repeats the text under it, so it is drawn rather than written. */
+  .vs-stat-n::before {
+    display: block;
+    content: attr(data-n);
+    font-size: 36px;
+    font-weight: 300;
+    line-height: 1;
+  }
+  .vs-shortcut {
+    display: flex;
+    min-height: 56px;
+    align-items: center;
+    gap: 12px;
+    border-radius: var(--radius-img);
+    background: var(--color-vs-bg);
+    padding: 8px 16px 8px 12px;
+    font-size: 15px;
+    font-weight: 500;
+    transition: background-color 0.2s;
+  }
+  .vs-shortcut:hover {
+    background: var(--color-vs-chip);
+  }
+  .vs-shortcut-icon {
+    display: flex;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--color-vs-surface);
+  }
+  .vs-shortcut > svg {
+    margin-left: auto;
+    flex: none;
+    color: var(--color-vs-muted);
+  }
+}
