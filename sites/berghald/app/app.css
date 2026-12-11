@@ -185,7 +185,8 @@ html.lenis body {
 @layer components {
   .hero {
     display: flex;
-    min-height: min(860px, calc(100svh - 16px));
+    /* The box starts one gutter down, so it leaves one under it too: it fits the screen. */
+    min-height: min(860px, calc(100svh - 2 * var(--spacing-g)));
     flex-direction: column;
     transform-origin: 50% 0;
   }
@@ -471,13 +472,20 @@ html.lenis body {
     font-weight: 500;
   }
 
-  /* Takk fyrir: the centred hero on the green box. */
+  /* A header box as tall as the first screen (like the home hero), so what is in it sits
+     centred between the menu and the bottom edge. */
+  .header-fill {
+    display: flex;
+    min-height: min(860px, calc(100svh - 2 * var(--spacing-g)));
+    flex-direction: column;
+  }
+  /* Takk fyrir: the centred hero on the green box, the same space above and below. */
   .done {
     display: flex;
-    min-height: min(820px, calc(100svh - 32px));
+    flex: 1;
     align-items: center;
     justify-content: center;
-    padding: var(--spacing-s2) var(--spacing-in) var(--spacing-in);
+    padding: var(--spacing-s2) var(--spacing-in);
     text-align: center;
   }
   .done-txt {
@@ -533,13 +541,38 @@ html.lenis body {
     justify-content: center;
     gap: 10px;
   }
+  /* Short tablet and desktop screens, so the whole box still fits (phones scroll): first the
+     padding gives way (the content stays centred), then below 820px the content shrinks too. */
+  @media (min-width: 761px) and (min-height: 521px) and (max-height: 930px) {
+    .done {
+      padding-block: var(--spacing-cp);
+    }
+  }
+  @media (min-width: 761px) and (min-height: 521px) and (max-height: 820px) {
+    .done-txt {
+      gap: var(--spacing-cp);
+    }
+    .tick {
+      width: 80px;
+      height: 80px;
+      box-shadow: 0 0 0 10px rgb(221 242 140 / 0.14);
+    }
+    .tick svg {
+      width: 48px;
+      height: 48px;
+    }
+    .next {
+      margin: 0;
+      padding-top: var(--spacing-cp);
+    }
+  }
 
   /* 404: the photo with its white chip. */
   .dogfig {
     position: relative;
     overflow: hidden;
     min-height: clamp(280px, 40vw, 520px);
-    margin: 0 var(--spacing-in);
+    margin: 0 var(--spacing-in) var(--spacing-in);
     border-radius: var(--radius-card);
   }
   .dogfig img {
@@ -1131,12 +1164,8 @@ html.lenis body {
       order: 3;
     }
   }
-  /* Phone on its side: the box stays inside the gutters (top and bottom) and everything in it
-     is tightened so it fits without being clipped. */
+  /* Phone on its side: everything in the box is tightened so it fits without being clipped. */
   @media (max-height: 520px) and (orientation: landscape) {
-    .hero {
-      min-height: calc(100svh - 2 * var(--spacing-g));
-    }
     .hero .lead {
       display: none;
     }
@@ -1225,7 +1254,12 @@ html.lenis body {
   }
 }
 
-/* Outside the layers so it beats the heading's utility class: smaller heading on short screens. */
+/* Outside the layers so they beat the heading's utility class: smaller heading on short screens. */
+@media (min-width: 761px) and (min-height: 521px) and (max-height: 820px) {
+  .done h1 {
+    font-size: clamp(40px, min(5.4vw, 7svh), 64px);
+  }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .hero h1 {
     font-size: clamp(28px, 9svh, 44px);

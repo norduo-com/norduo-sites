@@ -80,7 +80,7 @@ function ThankYou({
   const rest = blocks.filter((b) => b.type !== 'steps')
   return (
     <>
-      <PageHeader>
+      <PageHeader fill>
         <div className="done">
           <div className="done-txt">
             <span className="tick" aria-hidden="true">
