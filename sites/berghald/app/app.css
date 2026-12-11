@@ -898,10 +898,12 @@ html.lenis body {
     font-size: 15px;
     color: var(--color-muted);
   }
+  /* From the centre of the first circle to the centre of the last: the right inset is one
+     column (with the 24px gaps taken out) less half a circle. */
   .rail {
     position: absolute;
     top: 48px;
-    right: calc(100% / var(--n) - 24px + 48px);
+    right: calc((100% - (var(--n) - 1) * 24px) / var(--n) - 48px);
     left: 48px;
     height: 2px;
     background: repeating-linear-gradient(90deg, #a9afa9 0 6px, transparent 6px 12px);
@@ -969,7 +971,8 @@ html.lenis body {
     flex-direction: column;
     gap: 6px;
   }
-  .fld label,
+  /* Not the upload button, a label that keeps its own button padding and size. */
+  .fld label:where(:not(.btn)),
   .fld legend {
     padding: 0;
     font-size: 14px;

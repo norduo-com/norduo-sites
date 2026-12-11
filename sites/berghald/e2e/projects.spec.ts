@@ -58,6 +58,8 @@ test('a project page puts its text above a gallery of modest tiles', async ({ pa
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/verkefni')
   await page.getByRole('link', { name: /Prufugarður í Garðabæ/ }).click()
+  // Sizes are only real once the new page and its stylesheet have loaded.
+  await page.waitForURL(/\/verkefni\/[^/]+$/)
   const gallery = page.getByRole('region', { name: 'Myndir og myndbönd', exact: true })
   const facts = await page.getByText('maí – ágúst', { exact: true }).boundingBox()
   const box = await gallery.boundingBox()
