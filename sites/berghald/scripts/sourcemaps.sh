@@ -6,6 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 if [[ -n "${SENTRY_AUTH_TOKEN:-}" ]]; then
+  # A stored `sentry auth login` would otherwise win over SENTRY_AUTH_TOKEN.
+  export SENTRY_FORCE_ENV_TOKEN=1
   export SENTRY_ORG=norduo-au
   sentry sourcemap inject build/client
   sentry sourcemap inject build/server
