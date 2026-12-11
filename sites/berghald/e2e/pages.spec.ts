@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test'
 
+import { adminMenu } from './admin-menu'
+
 // Two tests edit the same home page, so the file runs one test at a time.
 test.describe.configure({ mode: 'serial' })
 
-test('Síður og textar lists the pages and the footer', async ({ page }) => {
+test('Síður og textar lists the pages and the footer', async ({ page, isMobile }) => {
   await page.goto('/vefstjorn')
-  const nav = page.getByRole('navigation', { name: 'Vefstjórn', exact: true })
+  const nav = await adminMenu(page, isMobile)
   await expect(nav.getByRole('link', { name: 'Fótur', exact: true })).toHaveCount(0)
   await nav.getByRole('link', { name: 'Síður og textar', exact: true }).click()
   await expect(page.getByRole('heading', { name: 'Síður og textar', exact: true })).toBeVisible()

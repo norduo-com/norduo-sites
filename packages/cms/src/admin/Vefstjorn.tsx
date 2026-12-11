@@ -8,9 +8,11 @@ import { type AdminApi, adminApi, ApiError } from './api'
 import { CollectionScreen } from './CollectionScreen'
 import { AdminContext } from './context'
 import type { EditorDoc } from './Editor'
+import type { IconName } from './Icon'
 import { MediaScreen } from './MediaScreen'
 import { Note } from './Notices'
 import { OverviewScreen } from './OverviewScreen'
+import { Shell } from './Shell'
 import { LocalizedEditor } from './TranslationEditor'
 
 /**
@@ -65,6 +67,16 @@ export function Vefstjorn({
         : Object.hasOwn(config.collections, id)
           ? t(collectionLabelKey(id), { ns: 'cms' })
           : t(singletonLabelKey(id), { ns: 'cms' })
+
+  const iconOf = (id: string): IconName =>
+    config.admin?.icons?.[id] ??
+    (id === MEDIA_SCREEN
+      ? 'gallery'
+      : id === PAGES_SCREEN
+        ? 'doc'
+        : Object.hasOwn(config.collections, id)
+          ? 'list'
+          : 'gear')
 
   const collection = Object.hasOwn(config.collections, screen)
     ? config.collections[screen]
@@ -122,61 +134,55 @@ export function Vefstjorn({
 
   return (
     <AdminContext.Provider value={admin}>
-      <div className="md:flex-row flex min-h-screen flex-col">
-        <nav
-          aria-label={t('nav.label')}
-          className="gap-1 bg-neutral-900 p-4 text-white md:w-64 flex flex-col"
-        >
-          <a href={base} className="mb-4 text-sm tracking-widest uppercase">
-            {config.admin?.title ?? t('title')}
-          </a>
-          {menu.map((id) => (
-            <a
-              key={id}
-              href={`${base}/${id}`}
-              aria-current={screen === id ? 'page' : undefined}
-              className="rounded-lg px-3 py-2 hover:bg-white/10 aria-[current=page]:bg-white/15"
-            >
-              {labelOf(id)}
-            </a>
-          ))}
-        </nav>
-        <main className="flex-1 p-g">
-          {collection ? (
-            <CollectionScreen
-              key={screen}
-              api={api}
-              name={screen}
-              collection={collection}
-              base={base}
-              sub={sub}
-              replace={replace}
-            />
-          ) : singleton ? (
-            <DocumentScreen
-              key={screen}
-              api={api}
-              type={screen}
-              name={screen}
-              owner={`singletons.${screen}`}
-              heading={t(singletonLabelKey(screen), { ns: 'cms' })}
-              note={singleton.note ? t(noteKey(`singletons.${screen}`), { ns: 'cms' }) : undefined}
-              fields={singleton.fields}
-            />
-          ) : screen === PAGES_SCREEN && hasPagesScreen ? (
-            pageScreen()
-          ) : screen === MEDIA_SCREEN ? (
-            <MediaScreen api={api} config={config} base={base} />
-          ) : screen ? (
-            <>
-              <h1 className="text-2xl">{labelOf(screen)}</h1>
-              <p className="mt-2 text-neutral-500">{t('screens.comingSoon')}</p>
-            </>
-          ) : (
-            <OverviewScreen api={api} config={config} base={base} />
-          )}
-        </main>
-      </div>
+      <Shell
+        home={base}
+        siteName={config.site.name}
+        logo={config.admin?.logo}
+        title={config.admin?.title ?? t('title')}
+        items={[
+          { href: base, label: t('nav.overview'), icon: 'home', current: !screen },
+          ...menu.map((id) => ({
+            href: `${base}/${id}`,
+            label: labelOf(id),
+            icon: iconOf(id),
+            current: screen === id,
+          })),
+        ]}
+      >
+        {collection ? (
+          <CollectionScreen
+            key={screen}
+            api={api}
+            name={screen}
+            collection={collection}
+            base={base}
+            sub={sub}
+            replace={replace}
+          />
+        ) : singleton ? (
+          <DocumentScreen
+            key={screen}
+            api={api}
+            type={screen}
+            name={screen}
+            owner={`singletons.${screen}`}
+            heading={t(singletonLabelKey(screen), { ns: 'cms' })}
+            note={singleton.note ? t(noteKey(`singletons.${screen}`), { ns: 'cms' }) : undefined}
+            fields={singleton.fields}
+          />
+        ) : screen === PAGES_SCREEN && hasPagesScreen ? (
+          pageScreen()
+        ) : screen === MEDIA_SCREEN ? (
+          <MediaScreen api={api} config={config} base={base} />
+        ) : screen ? (
+          <>
+            <h1>{labelOf(screen)}</h1>
+            <p className="vs-sub">{t('screens.comingSoon')}</p>
+          </>
+        ) : (
+          <OverviewScreen api={api} config={config} base={base} />
+        )}
+      </Shell>
     </AdminContext.Provider>
   )
 }

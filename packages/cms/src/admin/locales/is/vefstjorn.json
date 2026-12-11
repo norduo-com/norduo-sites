@@ -4,7 +4,9 @@
     "label": "Vefstjórn",
     "overview": "Yfirlit",
     "media": "Myndasafn",
-    "pages": "Síður og textar"
+    "pages": "Síður og textar",
+    "open": "Opna valmynd",
+    "close": "Loka valmynd"
   },
   "status": {
     "label": "Staða",
