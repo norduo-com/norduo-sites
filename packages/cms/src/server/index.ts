@@ -122,6 +122,15 @@ export async function retryTranslations(config: CmsConfig, env: CmsBindings, hoo
   )
 }
 
+/** Keeps the Worker alive for work the response doesn't wait for. */
+function afterResponse(c: Context<{ Bindings: CmsBindings }>, work: Promise<unknown>) {
+  try {
+    c.executionCtx.waitUntil(work)
+  } catch {
+    // No execution context (a plain app.request in tests): the work still runs.
+  }
+}
+
 /**
  * Hono app with the CMS API. A site mounts it, e.g. `app.route('/api/cms', createCmsApi(cms))`.
  * Admin routes (/admin/*) sit behind Cloudflare Access. Site loaders read published content
@@ -152,11 +161,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
   app.get('/health', (c) => {
     if (c.req.query('deep') !== '1') return c.json({ ok: true, site: config.site.id })
     return cachedDeepHealth(new URL(c.req.url), c.env, (promise) => {
-      try {
-        c.executionCtx.waitUntil(promise)
-      } catch {
-        // No execution context (a plain app.request in tests): the put still runs.
-      }
+      afterResponse(c, promise)
     })
   })
 
@@ -315,11 +320,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
     })().catch((error: unknown) => {
       console.warn('after-save work failed', { type, slug, error: String(error) })
     })
-    try {
-      c.executionCtx.waitUntil(work)
-    } catch {
-      // No execution context (a plain app.request in tests): the work still runs.
-    }
+    afterResponse(c, work)
   }
 
   /** The parsed save body, or the 400 to answer with. */
