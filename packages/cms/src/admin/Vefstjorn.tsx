@@ -166,10 +166,7 @@ export function Vefstjorn({
         ) : screen === MEDIA_SCREEN ? (
           <MediaScreen api={api} config={config} base={base} />
         ) : screen ? (
-          <>
-            <h1>{labelOf(screen)}</h1>
-            <p className="vs-sub">{t('screens.comingSoon')}</p>
-          </>
+          <PageHead heading={labelOf(screen)} sub={t('screens.comingSoon')} />
         ) : (
           <OverviewScreen api={api} config={config} base={base} />
         )}
