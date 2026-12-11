@@ -33,7 +33,7 @@ Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`).
 
 - Text is weight 400. Screen title 32px/400, card title 19px/500, label 14px/500, help 13px `muted`.
 - Spacing and radius are the shared tokens (`docs/spacing-system.md`): a card is `rounded-card` with `p-tp`; inputs, boxes, rows and photos are `rounded-img`; buttons, pills, tags and menu items are fully round.
-- 24px between cards in a column, `gap-grid` between cards side by side.
+- `gap-grid` between cards, in a column or side by side.
 
 ## Screens
 
@@ -66,3 +66,13 @@ Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`).
 - Radios and checkboxes stay real inputs, restyled, so keyboards and screen readers work as before.
 - Icons are in `Icon.tsx` and are decoration: the control carries the name.
 - Deleting asks first, in place.
+
+## Known differences from the prototype
+
+Deliberate; don't "fix" them on the way past.
+
+- Corners are rounder: the shared tokens give cards 28px, inputs 18px and round buttons, where the prototype has 20px, 12px and 12px.
+- Cards sit `gap-grid` (16px) apart and the screen is padded with `g` and `s`, a little off the prototype's own measures.
+- The media filter is a select, not a row of pills.
+- In one column, Vista comes before relations and search engines, as it does in the prototype.
+- Anything the prototype shows that the CMS can't do yet is left out until the feature exists, rather than drawn without working.
