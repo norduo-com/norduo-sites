@@ -2,7 +2,7 @@ import { type MediaInfo, type PageOf } from '@norduo/cms'
 import { listPublished, mediaByIds } from '@norduo/cms/server'
 
 import { BlockIcon } from '~/components/BlockIcon'
-import { Blocks, renderBlocks, type RenderedBlock } from '~/components/Blocks'
+import { blockMediaIds, Blocks, renderBlocks, type RenderedBlock } from '~/components/Blocks'
 import { Icon } from '~/components/Icon'
 import { Photo } from '~/components/Photo'
 import type { BLOCK_ICONS } from '~/content'
@@ -82,11 +82,7 @@ export async function loadAboutBlocks(
       : [],
   ])
   const ids = [
-    ...blocks.flatMap((b) =>
-      b.type === 'story'
-        ? [b.data.image1, b.data.image2, b.data.image3].flatMap((i) => (i ? [i.mediaId] : []))
-        : [],
-    ),
+    ...blockMediaIds(cms.blocks, blocks),
     ...team.flatMap((m) => (m.data.photo ? [m.data.photo.mediaId] : [])),
     ...equipment.flatMap((m) => (m.data.photo ? [m.data.photo.mediaId] : [])),
   ]
