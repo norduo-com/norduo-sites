@@ -9,7 +9,7 @@ import {
   videoEmbedUrl,
   videoUrl,
 } from '@norduo/cms'
-import { listPublished, mediaByIds, shareImagePath } from '@norduo/cms/server'
+import { listPublished, mediaByIds, pageHeaders, shareImagePath } from '@norduo/cms/server'
 import type { CSSProperties, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -18,9 +18,11 @@ import { Photo } from '~/components/Photo'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
 import { notFound } from '~/not-found'
+import { breadcrumbs, pageLabel, projectMeta } from '~/page-meta'
 import { previewOf } from '~/preview'
 import { headTags } from '~/seo'
 import { shareSpec } from '~/share-spec'
+import { ldJson, projectNode } from '~/structured-data'
 
 import cms from '../../cms.config'
 import type { Route } from './+types/project'
@@ -42,6 +44,10 @@ type Item = { ratio: number } & (
 )
 
 const WIDE = 16 / 9
+
+/** A site path as a full address, or undefined when there is no path. */
+const absolute = (origin: string, path: string | null | undefined) =>
+  path ? origin + path : undefined
 
 /** The shape of a photo or poster, or `fallback` when its size isn't known. */
 const ratioOf = (m: ReturnType<Media['get']>, fallback: number) =>
@@ -78,7 +84,7 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   const url = new URL(request.url)
   const locale = localeOf(request)
   const preview = await previewOf(request, env, 'projects', params.slug)
-  const [[project], all, services] = await Promise.all([
+  const [[project], all, services, headers] = await Promise.all([
     listPublished(env.DB, cms, 'projects', {
       slug: params.slug,
       preview,
@@ -87,6 +93,7 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
     }),
     listPublished(env.DB, cms, 'projects', { fields: ['title'], locale }),
     listPublished(env.DB, cms, 'services', { fields: ['name', 'showProjects'], locale }),
+    pageHeaders(env.DB, cms, ['title'], { locale }),
   ])
   if (!project) notFound()
 
@@ -94,9 +101,13 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   const gallery = project.data.photos ?? []
   const media = await mediaByIds(env.DB, mediaIdsOf(gallery))
   const cover = galleryCover(gallery)
-  const seo = seoMeta(cms.collections.projects.fields.seo, project.data, {
-    siteName: cms.site.name,
-  })
+  const coverPath = cover ? imageUrl(cover.mediaId, 1440) : undefined
+  const title = project.data.title ?? ''
+  const seo = projectMeta(
+    seoMeta(cms.collections.projects.fields.seo, project.data, { siteName: cms.site.name }),
+    title,
+    locale,
+  )
   // Without an editor's pick: the image made at publish, else the cover itself.
   const made = seo.image
     ? null
@@ -107,11 +118,35 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
         { type: 'projects', slug: params.slug, locale },
         project.data,
       )
-  const head = headTags(
-    { ...seo, image: seo.image ?? (!made && cover ? { mediaId: cover.mediaId } : null) },
-    url,
-    made,
-  )
+  const head = [
+    ...headTags(
+      { ...seo, image: seo.image ?? (!made && cover ? { mediaId: cover.mediaId } : null) },
+      url,
+      made,
+    ),
+    ...breadcrumbs(url.origin, locale, [
+      { name: pageLabel('projects', headers.projects, locale), path: base },
+      { name: title, path: `${base}/${params.slug}` },
+    ]),
+    ...ldJson(
+      projectNode({
+        origin: url.origin,
+        locale,
+        path: `${base}/${params.slug}`,
+        name: title,
+        description: seo.description ?? undefined,
+        image: absolute(
+          url.origin,
+          seo.image ? imageUrl(seo.image.mediaId, 1440) : (made ?? coverPath),
+        ),
+        year: project.data.year,
+        services: services
+          .filter((s) => project.data.services?.includes(s.slug))
+          .map((s) => s.data.name ?? ''),
+        providerName: cms.site.name,
+      }),
+    ),
+  ]
 
   const at = all.findIndex((p) => p.slug === params.slug)
   const near = (p: (typeof all)[number] | undefined) =>
@@ -119,7 +154,7 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   return {
     head,
     all: base,
-    title: project.data.title ?? '',
+    title,
     summary: project.data.summary,
     html: richTextToHtml(project.data.body ?? [], {}),
     items: itemsOf(gallery, media),

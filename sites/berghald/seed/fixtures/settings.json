@@ -5,6 +5,10 @@
     "phone": "555 0100",
     "email": "prufa@example.com",
     "responseTime": "Við svörum innan tveggja virkra daga.",
-    "contactName": "Prufa"
+    "contactName": "Prufa",
+    "serviceArea": "Prufusvæði",
+    "openingHours": [
+      { "days": ["mon", "tue", "wed", "thu", "fri"], "opens": "08:00", "closes": "17:00" }
+    ]
   }
 }

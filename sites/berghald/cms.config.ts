@@ -23,7 +23,7 @@ import {
   year,
 } from '@norduo/cms'
 
-import { BLOCK_ICONS, homeProjectWarnings, QUESTION_SETS } from './app/content'
+import { BLOCK_ICONS, homeProjectWarnings, QUESTION_SETS, WEEKDAYS } from './app/content'
 import { seasonBadges, seasonNotice, SEASONS } from './app/seasons'
 
 /** The Icelandic path of Verkefni; a project is at `<this>/<slug>`. */
@@ -225,6 +225,14 @@ export default defineCms({
         }),
         enquiriesTo: repeater({ email: email({ required: true }) }),
         responseTime: text({ i18n: true }),
+        // Not shown on the pages; search engines and AI assistants read them (app/structured-data.ts).
+        serviceArea: text({ i18n: true, max: 120 }),
+        // One row per set of days with the same hours; times as "08:00".
+        openingHours: repeater({
+          days: multiSelect(WEEKDAYS, { min: 1 }),
+          opens: text({ required: true, max: 5 }),
+          closes: text({ required: true, max: 5 }),
+        }),
       },
     },
     footer: {

@@ -1,4 +1,4 @@
-import { galleryCover, pagePath, seoMeta } from '@norduo/cms'
+import { galleryCover, pagePath } from '@norduo/cms'
 import { getPage, listPublished, mediaByIds } from '@norduo/cms/server'
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -11,7 +11,10 @@ import { Photo } from '~/components/Photo'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
 import { notFound } from '~/not-found'
+import { breadcrumbs, pageLabel, pageMeta, serviceProjectsMeta } from '~/page-meta'
+import { filterServices } from '~/project-filters'
 import { headTags } from '~/seo'
+import { ldJson, projectListNode } from '~/structured-data'
 
 import cms from '../../cms.config'
 import type { Route } from './+types/projects'
@@ -38,9 +41,11 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
   ])
   const base = pagePath(cms, 'projects', locale) ?? '/'
 
-  const filters = services
-    .filter((s) => s.data.showProjects && projects.some((p) => p.data.services?.includes(s.slug)))
-    .map((s) => ({ slug: s.slug, name: s.data.name ?? '', href: `${base}/thjonusta/${s.slug}` }))
+  const filters = filterServices(services, projects).map((s) => ({
+    slug: s.slug,
+    name: s.data.name ?? '',
+    href: `${base}/thjonusta/${s.slug}`,
+  }))
   const active = params.service
   if (active !== undefined && !filters.some((f) => f.slug === active)) {
     notFound()
@@ -64,10 +69,30 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
     }
   })
 
-  const head = headTags(
-    seoMeta(cms.pages.projects.seo, page ?? {}, { siteName: cms.site.name }),
-    url,
-  )
+  // The filtered list is a page of its own: its own title and description, and a trail through
+  // the unfiltered one.
+  const activeName = filters.find((f) => f.slug === active)?.name
+  const listLabel = pageLabel('projects', page, locale)
+  const head = [
+    ...headTags(
+      activeName === undefined
+        ? pageMeta('projects', page, locale)
+        : serviceProjectsMeta(activeName, locale),
+      url,
+    ),
+    ...breadcrumbs(url.origin, locale, [
+      { name: listLabel, path: base },
+      ...(activeName === undefined
+        ? []
+        : [{ name: activeName, path: `${base}/thjonusta/${String(active)}` }]),
+    ]),
+    ...ldJson(
+      projectListNode({
+        origin: url.origin,
+        projects: cards.map((c) => ({ path: c.href, name: c.title })),
+      }),
+    ),
+  ]
   // Only the header goes to the browser, not the whole page.
   const header = page && {
     title: page.title,

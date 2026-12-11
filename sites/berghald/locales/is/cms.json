@@ -143,6 +143,14 @@
         "enquiriesTo": {
           "label": "Senda fyrirspurnir á",
           "help": "Fyrirspurnir af tilboðsforminu eru sendar á þessi netföng. Hvert netfang þarf fyrst að vera staðfest hjá Norduo, annars fær það engan póst."
+        },
+        "serviceArea": {
+          "label": "Starfssvæði",
+          "help": "T.d. „Höfuðborgarsvæðið og nágrenni“. Sést ekki á vefnum en leitarvélar og gervigreindarforrit lesa það."
+        },
+        "openingHours": {
+          "label": "Opnunartími",
+          "help": "Sést ekki á vefnum en leitarvélar og gervigreindarforrit lesa það. Ein lína fyrir hvern hóp daga með sama opnunartíma. Skrifaðu tímann svona: 08:00."
         }
       }
     },
@@ -315,6 +323,24 @@
         "summer": "Sumar",
         "autumn": "Haust"
       }
+    },
+    "days": {
+      "label": "Dagar",
+      "choices": {
+        "mon": "Mánudagur",
+        "tue": "Þriðjudagur",
+        "wed": "Miðvikudagur",
+        "thu": "Fimmtudagur",
+        "fri": "Föstudagur",
+        "sat": "Laugardagur",
+        "sun": "Sunnudagur"
+      }
+    },
+    "opens": {
+      "label": "Opnar"
+    },
+    "closes": {
+      "label": "Lokar"
     },
     "company": {
       "label": "Fyrirtæki"
