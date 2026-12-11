@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 
 import type { CmsConfig } from '../define'
 import { type ShareImageSpec, shareKey, sharePath, type ShareShown } from '../share'
+import type { CmsBindings } from './bindings'
 import { listPublished } from './read'
 
 /*
@@ -12,11 +13,7 @@ import { listPublished } from './read'
  * A failed render only logs; the page then falls back to the cover or the site's default.
  */
 
-export interface ShareBindings {
-  DB: D1Database
-  MEDIA: R2Bucket
-  IMAGES?: ImagesBinding
-}
+export type ShareBindings = Pick<CmsBindings, 'DB' | 'MEDIA' | 'IMAGES'>
 
 export interface ShareRenderInput extends ShareShown {
   /** The site's own origin, for assets (fonts) the Images binding fetches by URL. */

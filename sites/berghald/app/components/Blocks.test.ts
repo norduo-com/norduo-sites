@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest'
 
-import { hasBlock, renderBlocks } from './Blocks'
+import cms from '../../cms.config'
+import { blockMediaIds, hasBlock, renderBlocks } from './Blocks'
+
+describe('blockMediaIds', () => {
+  it('finds the photos of any block through its fields', () => {
+    const blocks = [
+      { type: 'feature', data: { image: { mediaId: 'a' } } },
+      { type: 'text', data: { heading: 'Halló' } },
+      { type: 'story', data: { image1: { mediaId: 'b' }, image3: { mediaId: 'c' } } },
+    ] as Parameters<typeof blockMediaIds>[1]
+    expect(blockMediaIds(cms.blocks, blocks)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('skips a stored block of a type the config no longer has', () => {
+    const blocks = [{ type: 'gone', data: { image: { mediaId: 'a' } } }] as unknown as Parameters<
+      typeof blockMediaIds
+    >[1]
+    expect(blockMediaIds(cms.blocks, blocks)).toEqual([])
+  })
+})
 
 describe('renderBlocks buttons', () => {
   const render = (link: string | undefined) =>

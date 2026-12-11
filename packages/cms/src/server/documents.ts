@@ -13,8 +13,8 @@ import {
   planLocale,
   type Translations,
 } from '../translate'
+import { bumpContentVersion } from './content-version'
 import { isConflict, nextVersion, type Seen, unlessChanged } from './guard'
-import { bumpContentVersion } from './translate'
 import { type Db, fieldsOfDocument, isIdentifier, PAGES_TYPE } from './types'
 
 /*

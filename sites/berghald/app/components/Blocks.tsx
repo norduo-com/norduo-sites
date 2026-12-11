@@ -1,4 +1,11 @@
-import { type MediaInfo, type PageOf, richTextToHtml, type RichTextValue } from '@norduo/cms'
+import {
+  type BlockConfig,
+  mediaIdsOf,
+  type MediaInfo,
+  type PageOf,
+  richTextToHtml,
+  type RichTextValue,
+} from '@norduo/cms'
 import { Fragment, type ReactNode } from 'react'
 
 import type cms from '../../cms.config'
@@ -45,9 +52,20 @@ export interface RenderContext {
   paths?: { services: string; projects: string }
 }
 
-/** Ids of the photos the blocks of a page use, to look up with `mediaByIds`. */
-export function blockMediaIds(blocks: readonly StoredBlock[] = []): string[] {
-  return blocks.flatMap((b) => (b.type === 'feature' && b.data.image ? [b.data.image.mediaId] : []))
+/**
+ * Ids of the photos the blocks of a page use, to look up with `mediaByIds`. They are found
+ * through each block's fields, so a new block with an `image()` needs nothing here. `defs` is
+ * `cms.blocks`, passed in so the config stays out of the client.
+ */
+export function blockMediaIds(
+  defs: Readonly<Record<string, BlockConfig>>,
+  blocks: readonly StoredBlock[] = [],
+): string[] {
+  return blocks.flatMap((b) => {
+    // A stored block may be of a type the config no longer has.
+    const def = Object.hasOwn(defs, b.type) ? defs[b.type] : undefined
+    return def ? mediaIdsOf(def.fields, b.data) : []
+  })
 }
 
 /** Rich text as one string, for blocks that style it themselves. */

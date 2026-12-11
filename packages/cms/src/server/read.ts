@@ -1,7 +1,3 @@
-import { eq } from 'drizzle-orm'
-import { drizzle } from 'drizzle-orm/d1'
-
-import { siteMeta } from '../db/schema'
 import type { CmsConfig, DocOf, PageOf, SingletonOf } from '../define'
 import { withFallback } from '../locales'
 import type { PreviewGrant } from './preview'
@@ -12,18 +8,6 @@ import { isIdentifier, PAGES_TYPE } from './types'
  * the content shape check keeps the config from removing or retyping a stored field
  * (docs/architecture.md §2).
  */
-
-const CONTENT_VERSION = 'content_version'
-
-/** Goes up on every admin write. The site's edge cache keys pages on it. */
-export async function contentVersion(db: D1Database): Promise<number> {
-  const row = await drizzle(db)
-    .select({ value: siteMeta.value })
-    .from(siteMeta)
-    .where(eq(siteMeta.key, CONTENT_VERSION))
-    .get()
-  return row?.value ?? 0
-}
 
 /**
  * Published documents of one type for a site loader, in order. In a locale other than the
@@ -55,6 +39,9 @@ async function readPublished(
         : "'{}'"
   const draftsToo = query.preview?.type === query.type && query.preview.slug === query.slug
   const translated = query.locale !== query.defaultLocale
+  // Raw SQL, not Drizzle: the columns are SQLite JSON expressions built from `fields`, and the
+  // second locale's column and join come and go. Field names are interpolated, so they must
+  // pass `isIdentifier`; every value is bound.
   const { results } = await db
     .prepare(
       `select d.slug, ${projection('d')} as data${translated ? `, ${projection('l')} as own` : ''}

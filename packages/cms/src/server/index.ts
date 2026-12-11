@@ -4,6 +4,8 @@ import { z } from 'zod'
 
 import type { CmsConfig } from '../define'
 import { verifyAccessJwt } from './access'
+import type { CmsBindings } from './bindings'
+import { bumpContentVersion } from './content-version'
 import {
   createDocument,
   deleteDocument,
@@ -32,7 +34,6 @@ import { resetContent } from './reset'
 import { guardRunMode, runMode } from './run-mode'
 import { makeShareImagesFor, type ShareImageHook } from './share'
 import {
-  bumpContentVersion,
   fakeTranslator,
   retryPendingTranslations,
   translateDocument,
@@ -43,6 +44,8 @@ import { fieldsOfDocument } from './types'
 import { completeVideo, presignVideo, putLocalVideo } from './video'
 
 export { hasMetadata, stripMetadata } from '../metadata'
+export type { CmsBindings } from './bindings'
+export { contentVersion } from './content-version'
 export { type AdminDocument } from './documents'
 export {
   deleteEnquiry,
@@ -59,7 +62,7 @@ export { type AdminMedia, type MediaUseRef, type MediaUses } from './library'
 export { createImageRoute, mediaByIds, negotiateFormat } from './media'
 export { type Overview } from './overview'
 export { grantPreview, PREVIEW_PARAM, type PreviewGrant } from './preview'
-export { contentVersion, getPage, getSingleton, listPublished, pageHeaders } from './read'
+export { getPage, getSingleton, listPublished, pageHeaders } from './read'
 export { guardRunMode, type RunMode, runMode } from './run-mode'
 export {
   createShareRoute,
@@ -78,39 +81,6 @@ export {
   workersAiTranslator,
 } from './translate'
 export { createVideoRoute, type VideoTicket } from './video'
-
-export interface CmsBindings {
-  DB: D1Database
-  MEDIA: R2Bucket
-  /** Cloudflare Images: master conversion, blurred previews and `/img` widths. */
-  IMAGES?: ImagesBinding
-  /** Only "development" turns the Cloudflare Access check off; anything else, or none, keeps it on. */
-  ENVIRONMENT?: string
-  /** Cloudflare Access team domain, e.g. "norduo.cloudflareaccess.com". */
-  ACCESS_TEAM_DOMAIN?: string
-  /** AUD tag of the site's Access application. */
-  ACCESS_AUD?: string
-  /** Workers AI: machine translation of translatable fields after a save. */
-  AI?: Ai
-  /** "fake" translates with `fakeTranslator` (local development and e2e, which have no AI). */
-  TRANSLATOR?: string
-  /** Name of the bucket behind `MEDIA`: videos are PUT to it through R2's S3 API. */
-  R2_BUCKET?: string
-  /** The bucket's jurisdiction, e.g. "eu", if it was created in one. */
-  R2_JURISDICTION?: string
-  /** Secrets for presigned video uploads: the account and a token scoped to the bucket. */
-  R2_ACCOUNT_ID?: string
-  R2_ACCESS_KEY_ID?: string
-  R2_SECRET_ACCESS_KEY?: string
-  /** Quote-form enquiries: the `send_email` binding, the sender and the Turnstile secret. */
-  EMAIL?: SendEmail
-  ENQUIRY_FROM?: string
-  TURNSTILE_SECRET?: string
-  /** Signs upload tokens and the links in the email (`wrangler secret put ENQUIRY_SECRET`). */
-  ENQUIRY_SECRET?: string
-  /** Signs draft preview links (Forskoða). Without it no preview link is made or accepted. */
-  PREVIEW_SECRET?: string
-}
 
 export interface CmsHooks {
   /** Replaces the translator picked from the bindings (tests). */

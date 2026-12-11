@@ -1,6 +1,7 @@
 import { drizzle } from 'drizzle-orm/d1'
 
 import { media } from '../db/schema'
+import type { CmsBindings } from './bindings'
 
 /**
  * Nightly sweeper for storage cruft (issue #123). R2 and D1 writes aren't atomic (see the
@@ -13,10 +14,7 @@ import { media } from '../db/schema'
 const PREFIX = 'media/'
 const MIN_AGE_MS = 24 * 60 * 60 * 1000
 
-export interface SweepBindings {
-  DB: D1Database
-  MEDIA: R2Bucket
-}
+export type SweepBindings = Pick<CmsBindings, 'DB' | 'MEDIA'>
 
 /** Deletes `media/` objects older than a day that no `media` row points at; returns how many. */
 export async function sweepOrphanMedia(env: SweepBindings, now = new Date()): Promise<number> {

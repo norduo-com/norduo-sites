@@ -54,7 +54,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       return image ? [image.mediaId] : []
     }),
     ...covers.flatMap((c) => (c ? [c.mediaId] : [])),
-    ...blockMediaIds(page?.blocks),
+    ...blockMediaIds(cms.blocks, page?.blocks),
   ])
 
   const paths = {
