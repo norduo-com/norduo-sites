@@ -16,6 +16,8 @@ interface Site {
   deployed?: string
   cacheControl?: string
   missingStatus?: number
+  /** Assets answer 200, then the connection drops before the whole file is sent. */
+  truncated?: boolean
 }
 
 async function serve({
@@ -23,6 +25,7 @@ async function serve({
   deployed = 'new',
   cacheControl = 'private, no-cache',
   missingStatus = 404,
+  truncated = false,
 }: Site = {}) {
   let served = 0
   const server = createServer((req, res) => {
@@ -36,6 +39,11 @@ async function serve({
       return
     }
     const exists = req.url?.startsWith('/assets/') && req.url.includes(`-${deployed}.`)
+    if (exists && truncated) {
+      res.writeHead(200, { 'content-length': '100' })
+      res.write('half', () => res.destroy())
+      return
+    }
     res.writeHead(exists ? 200 : missingStatus)
     res.end()
   })
@@ -81,6 +89,12 @@ describe('smoke.sh', () => {
     const result = await smoke(await serve({ pages: ['old'] }))
     expect(result.status).toBe(1)
     expect(result.output).toContain('failed after 3 attempts')
+  })
+
+  it('fails when an asset is cut off after its 200', async () => {
+    const result = await smoke(await serve({ truncated: true }))
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('000 /assets/entry-new.js')
   })
 
   it('fails when browsers may keep the home page', async () => {

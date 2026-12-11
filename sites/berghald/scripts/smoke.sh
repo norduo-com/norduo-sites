@@ -13,8 +13,10 @@ delay=${SMOKE_RETRY_DELAY:-10}
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-fetch() { # <path> <body file> <headers file>; prints the status, 000 if there was no response
-  curl -s -o "$2" -D "$3" -w '%{http_code}' --max-time 20 "$base$1" || true
+fetch() { # <path> <body file> <headers file>; prints the status, 000 if the transfer failed
+  local status
+  status=$(curl -s -o "$2" -D "$3" -w '%{http_code}' --max-time 20 "$base$1") || status=000
+  echo "$status"
 }
 
 check() { # <expected status> <path>
