@@ -28,7 +28,49 @@ Without `--env preview`, wrangler warns about multiple environments and saves no
 
 ## Health check
 
-- `GET /api/cms/health` only says the Worker runs. `GET /api/cms/health?deep=1` also runs `select 1` on D1 and an R2 `head` of a sentinel key: 200 `{ ok: true }`, or 503 `{ ok: false, failed: "d1" | "r2" }`. The answer is cached for 60 s, so a monitor can poll it freely. Point uptime monitoring at the deep URL.
+- `GET /api/cms/health` only says the Worker runs. `GET /api/cms/health?deep=1` also runs `select 1` on D1 and an R2 `head` of a sentinel key: 200 `{ ok: true }`, or 503 `{ ok: false, failed: "d1" | "r2" }`. The answer is cached for 60 s, so a monitor can poll it freely. [Uptime monitoring](#uptime-and-alerts) polls the deep URL.
+
+## Uptime and alerts
+
+Sentry watches the site and sends email to the members of the `norduo-au` org. The free (Developer) plan has **one** uptime monitor, so it is on the deep health URL and `/` isn't checked on its own.
+
+**Uptime monitor** "Berghald deep health" (project `berghald-server`, id `2739925`): `GET https://berghald.eythorkonrads.com/api/cms/health?deep=1` every 5 minutes, 10 s timeout. Two failures in a row (no answer, or not 2xx) open an issue; one success resolves it.
+
+| Alert                              | Emails when                                              |
+| ---------------------------------- | -------------------------------------------------------- |
+| `Berghald down`                    | the uptime monitor opens or reopens its issue            |
+| `Worker: new issue (production)`   | the Worker reports an error not seen before              |
+| `Worker: error spike (production)` | one error happens more than 10 times in an hour (hourly) |
+
+Sentry's own "Send a notification for high priority issues" is still on too.
+
+- **See them:** `sentry api "organizations/norduo-au/detectors/2739925/"` and `sentry alert issues list norduo-au/berghald-server`.
+- **At launch, move the monitor to berghald.is:** save this as `/tmp/monitor.json`, then run `sentry api -X PUT "organizations/norduo-au/detectors/2739925/" --input /tmp/monitor.json`, and update the URL above.
+
+  ```json
+  {
+    "type": "uptime_domain_failure",
+    "name": "Berghald deep health",
+    "enabled": true,
+    "dataSources": [
+      {
+        "url": "https://berghald.is/api/cms/health?deep=1",
+        "method": "GET",
+        "headers": [],
+        "body": null,
+        "intervalSeconds": 300,
+        "timeoutMs": 10000,
+        "traceSampling": false
+      }
+    ],
+    "config": {
+      "mode": 1,
+      "environment": "production",
+      "downtimeThreshold": 2,
+      "recoveryThreshold": 1
+    }
+  }
+  ```
 
 ## R2
 
