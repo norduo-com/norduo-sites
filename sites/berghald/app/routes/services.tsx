@@ -8,6 +8,7 @@ import { ServiceList, type ServiceView } from '~/components/ServiceList'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
 import { breadcrumbs, pageLabel, pageMeta } from '~/page-meta'
+import { filterServices } from '~/project-filters'
 import { isInSeason, orderBySeason, seasonOf } from '~/seasons'
 import { headTags } from '~/seo'
 import { clean, ldJson, serviceNodes } from '~/structured-data'
@@ -38,8 +39,9 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     env.DB,
     services.flatMap((s) => (s.data.image ? [s.data.image.mediaId] : [])),
   )
-  // "Sjá verkefni" opens Verkefni filtered to the service, so only a service with a project has it.
-  const withProjects = new Set(projects.flatMap((p) => p.data.services ?? []))
+  // "Sjá verkefni" opens Verkefni filtered to the service, so only a service that page lists as
+  // a filter has it (the same rule as Verkefni, or the link would lead to a 404).
+  const linked = new Set(filterServices(services, projects).map((s) => s.slug))
   const projectsPath = pagePath(cms, 'projects', locale) ?? '/'
   const list: ServiceView[] = orderBySeason(services, season).map(({ slug, data }) => ({
     slug,
@@ -50,10 +52,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     // SQLite hands a toggle back as 1 or 0 (listPublished reads fields with json_extract).
     dark: Boolean(data.dark),
     season: isInSeason(data.seasons, season) ? season : null,
-    projectsHref:
-      Boolean(data.showProjects) && withProjects.has(slug)
-        ? `${projectsPath}/thjonusta/${slug}`
-        : null,
+    projectsHref: linked.has(slug) ? `${projectsPath}/thjonusta/${slug}` : null,
   }))
   const path = pagePath(cms, 'services', locale) ?? '/'
   const head = [
