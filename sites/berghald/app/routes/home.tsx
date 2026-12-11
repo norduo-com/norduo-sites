@@ -23,11 +23,18 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export async function loader({ context, request }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const locale = localeOf(request)
-  const [page, items, settings] = await Promise.all([
+  const [page, settings] = await Promise.all([
     getPage(env.DB, cms, 'home', { locale }),
-    listPublished(env.DB, cms, 'equipment', { fields: ['name', 'description', 'photo'], locale }),
     readBusiness(env.DB, locale),
   ])
+  // The machines at the foot of the page; an Equipment block (Tæki) lists them where the editor
+  // puts it, so then this section stays out.
+  const items = page?.blocks?.some((b) => b.type === 'equipment')
+    ? []
+    : await listPublished(env.DB, cms, 'equipment', {
+        fields: ['name', 'description', 'photo'],
+        locale,
+      })
   const [blocks, media] = await Promise.all([
     loadBlocks(env.DB, page?.blocks, { locale }),
     mediaByIds(

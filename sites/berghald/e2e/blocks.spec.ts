@@ -39,12 +39,13 @@ test('every block draws on a page it was not built for, in both languages', asyn
   const original = (await (await page.request.get(`${url}?locale=is`)).json()) as {
     data: Record<string, unknown>
   }
-  const save = async (blocks: unknown[]) => {
-    const res = await page.request.put(url, {
-      data: { locale: 'is', data: { ...original.data, blocks } },
-    })
+  const put = async (data: Record<string, unknown>) => {
+    const res = await page.request.put(url, { data: { locale: 'is', data } })
     expect(res.ok()).toBe(true)
   }
+  const save = (blocks: unknown[]) => put({ ...original.data, blocks })
+  await page.goto('/en/nope')
+  const before = await page.locator('[data-block]').count()
 
   try {
     await save([
@@ -124,11 +125,11 @@ test('every block draws on a page it was not built for, in both languages', asyn
     )
     await expect(block('team').getByRole('listitem')).toHaveCount(2)
   } finally {
-    // Back to a 404 page with no blocks, in both languages (the English row is rebuilt after a save).
-    await save([])
+    // Back to the page as it was, in both languages (the English row is rebuilt after a save).
+    await put(original.data)
     await expect(async () => {
       await page.goto('/en/nope')
-      await expect(page.locator('[data-block]')).toHaveCount(0)
+      await expect(page.locator('[data-block]')).toHaveCount(before)
     }).toPass()
   }
 })
