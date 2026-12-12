@@ -421,6 +421,7 @@
     "heading": "Ný fyrirspurn af berghald.is",
     "locale_is": "Sent á íslensku",
     "locale_en": "Sent á ensku",
+    "unverified": "Óstaðfest: ekki náðist í ruslpóstvörnina þegar fyrirspurnin var send, svo hún gæti verið ruslpóstur.",
     "name": "Nafn",
     "email": "Netfang",
     "phone": "Sími",

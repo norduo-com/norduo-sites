@@ -122,6 +122,15 @@ export async function retryTranslations(config: CmsConfig, env: CmsBindings, hoo
   )
 }
 
+/** Keeps the Worker alive for work the response doesn't wait for. */
+function afterResponse(c: Context<{ Bindings: CmsBindings }>, work: Promise<unknown>) {
+  try {
+    c.executionCtx.waitUntil(work)
+  } catch {
+    // No execution context (a plain app.request in tests): the work still runs.
+  }
+}
+
 /**
  * Hono app with the CMS API. A site mounts it, e.g. `app.route('/api/cms', createCmsApi(cms))`.
  * Admin routes (/admin/*) sit behind Cloudflare Access. Site loaders read published content
@@ -152,11 +161,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
   app.get('/health', (c) => {
     if (c.req.query('deep') !== '1') return c.json({ ok: true, site: config.site.id })
     return cachedDeepHealth(new URL(c.req.url), c.env, (promise) => {
-      try {
-        c.executionCtx.waitUntil(promise)
-      } catch {
-        // No execution context (a plain app.request in tests): the put still runs.
-      }
+      afterResponse(c, promise)
     })
   })
 
@@ -164,6 +169,12 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
   // limits and the site's own check stand in front of D1, R2 and the mailbox.
   const enquiryHooks = hooks.enquiries
   if (enquiryHooks) {
+    const background = (c: Context<{ Bindings: CmsBindings }>) => ({
+      later: (work: Promise<unknown>) => {
+        afterResponse(c, work)
+      },
+      reportError: hooks.reportError,
+    })
     app.post('/enquiries', async (c) => {
       // The form's fields add up to well under 16 KB: refuse anything bigger before parsing it.
       if (Number(c.req.header('content-length') ?? 0) > 16 * 1024)
@@ -176,6 +187,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
         body,
         c.req.header('cf-connecting-ip'),
         new URL(c.req.url).origin,
+        background(c),
       )
       if (result.ok) {
         return c.json({ ok: true, id: result.id, uploads: result.uploads, finish: result.finish })
@@ -188,11 +200,16 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
       const { status } = await putPhoto(c.env, id, n, kind, c.req.query('t'), c.req.raw)
       return c.body(null, status)
     })
-    app.post('/enquiries/:id/finish', async (c) =>
-      (await finishEnquiry(c.env, enquiryHooks, c.req.param('id'), c.req.query('t')))
-        ? c.json({ ok: true })
-        : c.json({ error: 'Rejected' }, 403),
-    )
+    app.post('/enquiries/:id/finish', async (c) => {
+      const finished = await finishEnquiry(
+        c.env,
+        enquiryHooks,
+        c.req.param('id'),
+        c.req.query('t'),
+        background(c),
+      )
+      return finished ? c.json({ ok: true }) : c.json({ error: 'Rejected' }, 403)
+    })
     app.get('/enquiries/:id/photos/:n/:kind', (c) => {
       const { id, n, kind } = c.req.param()
       return servePhoto(c.env, id, n, kind, c.req.query('sig'))
@@ -315,11 +332,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
     })().catch((error: unknown) => {
       console.warn('after-save work failed', { type, slug, error: String(error) })
     })
-    try {
-      c.executionCtx.waitUntil(work)
-    } catch {
-      // No execution context (a plain app.request in tests): the work still runs.
-    }
+    afterResponse(c, work)
   }
 
   /** The parsed save body, or the 400 to answer with. */

@@ -37,6 +37,10 @@ import { runMode } from './run-mode'
  */
 
 const SITEVERIFY = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
+/** The visitor waits for this; with no answer the enquiry is accepted unverified. */
+const SITEVERIFY_TIMEOUT_MS = 5_000
+/** Per email. Sends run side by side, well inside the 30 s a Worker has after its response. */
+const SEND_TIMEOUT_MS = 10_000
 
 export type EnquiryBindings = TokenEnv &
   Pick<CmsBindings, 'DB' | 'MEDIA' | 'EMAIL' | 'ENQUIRY_FROM' | 'TURNSTILE_SECRET'>
@@ -118,21 +122,35 @@ export function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
+export interface TurnstileFailure {
+  /**
+   * `no-secret`, `unreachable`, `http-<status>`, or Cloudflare's own error codes
+   * (`invalid-input-secret`, `timeout-or-duplicate`, ...).
+   */
+  reason: string
+  /** Siteverify gave no verdict on the token, so the enquiry is accepted unverified. */
+  outage: boolean
+}
+
 /**
  * Turnstile's siteverify: the token must be fresh, from this form (action) and ours (secret).
- * Returns null when it passes, else why not: `no-secret`, `unreachable`, `http-<status>`, or
- * Cloudflare's own error codes (`invalid-input-secret`, `timeout-or-duplicate`, ...).
+ * Returns null when it passes, else why not. An outage is siteverify not answering, answering
+ * with an HTTP error, or reporting its own `internal-error`; a rejected token never is.
  */
 export async function turnstileFailure(
   token: string,
   ip: string | undefined,
   env: EnquiryBindings,
-): Promise<string | null> {
-  if (!env.TURNSTILE_SECRET) return runMode(env) === 'development' ? null : 'no-secret'
+): Promise<TurnstileFailure | null> {
+  const rejected = (reason: string) => ({ reason, outage: false })
+  const unavailable = (reason: string) => ({ reason, outage: true })
+  if (!env.TURNSTILE_SECRET) {
+    return runMode(env) === 'development' ? null : rejected('no-secret')
+  }
   try {
     const res = await fetch(SITEVERIFY, {
       method: 'POST',
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(SITEVERIFY_TIMEOUT_MS),
       body: new URLSearchParams({
         secret: env.TURNSTILE_SECRET,
         response: token,
@@ -142,22 +160,28 @@ export async function turnstileFailure(
     // Siteverify answers 400 with the error codes for a bad secret or token, so read the body.
     const result = await res
       .json<{
-        success: boolean
+        success?: boolean
         action?: string
         'error-codes'?: string[]
         metadata?: { result_with_testing_key?: boolean }
-      }>()
+      } | null>()
       .catch(() => null)
-    if (!result) return `http-${String(res.status)}`
+    if (res.status >= 500 || res.status === 429 || typeof result?.success !== 'boolean') {
+      return unavailable(`http-${String(res.status)}`)
+    }
     // Cloudflare's test keys answer with no action; they say so in the metadata, and only
     // when the secret configured is one of the test secrets.
     const tested = result.metadata?.result_with_testing_key === true
-    if (result.success && (tested || result.action === TURNSTILE_ACTION)) return null
-    return result.success
-      ? `action-${result.action ?? 'none'}`
-      : (result['error-codes'] ?? []).join(',') || 'rejected'
+    if (result.success) {
+      return tested || result.action === TURNSTILE_ACTION
+        ? null
+        : rejected(`action-${result.action ?? 'none'}`)
+    }
+    const codes = (result['error-codes'] ?? []).join(',')
+    return codes === 'internal-error' ? unavailable(codes) : rejected(codes || 'rejected')
   } catch {
-    return 'unreachable'
+    // The caller logs this reason.
+    return unavailable('unreachable')
   }
 }
 
@@ -180,9 +204,20 @@ function photoNumber(value: string): number | null {
   return /^\d$/.test(value) && Number(value) < MAX_PHOTOS ? Number(value) : null
 }
 
+/** Where a notification that didn't go out is reported (`CmsHooks.reportError`). */
+type ReportError = (error: Error) => void
+
+/** How the visitor's request sends the notification. */
+export interface Background {
+  /** Runs work the response doesn't wait for (`waitUntil`). */
+  later: (work: Promise<unknown>) => void
+  reportError?: ReportError
+}
+
 /**
- * Saves the enquiry. Without photos the client is emailed at once; with photos the email
- * waits for the finish call (or the nightly job). A failed email never fails the enquiry.
+ * Saves the enquiry. Without photos the client is emailed right after the response; with
+ * photos the email waits for the finish call (or the nightly job). A failed email never fails
+ * the enquiry, and neither does a Turnstile outage: the enquiry is saved as `unverified`.
  */
 export async function receiveEnquiry(
   env: EnquiryBindings,
@@ -191,6 +226,7 @@ export async function receiveEnquiry(
   body: unknown,
   ip: string | undefined,
   origin: string,
+  background: Background,
 ): Promise<EnquiryResult> {
   const parsed = enquirySchema(locales).safeParse(body)
   if (!parsed.success) return { ok: false, status: 400 }
@@ -198,11 +234,14 @@ export async function receiveEnquiry(
   const failure = hooks.verifyHuman
     ? (await hooks.verifyHuman(token, ip, env))
       ? null
-      : 'rejected'
+      : { reason: 'rejected', outage: false }
     : await turnstileFailure(token, ip, env)
-  if (failure !== null) {
-    console.warn('Enquiry refused: Turnstile check failed', { reason: failure })
-    return { ok: false, status: 403, reason: failure }
+  if (failure && !failure.outage) {
+    console.warn('Enquiry refused: Turnstile check failed', { reason: failure.reason })
+    return { ok: false, status: 403, reason: failure.reason }
+  }
+  if (failure) {
+    console.warn('Enquiry accepted unverified: Turnstile unavailable', { reason: failure.reason })
   }
   const checked = await hooks.check(form, env)
   if (!checked) return { ok: false, status: 400 }
@@ -224,10 +263,11 @@ export async function receiveEnquiry(
     locale: form.locale,
     answers: checked.answers,
     origin,
+    unverified: failure !== null,
   })
 
   if (wanted === 0 || !signable) {
-    await deliverQuietly(env, hooks, id)
+    background.later(deliverQuietly(env, hooks, id, background.reportError))
     return { ok: true, id, uploads: [] }
   }
   const uploads = await Promise.all(Array.from({ length: wanted }, (_, n) => putToken(env, id, n)))
@@ -239,16 +279,42 @@ export async function receiveEnquiry(
   }
 }
 
+/** A short name for an error. Its message may quote the enquiry, so that is never used. */
+function codeOf(error: unknown): string {
+  if (!(error instanceof Error)) return 'unknown'
+  return 'code' in error ? String(error.code) : error.name
+}
+
+/** Where an error was thrown, for the logs: the stack's frames, never its message. */
+function framesOf(error: unknown): string {
+  if (!(error instanceof Error)) return ''
+  return (error.stack ?? '')
+    .split('\n')
+    .filter((line) => line.trimStart().startsWith('at '))
+    .slice(0, 6)
+    .join('\n')
+}
+
+/** Reports a failed notification as a new error with only `message`; a hook that throws is logged. */
+function report(reportError: ReportError | undefined, message: string) {
+  try {
+    reportError?.(new Error(message))
+  } catch {
+    console.error('Enquiry email report failed')
+  }
+}
+
 /**
  * Sends the email once. The row is claimed first (pending → failed, atomically), so two finish
  * calls, or a finish and the nightly job, can't both send; a send that dies midway stays
- * `failed` and the nightly job retries it.
+ * `failed` and the nightly job retries it. An email that reaches nobody is reported.
  */
 async function deliver(
   env: EnquiryBindings,
   hooks: EnquiryHooks,
   id: string,
   from: 'pending' | 'failed',
+  reportError: ReportError | undefined,
 ): Promise<void> {
   const db = drizzle(env.DB)
   const [row] = await db
@@ -257,14 +323,21 @@ async function deliver(
     .where(and(eq(enquiries.id, id), eq(enquiries.emailStatus, from)))
     .returning()
   if (!row) return
-  const sent = await notify(env, hooks, row).catch((error: unknown) => {
-    console.error('Enquiry email failed', error)
-    return false
+  const failure = await notify(env, hooks, row).catch((error: unknown) => {
+    // Only where it was thrown: the message of a site's hook may quote the enquiry.
+    console.error('Enquiry email threw', framesOf(error))
+    return codeOf(error)
   })
+  if (failure !== null) {
+    console.error(`Enquiry email failed (${failure})`)
+    report(reportError, `Enquiry email failed (${failure})`)
+  }
   // The enquiry is saved: a failed status write must not turn into an error the visitor retries.
   await db
     .update(enquiries)
-    .set(sent ? { emailStatus: 'sent', emailedAt: new Date() } : { emailStatus: 'failed' })
+    .set(
+      failure === null ? { emailStatus: 'sent', emailedAt: new Date() } : { emailStatus: 'failed' },
+    )
     .where(eq(enquiries.id, id))
     .catch((error: unknown) => {
       console.error('Enquiry status not saved', error)
@@ -272,13 +345,20 @@ async function deliver(
 }
 
 /**
- * `deliver` for the visitor's own request: the enquiry is already saved, so a D1 error on the
- * claim must not become a 500 the visitor retries (a second row, and the first one is emailed
- * by the nightly job as well). The row stays `pending` and the nightly job sends it.
+ * `deliver` that never throws: the enquiry is already saved, and one that fails must not stop
+ * the rest of the nightly run. After a D1 error on the claim the row keeps its status, so the
+ * nightly job sends it.
  */
-async function deliverQuietly(env: EnquiryBindings, hooks: EnquiryHooks, id: string) {
-  await deliver(env, hooks, id, 'pending').catch((error: unknown) => {
+async function deliverQuietly(
+  env: EnquiryBindings,
+  hooks: EnquiryHooks,
+  id: string,
+  reportError: ReportError | undefined,
+  from: 'pending' | 'failed' = 'pending',
+) {
+  await deliver(env, hooks, id, from, reportError).catch((error: unknown) => {
     console.error('Enquiry email not sent', error)
+    report(reportError, `Enquiry email not sent (${codeOf(error)})`)
   })
 }
 
@@ -321,40 +401,60 @@ async function linksOf(env: EnquiryBindings, row: EnquiryRow): Promise<EnquiryLi
 
 /**
  * One message per recipient, so an address that isn't verified in Cloudflare (`E_RECIPIENT_*`)
- * is skipped and logged while the others still get it. True when at least one went out.
+ * is skipped and logged while the others still get it. Null when at least one went out, else
+ * why none did: `no-recipients`, `not-configured`, or the codes of the failed sends.
  */
 async function notify(
   env: EnquiryBindings,
   hooks: EnquiryHooks,
   row: EnquiryRow,
-): Promise<boolean> {
+): Promise<string | null> {
   const to = await hooks.recipients(env)
-  if (to.length === 0) return false
+  if (to.length === 0) return 'no-recipients'
   const mail = await hooks.mail(row, env, await linksOf(env, row))
   const from = env.ENQUIRY_FROM
   const send =
     hooks.send ??
     (env.EMAIL
-      ? (message: OutgoingEmail) => env.EMAIL?.send(message).then(() => undefined)
+      ? async (message: OutgoingEmail) => {
+          await env.EMAIL?.send(message)
+        }
       : runMode(env) === 'development'
         ? (message: OutgoingEmail) => {
             console.log(`[enquiry email] to ${message.to}: ${message.subject}\n${message.text}`)
             return Promise.resolve()
           }
         : undefined)
-  if (!send || !from) return false
+  if (!send || !from) return 'not-configured'
 
-  let sent = 0
-  for (const address of to) {
-    try {
-      await send({ from, to: address, replyTo: row.email, ...mail })
-      sent++
-    } catch (error) {
-      const code = error instanceof Error && 'code' in error ? String(error.code) : 'unknown'
-      console.error(`Enquiry email to a recipient failed (${code})`)
-    }
-  }
-  return sent > 0
+  const results = await Promise.all(
+    to.map(async (address) => {
+      try {
+        await inTime(send({ from, to: address, replyTo: row.email, ...mail }))
+        return null
+      } catch (error) {
+        const code = codeOf(error)
+        console.error(`Enquiry email to a recipient failed (${code})`)
+        return code
+      }
+    }),
+  )
+  return results.includes(null) ? null : [...new Set(results)].join(',')
+}
+
+/**
+ * Gives up on a send after `SEND_TIMEOUT_MS`. The `send_email` binding takes no signal, so the
+ * send itself can't be cancelled: one that still goes through later may be sent again by the
+ * nightly retry.
+ */
+function inTime(sending: Promise<void>): Promise<void> {
+  const signal = AbortSignal.timeout(SEND_TIMEOUT_MS)
+  return new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => {
+      reject(Object.assign(new Error('Email send timed out'), { code: 'E_SEND_TIMEOUT' }))
+    })
+    sending.then(resolve, reject)
+  })
 }
 
 // ---------- photos ----------
@@ -417,9 +517,10 @@ export async function finishEnquiry(
   hooks: EnquiryHooks,
   id: string,
   token: string | undefined,
+  background: Background,
 ): Promise<boolean> {
   if (!ID.test(id) || !(await checkFinishToken(env, id, token))) return false
-  await deliverQuietly(env, hooks, id)
+  background.later(deliverQuietly(env, hooks, id, background.reportError))
   return true
 }
 
@@ -546,12 +647,12 @@ function yearsBefore(now: Date, years: number) {
 /**
  * The nightly job: deletes enquiries past retention (12 months, or 4 years from marking as a
  * job), sends the email of enquiries whose browser stopped before finishing, and retries
- * failed emails.
+ * failed emails. An email that fails again is reported through `reportError`.
  */
 export async function runEnquiryJobs(
   env: EnquiryBindings,
   hooks: EnquiryHooks,
-  now = new Date(),
+  { reportError, now = new Date() }: { reportError?: ReportError; now?: Date } = {},
 ): Promise<void> {
   const db = drizzle(env.DB)
   const expired = await db
@@ -585,9 +686,7 @@ export async function runEnquiryJobs(
     .limit(DELIVER_BATCH)
   // One enquiry that throws must not stop the rest of the run.
   const attempt = (id: string, from: 'pending' | 'failed') =>
-    deliver(env, hooks, id, from).catch((error: unknown) => {
-      console.error('Enquiry email not sent', error)
-    })
+    deliverQuietly(env, hooks, id, reportError, from)
   for (const { id } of failed) await attempt(id, 'failed')
 
   const stale = await db

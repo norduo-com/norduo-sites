@@ -205,7 +205,8 @@ export function QuoteForm({ block }: { block: QuoteFormBlock }) {
           // On a small phone the 300px widget would be cut off at the form's edge.
           size: el.clientWidth < 300 ? 'compact' : 'normal',
           callback: (token) => {
-            setValue('token', token)
+            // Validating clears a "verification failed" error shown before the token arrived.
+            setValue('token', token, { shouldValidate: true })
           },
           'expired-callback': () => {
             setValue('token', '')
