@@ -2,7 +2,8 @@ import { pagePath } from '@norduo/cms'
 import { getPage, getSingleton, listPublished, mediaByIds } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 
-import { Blocks, renderBlocks } from '~/components/Blocks'
+import { loadBlocks } from '~/blocks.server'
+import { Blocks } from '~/components/Blocks'
 import { PageHeader } from '~/components/PageHeader'
 import { ServiceList, type ServiceView } from '~/components/ServiceList'
 import { cloudflare } from '~/context'
@@ -35,10 +36,13 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     listPublished(env.DB, cms, 'projects', { fields: ['services'], locale }),
     getSingleton(env.DB, cms, 'settings', { locale, fields: ['company', 'serviceArea'] }),
   ])
-  const media = await mediaByIds(
-    env.DB,
-    services.flatMap((s) => (s.data.image ? [s.data.image.mediaId] : [])),
-  )
+  const [media, blocks] = await Promise.all([
+    mediaByIds(
+      env.DB,
+      services.flatMap((s) => (s.data.image ? [s.data.image.mediaId] : [])),
+    ),
+    loadBlocks(env.DB, page?.blocks, { locale }),
+  ])
   // "Sjá verkefni" opens Verkefni filtered to the service, so only a service that page lists as
   // a filter has it (the same rule as Verkefni, or the link would lead to a 404).
   const linked = new Set(filterServices(services, projects).map((s) => s.slug))
@@ -84,7 +88,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   return {
     head,
     header,
-    blocks: renderBlocks(page?.blocks, cms.blocks.text.fields.body.marks),
+    blocks,
     list,
   }
 }

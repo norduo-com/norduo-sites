@@ -1,8 +1,9 @@
-import { pagePath, switchLocalePath } from '@norduo/cms'
+import { pagePath } from '@norduo/cms'
 import { getPage } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 
-import { AboutBlocks, loadAboutBlocks } from '~/components/AboutBlocks'
+import { loadBlocks } from '~/blocks.server'
+import { Blocks } from '~/components/Blocks'
 import { PageHeader } from '~/components/PageHeader'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
@@ -16,7 +17,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
   return loaderData.head
 }
 
-/** Um okkur: header and SEO from Vefstjórn, then its blocks (story, values, team, equipment). */
+/** Um okkur: header and SEO from Vefstjórn, then its blocks (the seed has story, values, team, equipment). */
 export async function loader({ context, request }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const locale = localeOf(request)
@@ -38,13 +39,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     heading: page.heading,
     lead: page.lead,
   }
-  const blocks = await loadAboutBlocks(
-    env.DB,
-    page?.blocks,
-    locale,
-    cms.blocks.text.fields.body.marks,
-    (link) => (link.startsWith('/') ? switchLocalePath(cms, link, locale) : link),
-  )
+  const blocks = await loadBlocks(env.DB, page?.blocks, { locale })
   return { head, header, blocks }
 }
 
@@ -59,7 +54,7 @@ export default function About({ loaderData }: Route.ComponentProps) {
         lead={header?.lead}
       />
       <main id="main" className="wrap flex flex-col gap-s pt-s2">
-        <AboutBlocks blocks={blocks} />
+        <Blocks blocks={blocks} />
       </main>
     </>
   )

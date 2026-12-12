@@ -49,6 +49,8 @@ The CMS knows nothing about any site's pages or elements. Each site describes it
 
 **Pages = a fixed header + SEO, then an ordered list of blocks.** In the page's editor, editors add blocks from the page's allowed types, remove them and move them up or down; nothing is stored until the page is saved. Blocks that list a collection or read settings store only their own text (eyebrow, heading, lead, button); their items come from the collection. A new site with different pages or elements defines its own blocks, and the CMS needs no changes.
 
+**A site draws every page's blocks through one registry** (Berghald: `app/components/blocks/registry.tsx`). It has an entry per block type with `load` (the stored fields to what the browser gets) and `render`, plus `needs` when the block lists a collection (services, projects, team, equipment). TypeScript fails until every type in `cms.config.ts` has an entry. A page's loader calls `loadBlocks(db, page.blocks, { locale })` (`app/blocks.server.ts`), which reads only what the page's blocks need, their photos (found through their `image()` fields) and links in the page's locale, then draws them with `<Blocks>`. So a block works on any page the config allows it on, and adding a block type is one registry entry plus its component. A page only decides where its own slots go (Þjónustulisti, Verkefnalisti) and how its container looks; on the privacy and cookie pages, running text (`prose`) sits in the text column and other blocks follow below at full width.
+
 **Storage:**
 
 - A generic D1 schema shared by all sites: a `documents` table with `type`, `slug`, `locale`, `status` (draft/published), `data` (JSON) and timestamps, a `media` table and an `enquiries` table.
