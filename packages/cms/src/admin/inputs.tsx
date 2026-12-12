@@ -102,12 +102,12 @@ export function FieldInput(props: FieldInputProps) {
   const notes = (
     <>
       {help && (
-        <p id={`${id}-help`} className="text-sm text-neutral-500">
+        <p id={`${id}-help`} className="vs-help">
           {help}
         </p>
       )}
       {error && (
-        <p id={`${id}-error`} className="text-sm text-red-700">
+        <p id={`${id}-error`} className="vs-error">
           {t(error.key, { max: error.max, min: error.min })}
         </p>
       )}
@@ -115,8 +115,8 @@ export function FieldInput(props: FieldInputProps) {
   )
   const star = field.required && <span aria-hidden="true"> *</span>
   const labelled = (control: ReactNode) => (
-    <div className="gap-1 flex flex-col">
-      <label htmlFor={id} className="font-medium">
+    <div className="gap-1.5 min-w-0 flex flex-col">
+      <label htmlFor={id} className="vs-label">
         {label}
         {star}
       </label>
@@ -125,8 +125,8 @@ export function FieldInput(props: FieldInputProps) {
     </div>
   )
   const grouped = (control: ReactNode) => (
-    <fieldset className="gap-1 flex flex-col" {...a11y}>
-      <legend className="mb-1 font-medium">
+    <fieldset className="gap-1.5 min-w-0 flex flex-col" {...a11y}>
+      <legend className="vs-label mb-1.5">
         {label}
         {star}
       </legend>
@@ -137,9 +137,9 @@ export function FieldInput(props: FieldInputProps) {
 
   if (!SUPPORTED.has(field.kind)) {
     return (
-      <div className="gap-1 flex flex-col">
-        <span className="font-medium">{label}</span>
-        <p className="text-sm text-neutral-500">{t('editor.unsupported')}</p>
+      <div className="gap-1.5 flex flex-col">
+        <span className="vs-label">{label}</span>
+        <p className="vs-help">{t('editor.unsupported')}</p>
       </div>
     )
   }
@@ -272,17 +272,18 @@ export function FieldInput(props: FieldInputProps) {
   if (field.kind === 'toggle') {
     return (
       <div className="gap-1 flex flex-col">
-        <label className="gap-2 flex items-center">
+        <label className="vs-switchrow">
+          <span>{label}</span>
           <input
             type="checkbox"
             id={id}
+            className="vs-switch"
             checked={value === true}
             onChange={(e) => {
               onChange(e.target.checked)
             }}
             {...a11y}
           />
-          <span className="font-medium">{label}</span>
         </label>
         {notes}
       </div>
@@ -386,14 +387,14 @@ export function FieldInput(props: FieldInputProps) {
   if (is(field, 'slug')) {
     const from = t(fieldLabelKeys(owner, field.from), { ns: 'cms' })
     return (
-      <div className="gap-1 flex flex-col">
-        <span id={`${id}-label`} className="font-medium">
+      <div className="gap-1.5 flex flex-col">
+        <span id={`${id}-label`} className="vs-label">
           {label}
         </span>
-        <code id={id} aria-labelledby={`${id}-label`} className="font-mono text-sm">
+        <code id={id} aria-labelledby={`${id}-label`} className="font-mono text-sm break-all">
           {str || t('slug.pending')}
         </code>
-        <p className="text-sm text-neutral-500">{t('slug.help', { from })}</p>
+        <p className="vs-help">{t('slug.help', { from })}</p>
       </div>
     )
   }
@@ -401,7 +402,7 @@ export function FieldInput(props: FieldInputProps) {
   if (is(field, 'group')) {
     const group = (value ?? {}) as Record<string, unknown>
     return grouped(
-      <div className="gap-4 rounded-lg border-neutral-200 p-4 flex flex-col border">
+      <div className="vs-fieldgrid">
         {Object.entries(field.fields).map(([child, def]) => (
           <FieldInput
             key={child}
@@ -441,8 +442,8 @@ export function FieldInput(props: FieldInputProps) {
 
   if (is(field, 'richText')) {
     return (
-      <div className="gap-1 flex flex-col">
-        <span id={`${id}-label`} className="font-medium">
+      <div className="gap-1.5 min-w-0 flex flex-col">
+        <span id={`${id}-label`} className="vs-label">
           {label}
           {star}
         </span>
@@ -483,9 +484,9 @@ function Checkboxes({
 }) {
   const checked = Array.isArray(value) ? (value as string[]) : []
   return (
-    <div className="gap-x-5 gap-y-1 flex flex-wrap">
+    <div className="gap-2 flex flex-wrap">
       {options.map((o) => (
-        <label key={o.value} className="gap-2 flex items-center">
+        <label key={o.value} className="vs-pill">
           <input
             type="checkbox"
             name={name}
@@ -535,8 +536,8 @@ function RelationOptions({
   }, [api, to])
 
   if (failed) return <p role="alert">{t('errors.loadFailed')}</p>
-  if (!items) return <p className="text-sm text-neutral-500">{t('list.loading')}</p>
-  if (items.length === 0) return <p className="text-sm text-neutral-500">{t('relation.empty')}</p>
+  if (!items) return <p className="vs-help">{t('list.loading')}</p>
+  if (items.length === 0) return <p className="vs-help">{t('relation.empty')}</p>
   const titleField = Object.hasOwn(config.collections, to)
     ? config.collections[to]?.titleField
     : undefined

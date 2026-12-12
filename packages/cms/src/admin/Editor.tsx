@@ -1,10 +1,11 @@
-import { type SyntheticEvent, useId, useRef, useState } from 'react'
+import { type ReactNode, type SyntheticEvent, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
 import type { ListedDoc } from '../define'
-import { type Fields, schemaOf } from '../fields'
+import { type Field, type Fields, schemaOf } from '../fields'
 import { type AdminApi, ApiError, isConflict, type Status } from './api'
+import { Icon } from './Icon'
 import { type FieldErrors, FieldInput } from './inputs'
 
 export interface EditorDoc {
@@ -20,6 +21,24 @@ export interface EditorDoc {
 
 /** A document the server has stored, as `onSaved` reports it. */
 export type SavedDoc = EditorDoc & { slug: string; updatedAt: number }
+
+export interface EditorProps {
+  api: AdminApi
+  type: string
+  /** Label key prefix, e.g. "collections.equipment". */
+  owner: string
+  fields: Fields
+  drafts: boolean
+  doc: EditorDoc
+  /** The document's path on the site, for the Google preview of a seo() field. */
+  previewPath?: string
+  /** The collection's `preview`: the item's public path, for the Forskoða button. */
+  preview?: (doc: ListedDoc) => string | null
+  onSaved: (doc: SavedDoc) => void
+  onDeleted?: () => void
+  /** The screen's own cards, at the foot of the side column. */
+  aside?: ReactNode
+}
 
 /** The value at a Zod issue's path, to tell a missing value from a wrong one. */
 function valueAt(data: unknown, path: PropertyKey[]): unknown {
@@ -57,6 +76,38 @@ function errorsFrom(issues: z.core.$ZodIssue[], data: unknown): FieldErrors {
   return out
 }
 
+type Entry = [string, Field]
+
+/** Kinds with several parts, which get a card of their own. */
+const OWN_CARD = new Set(['blocks', 'gallery', 'group', 'repeater'])
+
+/**
+ * Where each field goes, by its kind: yes/no fields and addresses with the save button;
+ * search engines and relations under it; the rest in the main column, in config order.
+ */
+function layoutOf(fields: Fields) {
+  const main: { key: string; bare: boolean; entries: Entry[] }[] = []
+  const publishing: Entry[] = []
+  const side: Entry[] = []
+  /** The card that plain fields are being collected in. */
+  let card: Entry[] | null = null
+  for (const entry of Object.entries(fields)) {
+    const [key, { kind }] = entry
+    if (kind === 'toggle' || kind === 'slug') publishing.push(entry)
+    else if (kind === 'seo' || kind === 'relation') side.push(entry)
+    else if (OWN_CARD.has(kind)) {
+      // Each block is a card itself, so the list of them has none.
+      main.push({ key, bare: kind === 'blocks', entries: [entry] })
+      card = null
+    } else if (card) card.push(entry)
+    else {
+      card = [entry]
+      main.push({ key, bare: false, entries: card })
+    }
+  }
+  return { main, publishing, side }
+}
+
 /**
  * Generic editor for one document, built from its fields (see `inputs.tsx`). Field types
  * without an input yet keep their stored value.
@@ -72,21 +123,8 @@ export function Editor({
   preview,
   onSaved,
   onDeleted,
-}: {
-  api: AdminApi
-  type: string
-  /** Label key prefix, e.g. "collections.equipment". */
-  owner: string
-  fields: Fields
-  drafts: boolean
-  doc: EditorDoc
-  /** The document's path on the site, for the Google preview of a seo() field. */
-  previewPath?: string
-  /** The collection's `preview`: the item's public path, for the Forskoða button. */
-  preview?: (doc: ListedDoc) => string | null
-  onSaved: (doc: SavedDoc) => void
-  onDeleted?: () => void
-}) {
+  aside,
+}: EditorProps) {
   const { t } = useTranslation(['vefstjorn', 'cms'])
   const formId = useId()
   const [values, setValues] = useState(doc.data)
@@ -183,103 +221,129 @@ export function Editor({
     }
   }
 
+  const layout = layoutOf(fields)
+  const input = ([name, field]: Entry) => (
+    <FieldInput
+      key={name}
+      owner={owner}
+      name={name}
+      field={field}
+      path={name}
+      idPrefix={formId}
+      value={values[name]}
+      doc={values}
+      previewPath={previewPath}
+      errors={errors}
+      onChange={(value) => {
+        setValues((v) => ({ ...v, [name]: value }))
+      }}
+    />
+  )
+
   return (
-    <form onSubmit={(e) => void save(e)} noValidate className="gap-5 flex flex-col">
-      {Object.entries(fields).map(([name, field]) => (
-        <FieldInput
-          key={name}
-          owner={owner}
-          name={name}
-          field={field}
-          path={name}
-          idPrefix={formId}
-          value={values[name]}
-          doc={values}
-          previewPath={previewPath}
-          errors={errors}
-          onChange={(value) => {
-            setValues((v) => ({ ...v, [name]: value }))
-          }}
-        />
-      ))}
-
-      {drafts && (
-        <fieldset className="gap-4 flex">
-          <legend className="mb-1 font-medium">{t('status.label')}</legend>
-          {(['draft', 'published'] as const).map((s) => (
-            <label key={s} className="gap-2 flex items-center">
-              <input
-                type="radio"
-                name={`${formId}-status`}
-                value={s}
-                checked={status === s}
-                onChange={() => {
-                  setStatus(s)
-                }}
-              />
-              {t(`status.${s}`)}
-            </label>
+    <form onSubmit={(e) => void save(e)} noValidate className="vs-editor">
+      <div className="vs-editor-cols">
+        <div className="vs-col">
+          {layout.main.map(({ key, bare, entries }) => (
+            <div key={key} className={bare ? 'vs-col' : 'vs-card vs-section'}>
+              {entries.map(input)}
+            </div>
           ))}
-        </fieldset>
-      )}
-
-      <div className="gap-3 flex flex-wrap items-center">
-        <button
-          type="submit"
-          disabled={busy}
-          className="rounded-lg bg-neutral-900 px-4 py-2 text-white disabled:opacity-60"
-        >
-          {busy ? t('actions.saving') : t('actions.save')}
-        </button>
-        {preview && drafts && status === 'draft' && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void openPreview()}
-            className="rounded-lg px-4 py-2 ring-neutral-300 ring-1 disabled:opacity-60"
-          >
-            {t('actions.preview')}
-          </button>
-        )}
-        {doc.slug && onDeleted && !confirmingDelete && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => {
-              setConfirmingDelete(true)
-            }}
-            className="rounded-lg px-4 py-2 text-red-700 hover:bg-red-50"
-          >
-            {t('actions.delete')}
-          </button>
-        )}
-        <p role="status" className={message?.tone === 'error' ? 'text-red-700' : 'text-green-800'}>
-          {message?.text}
-        </p>
-      </div>
-
-      {confirmingDelete && (
-        <div role="alert" className="gap-3 rounded-lg bg-red-50 p-3 flex flex-wrap items-center">
-          <p>{t('editor.confirmDelete')}</p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => void remove()}
-            className="rounded-lg bg-red-700 px-3 py-1.5 text-white"
-          >
-            {t('actions.confirmDelete')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setConfirmingDelete(false)
-            }}
-            className="rounded-lg px-3 py-1.5"
-          >
-            {t('actions.cancel')}
-          </button>
         </div>
-      )}
+
+        <div className="vs-col">
+          <div className="vs-card">
+            <h2>{t('editor.publishing')}</h2>
+            {drafts && (
+              <fieldset>
+                <legend className="vs-label mb-1.5">{t('status.label')}</legend>
+                <div className="vs-seg">
+                  {(['draft', 'published'] as const).map((s) => (
+                    <label key={s}>
+                      <input
+                        type="radio"
+                        name={`${formId}-status`}
+                        value={s}
+                        checked={status === s}
+                        onChange={() => {
+                          setStatus(s)
+                        }}
+                      />
+                      {t(`status.${s}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            {layout.publishing.map(input)}
+
+            <div className="gap-2 flex flex-col">
+              <button type="submit" disabled={busy} className="vs-btn vs-btn-lg">
+                {busy ? t('actions.saving') : t('actions.save')}
+              </button>
+              {preview && drafts && status === 'draft' && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void openPreview()}
+                  className="vs-btn vs-btn-sec"
+                >
+                  <Icon name="eye" size={18} />
+                  {t('actions.preview')}
+                </button>
+              )}
+              <p
+                role="status"
+                className={message?.tone === 'error' ? 'vs-error' : 'text-sm text-vs-ok'}
+              >
+                {message?.text}
+              </p>
+              {doc.slug && onDeleted && !confirmingDelete && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setConfirmingDelete(true)
+                  }}
+                  className="vs-btn vs-btn-danger"
+                >
+                  {t('actions.delete')}
+                </button>
+              )}
+              {confirmingDelete && (
+                <div role="alert" className="vs-box bg-vs-danger-bg text-sm border-transparent">
+                  <p>{t('editor.confirmDelete')}</p>
+                  <div className="gap-2 flex flex-wrap items-center">
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void remove()}
+                      className="vs-btn vs-btn-danger-solid vs-btn-sm"
+                    >
+                      {t('actions.confirmDelete')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmingDelete(false)
+                      }}
+                      className="vs-link"
+                    >
+                      {t('actions.cancel')}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+          {layout.side.map((entry) => (
+            <div key={entry[0]} className="vs-card vs-section">
+              {input(entry)}
+            </div>
+          ))}
+          {aside}
+        </div>
+      </div>
     </form>
   )
 }

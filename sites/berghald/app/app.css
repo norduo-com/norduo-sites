@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@norduo/ui/tokens.css';
+@import '@norduo/cms/admin/theme.css';
 /* Outfit, latin subset (covers þ, ð, æ, ö and the accented vowels). */
 @import '@fontsource/outfit/latin-300.css';
 @import '@fontsource/outfit/latin-400.css';
@@ -23,9 +24,31 @@
   --color-sage: #dce8d3;
 }
 
-/* Vefstjórn keeps the lighter background, so its grey text loses no contrast. */
+/*
+ * Vefstjórn's colours, from the prototype. It keeps a lighter background than the public
+ * pages, so its grey text loses no contrast.
+ */
 html:has([data-vefstjorn]) {
   --color-bg: #f4f5f1;
+  --color-vs-ink: var(--color-ink);
+  --color-vs-muted: #4f5652;
+  --color-vs-bg: var(--color-bg);
+  --color-vs-surface: var(--color-card);
+  --color-vs-subtle: #fafbf9;
+  --color-vs-chip: #eceeeb;
+  --color-vs-line: #e3e6e1;
+  --color-vs-border: #c9cec8;
+  --color-vs-accent: var(--color-acc);
+  --color-vs-accent-ink: var(--color-ink);
+  --color-vs-on: #3f6b3a;
+  --color-vs-ok-bg: #dde8d2;
+  --color-vs-ok: #2c5129;
+  --color-vs-warn-bg: #fbe7cf;
+  --color-vs-warn: #8a4a0c;
+  --color-vs-info-bg: #dce7f7;
+  --color-vs-info: #1f477f;
+  --color-vs-danger: #a1332a;
+  --color-vs-danger-bg: #f7e1de;
 }
 
 @layer base {

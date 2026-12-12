@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { BlockConfig } from '../fields'
 import { blockLabelKey, noteKey } from '../labels'
+import { Icon } from './Icon'
 import { type FieldErrors, FieldInput } from './inputs'
 import { inputClass } from './styles'
 
@@ -19,8 +20,6 @@ const isBlock = (v: unknown): v is BlockItem =>
 
 let nextKey = 0
 const newKey = () => `block-${String((nextKey += 1))}`
-
-const smallButton = 'rounded-md px-2 py-1 text-sm hover:bg-neutral-100 disabled:opacity-40'
 
 /**
  * A page's body: an ordered list of blocks from the page's allowed types. Editors add,
@@ -106,15 +105,13 @@ export function BlocksInput({
   const listError = errors[path]
 
   return (
-    <fieldset ref={root} className="gap-3 flex flex-col">
-      <legend className="mb-1 font-medium">{t('blocks.label')}</legend>
+    <fieldset ref={root} className="gap-4 min-w-0 flex flex-col">
+      <legend className="mb-3 text-lg font-medium">{t('blocks.label')}</legend>
       {listError && (
-        <p className="text-sm text-red-700">
-          {t(listError.key, { max: listError.max, min: listError.min })}
-        </p>
+        <p className="vs-error">{t(listError.key, { max: listError.max, min: listError.min })}</p>
       )}
-      {items.length === 0 && <p className="text-sm text-neutral-500">{t('blocks.empty')}</p>}
-      <ol className="gap-3 flex flex-col">
+      {items.length === 0 && <p className="vs-help">{t('blocks.empty')}</p>}
+      <ol className="gap-4 flex flex-col">
         {items.map((item, i) => {
           const key = liveKeys[i] ?? String(i)
           const def = Object.hasOwn(blocks, item.type) ? blocks[item.type] : undefined
@@ -122,12 +119,9 @@ export function BlocksInput({
           const position = t('blocks.position', { label, n: i + 1 })
           return (
             <li key={key}>
-              <section
-                aria-label={position}
-                className="gap-4 rounded-lg border-neutral-200 p-4 flex flex-col border"
-              >
+              <section aria-label={position} className="vs-card">
                 <div className="gap-2 flex flex-wrap items-center justify-between">
-                  <h3 className="font-medium">{label}</h3>
+                  <h3 className="text-lg">{label}</h3>
                   <div className="gap-1 flex">
                     <button
                       type="button"
@@ -137,7 +131,7 @@ export function BlocksInput({
                       onClick={() => {
                         move(i, -1)
                       }}
-                      className={smallButton}
+                      className="vs-link"
                     >
                       ↑
                     </button>
@@ -149,7 +143,7 @@ export function BlocksInput({
                       onClick={() => {
                         move(i, 1)
                       }}
-                      className={smallButton}
+                      className="vs-link"
                     >
                       ↓
                     </button>
@@ -160,16 +154,14 @@ export function BlocksInput({
                       onClick={() => {
                         remove(i)
                       }}
-                      className={`${smallButton} text-red-700 hover:bg-red-50`}
+                      className="vs-link vs-link-danger"
                     >
                       {t('actions.remove')}
                     </button>
                   </div>
                 </div>
                 {def?.note && (
-                  <p className="text-sm text-neutral-600">
-                    {t(noteKey(`blocks.${item.type}`), { ns: 'cms' })}
-                  </p>
+                  <p className="vs-help">{t(noteKey(`blocks.${item.type}`), { ns: 'cms' })}</p>
                 )}
                 {def ? (
                   Object.entries(def.fields).map(([name, field]) => (
@@ -192,7 +184,7 @@ export function BlocksInput({
                     />
                   ))
                 ) : (
-                  <p className="text-sm text-neutral-500">{t('blocks.notAllowed')}</p>
+                  <p className="vs-help">{t('blocks.notAllowed')}</p>
                 )}
               </section>
             </li>
@@ -206,7 +198,7 @@ export function BlocksInput({
           </label>
           <select
             id={`${idPrefix}-${path}-add`}
-            className={inputClass}
+            className={`${inputClass} max-w-full`}
             value={adding}
             onChange={(e) => {
               setAdding(e.target.value)
@@ -218,12 +210,8 @@ export function BlocksInput({
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            data-focus="add"
-            onClick={add}
-            className="rounded-lg border-neutral-300 px-3 py-2 hover:bg-neutral-50 border"
-          >
+          <button type="button" data-focus="add" onClick={add} className="vs-btn vs-btn-sec">
+            <Icon name="plus" size={18} />
             {t('blocks.add')}
           </button>
         </div>

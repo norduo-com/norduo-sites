@@ -31,6 +31,8 @@ rounded: { box: '36px (28px mobile)', card: '28px (24px mobile)', img: 18px, ful
 
 How the Berghald site looks and behaves. Written from the private prototype (a single-file HTML mock-up kept outside this repo), reconciled with the code in `sites/berghald/app`.
 
+This is the public site. The admin's rules are in [`packages/cms/DESIGN.md`](../../packages/cms/DESIGN.md); Berghald only sets its colours (`html:has([data-vefstjorn])` in `app/app.css`) and, in `cms.config.ts`, its logo and menu icons.
+
 - **The prototype is normative for the look; this repo is normative for names.** Use the Tailwind token and class names below, not the prototype's CSS variables (`--g` is `p-g`, `--rb`/`--rc`/`--ri` are `rounded-box`/`rounded-card`/`rounded-img`).
 - Status tags: **built** = in `app/` and matches; **differs** = built, deviates from the prototype (listed in [Known differences](#known-differences)); **not built** = specified here, no code on main yet. Grep `app/app.css` and `app/components` before building a "not built" item; another branch may have it.
 - Public repo: no photos, copy or client data here. Icelandic words are UI examples only.

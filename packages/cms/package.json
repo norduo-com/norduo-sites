@@ -9,6 +9,7 @@
     "./server": "./src/server/index.ts",
     "./db": "./src/db/schema.ts",
     "./admin": "./src/admin/index.ts",
+    "./admin/theme.css": "./src/admin/theme.css",
     "./seed": "./src/seed/index.ts"
   },
   "scripts": {

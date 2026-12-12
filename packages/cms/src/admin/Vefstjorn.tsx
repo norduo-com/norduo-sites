@@ -11,6 +11,9 @@ import type { EditorDoc } from './Editor'
 import { MediaScreen } from './MediaScreen'
 import { Note } from './Notices'
 import { OverviewScreen } from './OverviewScreen'
+import { PageHead } from './PageHead'
+import { screenIcon } from './screenIcon'
+import { Shell } from './Shell'
 import { LocalizedEditor } from './TranslationEditor'
 
 /**
@@ -122,61 +125,52 @@ export function Vefstjorn({
 
   return (
     <AdminContext.Provider value={admin}>
-      <div className="md:flex-row flex min-h-screen flex-col">
-        <nav
-          aria-label={t('nav.label')}
-          className="gap-1 bg-neutral-900 p-4 text-white md:w-64 flex flex-col"
-        >
-          <a href={base} className="mb-4 text-sm tracking-widest uppercase">
-            {config.admin?.title ?? t('title')}
-          </a>
-          {menu.map((id) => (
-            <a
-              key={id}
-              href={`${base}/${id}`}
-              aria-current={screen === id ? 'page' : undefined}
-              className="rounded-lg px-3 py-2 hover:bg-white/10 aria-[current=page]:bg-white/15"
-            >
-              {labelOf(id)}
-            </a>
-          ))}
-        </nav>
-        <main className="flex-1 p-g">
-          {collection ? (
-            <CollectionScreen
-              key={screen}
-              api={api}
-              name={screen}
-              collection={collection}
-              base={base}
-              sub={sub}
-              replace={replace}
-            />
-          ) : singleton ? (
-            <DocumentScreen
-              key={screen}
-              api={api}
-              type={screen}
-              name={screen}
-              owner={`singletons.${screen}`}
-              heading={t(singletonLabelKey(screen), { ns: 'cms' })}
-              note={singleton.note ? t(noteKey(`singletons.${screen}`), { ns: 'cms' }) : undefined}
-              fields={singleton.fields}
-            />
-          ) : screen === PAGES_SCREEN && hasPagesScreen ? (
-            pageScreen()
-          ) : screen === MEDIA_SCREEN ? (
-            <MediaScreen api={api} config={config} base={base} />
-          ) : screen ? (
-            <>
-              <h1 className="text-2xl">{labelOf(screen)}</h1>
-              <p className="mt-2 text-neutral-500">{t('screens.comingSoon')}</p>
-            </>
-          ) : (
-            <OverviewScreen api={api} config={config} base={base} />
-          )}
-        </main>
-      </div>
+      <Shell
+        home={base}
+        siteName={config.site.name}
+        logo={config.admin?.logo}
+        title={config.admin?.title ?? t('title')}
+        items={[
+          { href: base, label: t('nav.overview'), icon: 'home', current: !screen },
+          ...menu.map((id) => ({
+            href: `${base}/${id}`,
+            label: labelOf(id),
+            icon: screenIcon(config, id),
+            current: screen === id,
+          })),
+        ]}
+      >
+        {collection ? (
+          <CollectionScreen
+            key={screen}
+            api={api}
+            name={screen}
+            collection={collection}
+            base={base}
+            sub={sub}
+            replace={replace}
+          />
+        ) : singleton ? (
+          <DocumentScreen
+            key={screen}
+            api={api}
+            type={screen}
+            name={screen}
+            owner={`singletons.${screen}`}
+            heading={t(singletonLabelKey(screen), { ns: 'cms' })}
+            note={singleton.note ? t(noteKey(`singletons.${screen}`), { ns: 'cms' }) : undefined}
+            fields={singleton.fields}
+          />
+        ) : screen === PAGES_SCREEN && hasPagesScreen ? (
+          pageScreen()
+        ) : screen === MEDIA_SCREEN ? (
+          <MediaScreen api={api} config={config} base={base} />
+        ) : screen ? (
+          <PageHead heading={labelOf(screen)} sub={t('screens.comingSoon')} />
+        ) : (
+          <OverviewScreen api={api} config={config} base={base} />
+        )}
+      </Shell>
     </AdminContext.Provider>
   )
 }
@@ -191,21 +185,14 @@ function PagesScreen({
 }) {
   const { t } = useTranslation('vefstjorn')
   return (
-    <section aria-labelledby="pages-heading" className="max-w-2xl gap-3 flex flex-col">
-      <h1 id="pages-heading" className="text-2xl">
-        {t('nav.pages')}
-      </h1>
-      <ul className="gap-1 flex flex-col">
+    <section aria-labelledby="pages-heading" className="max-w-3xl flex flex-col gap-grid">
+      <PageHead id="pages-heading" heading={t('nav.pages')} />
+      <ul className="vs-menu">
         {items.map((item) => (
           <li key={item.name}>
-            <a
-              href={`${base}/${PAGES_SCREEN}/${item.name}`}
-              className="gap-3 rounded-lg bg-white px-3 py-2 hover:bg-neutral-50 flex items-center justify-between"
-            >
+            <a href={`${base}/${PAGES_SCREEN}/${item.name}`} className="vs-item">
               <span>{item.label}</span>
-              {item.route && (
-                <code className="font-mono text-sm text-neutral-500">{item.route}</code>
-              )}
+              {item.route && <code className="vs-help font-mono">{item.route}</code>}
             </a>
           </li>
         ))}
@@ -259,30 +246,27 @@ function DocumentScreen({
     )
   }, [api, type, name])
 
+  const aside = note ? <Note text={note} /> : null
+
   return (
-    <section className="max-w-2xl gap-4 flex flex-col">
-      {back && (
-        <a href={back.href} className="text-sm text-neutral-600 hover:underline">
-          ← {back.label}
-        </a>
-      )}
-      <h1 className="text-2xl">{heading}</h1>
-      {note && <Note text={note} />}
+    <section className="max-w-6xl flex flex-col gap-grid">
+      <PageHead heading={heading} back={back} />
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
       {!doc && !loadError && <p>{t('list.loading')}</p>}
-      {doc && (
-        <div className="bg-white rounded-card p-tp">
-          <LocalizedEditor
-            api={api}
-            type={type}
-            owner={owner}
-            fields={fields}
-            drafts={false}
-            doc={doc}
-            previewPath={previewPath}
-            onSaved={() => undefined}
-          />
-        </div>
+      {doc ? (
+        <LocalizedEditor
+          api={api}
+          type={type}
+          owner={owner}
+          fields={fields}
+          drafts={false}
+          doc={doc}
+          previewPath={previewPath}
+          onSaved={() => undefined}
+          aside={aside}
+        />
+      ) : (
+        aside
       )}
     </section>
   )

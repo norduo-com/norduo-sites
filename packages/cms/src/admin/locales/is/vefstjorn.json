@@ -4,7 +4,9 @@
     "label": "Vefstjórn",
     "overview": "Yfirlit",
     "media": "Myndasafn",
-    "pages": "Síður og textar"
+    "pages": "Síður og textar",
+    "open": "Opna valmynd",
+    "close": "Loka valmynd"
   },
   "status": {
     "label": "Staða",
@@ -55,6 +57,7 @@
     "untitled": "Án heitis"
   },
   "editor": {
+    "publishing": "Birting",
     "new": "Nýtt atriði",
     "pick": "Veldu atriði í listanum eða búðu til nýtt.",
     "saved": "Vistað",
