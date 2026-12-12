@@ -38,7 +38,7 @@ test('the home page links to itself in both languages', async ({ page }) => {
 })
 
 test('every host but berghald.is sends noindex', async ({ request }) => {
-  for (const path of ['/', '/en/projects', '/sitemap.xml']) {
+  for (const path of ['/', '/en/projects', '/sitemap.xml', '/llms.txt']) {
     const res = await request.get(path)
     expect(res.headers()['x-robots-tag']).toBe('noindex')
   }

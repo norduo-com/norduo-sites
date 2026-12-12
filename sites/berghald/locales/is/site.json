@@ -162,11 +162,53 @@
     "quote": "Fáðu tilboð"
   },
   "pages": {
+    "home": "Forsíða",
     "services": "Þjónusta",
     "projects": "Verkefni",
     "about": "Um okkur",
     "privacy": "Persónuverndarstefna",
-    "cookies": "Vafrakökur"
+    "cookies": "Vafrakökur",
+    "thankYou": "Takk fyrir"
+  },
+  "seo": {
+    "homeTitle": "Berghald – garðar, hellulagnir og hleðslur",
+    "description": {
+      "home": "Berghald sér um lóðafrágang, hellulagnir, hleðslur og kranavinnu. Fáðu tilboð í verkið þitt.",
+      "services": "Þjónusta Berghalds: lóðafrágangur, hellulagnir, hleðslur og kranabíll.",
+      "projects": "Verkefni sem Berghald hefur unnið: garðar, hellulagnir og hleðslur.",
+      "about": "Um Berghald, fólkið á bak við verkin og tækin sem við vinnum með.",
+      "privacy": "Hvernig Berghald safnar og notar persónuupplýsingar.",
+      "cookies": "Hvaða vafrakökur vefur Berghalds notar og hvernig þú stjórnar þeim.",
+      "thankYou": "Fyrirspurnin þín er komin til Berghalds."
+    },
+    "project": {
+      "description": "Verkefni Berghalds: {{title}}."
+    },
+    "projectsByService": {
+      "title": "{{service}} – verkefni – {{site}}",
+      "description": "Verkefni Berghalds í flokknum {{service}}."
+    }
+  },
+  "llms": {
+    "pages": "Síður",
+    "services": "Þjónusta",
+    "projects": "Verkefni",
+    "contact": "Hafa samband",
+    "quote": "Fáðu tilboð: fylltu út tilboðsformið á {{url}}.",
+    "quoteByContact": "Fáðu tilboð: hringdu eða sendu tölvupóst.",
+    "phone": "Sími",
+    "email": "Netfang",
+    "area": "Starfssvæði",
+    "hours": "Opnunartími",
+    "days": {
+      "mon": "mán",
+      "tue": "þri",
+      "wed": "mið",
+      "thu": "fim",
+      "fri": "fös",
+      "sat": "lau",
+      "sun": "sun"
+    }
   },
   "projects": {
     "all": "Allt",

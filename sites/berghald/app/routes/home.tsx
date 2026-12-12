@@ -1,7 +1,8 @@
-import { galleryCover, pagePath, seoMeta, switchLocalePath } from '@norduo/cms'
+import { galleryCover, pagePath, switchLocalePath } from '@norduo/cms'
 import { getPage, listPublished, mediaByIds } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 
+import { businessFor, readBusiness } from '~/business'
 import { blockMediaIds, Blocks, renderBlocks } from '~/components/Blocks'
 import type { ProjectCard } from '~/components/blocks/RecentProjects'
 import type { ServiceCard } from '~/components/blocks/ServicesCarousel'
@@ -10,8 +11,10 @@ import { Photo } from '~/components/Photo'
 import { HOME_PROJECTS } from '~/content'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
+import { pageMeta } from '~/page-meta'
 import { isInSeason, orderBySeason, seasonOf } from '~/seasons'
 import { headTags } from '~/seo'
+import { ldJson } from '~/structured-data'
 
 import cms from '../../cms.config'
 import type { Route } from './+types/home'
@@ -25,7 +28,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const locale = localeOf(request)
   // The edge cache key includes the season, so this order is fresh when it changes.
   const season = seasonOf(new Date())
-  const [page, services, projects, items] = await Promise.all([
+  const [page, services, projects, items, settings] = await Promise.all([
     getPage(env.DB, cms, 'home', { locale }),
     listPublished(env.DB, cms, 'services', {
       fields: ['name', 'homeText', 'image', 'homeImage', 'seasons', 'showOnHome'],
@@ -36,6 +39,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
       locale,
     }),
     listPublished(env.DB, cms, 'equipment', { fields: ['name', 'description', 'photo'], locale }),
+    readBusiness(env.DB, locale),
   ])
 
   // A selected field comes back from SQLite's json_extract, which turns true into 1: test
@@ -93,10 +97,20 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     data,
     photo: photo ? (media.get(photo.mediaId) ?? null) : null,
   }))
-  const head = headTags(
-    seoMeta(cms.pages.home.seo, page ?? {}, { siteName: cms.site.name }),
-    new URL(request.url),
-  )
+  const url = new URL(request.url)
+  const meta = pageMeta('home', page, locale)
+  const head = [
+    ...headTags(meta, url),
+    ...ldJson(
+      businessFor(settings, {
+        origin: url.origin,
+        locale,
+        homePath: pagePath(cms, 'home', locale) ?? '/',
+        description: meta.description,
+        hasQuoteForm: page?.blocks?.some((b) => b.type === 'quoteForm') ?? false,
+      }),
+    ),
+  ]
   // Only the header goes to the browser, not the whole page.
   const header = page && {
     eyebrow: page.eyebrow,

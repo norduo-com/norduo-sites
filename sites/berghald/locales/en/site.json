@@ -162,11 +162,53 @@
     "quote": "Get a quote"
   },
   "pages": {
+    "home": "Home",
     "services": "Services",
     "projects": "Projects",
     "about": "About us",
     "privacy": "Privacy policy",
-    "cookies": "Cookies"
+    "cookies": "Cookies",
+    "thankYou": "Thank you"
+  },
+  "seo": {
+    "homeTitle": "Berghald – gardens, paving and stone walls",
+    "description": {
+      "home": "Berghald does landscaping, paving, stone walls and crane work in Iceland. Get a quote for your job.",
+      "services": "Services from Berghald: landscaping, paving, stone walls and a crane truck.",
+      "projects": "Projects Berghald has done: gardens, paving and stone walls.",
+      "about": "About Berghald, the people behind the work and the equipment we use.",
+      "privacy": "How Berghald collects and uses personal data.",
+      "cookies": "Which cookies the Berghald website uses and how you control them.",
+      "thankYou": "Your enquiry has reached Berghald."
+    },
+    "project": {
+      "description": "A Berghald project: {{title}}."
+    },
+    "projectsByService": {
+      "title": "{{service}} projects – {{site}}",
+      "description": "Berghald projects in the category {{service}}."
+    }
+  },
+  "llms": {
+    "pages": "Pages",
+    "services": "Services",
+    "projects": "Projects",
+    "contact": "Contact",
+    "quote": "Get a quote: fill in the quote form at {{url}}.",
+    "quoteByContact": "Get a quote: call or send an email.",
+    "phone": "Phone",
+    "email": "Email",
+    "area": "Area served",
+    "hours": "Opening hours",
+    "days": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    }
   },
   "projects": {
     "all": "All",

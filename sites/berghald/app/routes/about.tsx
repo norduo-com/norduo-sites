@@ -1,4 +1,4 @@
-import { seoMeta, switchLocalePath } from '@norduo/cms'
+import { pagePath, switchLocalePath } from '@norduo/cms'
 import { getPage } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 
@@ -6,6 +6,7 @@ import { AboutBlocks, loadAboutBlocks } from '~/components/AboutBlocks'
 import { PageHeader } from '~/components/PageHeader'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
+import { breadcrumbs, pageLabel, pageMeta } from '~/page-meta'
 import { headTags } from '~/seo'
 
 import cms from '../../cms.config'
@@ -20,10 +21,16 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const locale = localeOf(request)
   const page = await getPage(env.DB, cms, 'about', { locale })
-  const head = headTags(
-    seoMeta(cms.pages.about.seo, page ?? {}, { siteName: cms.site.name }),
-    new URL(request.url),
-  )
+  const url = new URL(request.url)
+  const head = [
+    ...headTags(pageMeta('about', page, locale), url),
+    ...breadcrumbs(url.origin, locale, [
+      {
+        name: pageLabel('about', page, locale),
+        path: pagePath(cms, 'about', locale) ?? '/',
+      },
+    ]),
+  ]
   // Only the header goes to the browser, not the whole page.
   const header = page && {
     title: page.title,
