@@ -2,6 +2,8 @@
 # Usage: smoke.sh <base url>. Run after a deploy.
 # Fails if the home page isn't 200, may be kept by a browser, never comes from the edge cache, or
 # links an /assets file that isn't 200, or if an unknown URL isn't a 404.
+# A locked site (docs/ops.md, Lock a site) passes instead if its closed page is a 503 marked
+# x-site-locked with noindex, and the deep health check is 200. A 503 without the mark fails.
 # For a few seconds after a deploy a request can still reach the previous version, whose page links
 # files the new one doesn't have. So a failed pass is run again, starting from a freshly fetched
 # home page, and the script fails only if no whole pass succeeds.
@@ -33,12 +35,13 @@ header() { # <name>; its line in the last home page response, if sent
 # The first request after a deploy renders the page; later ones come from the edge cache, whose
 # headers the zone's settings can rewrite. So / is fetched until one is a cache hit, and every
 # answer's cache-control is checked.
-check_home() { # leaves the page in $tmp/home
+check_home() { # leaves the page in $tmp/home; 2 if the site is locked
   local status cache hit
   for _ in 1 2 3 4 5; do
     status=$(fetch / "$tmp/home" "$tmp/headers")
     hit=$(header cf-cache-status)
     echo "$status / ${hit:-(not from the edge cache)}"
+    if [ "$status" = 503 ] && [ -n "$(header x-site-locked)" ]; then return 2; fi
     [ "$status" = 200 ] || return 1
     cache=$(header cache-control)
     if [[ $cache != *no-cache* ]]; then
@@ -52,9 +55,24 @@ check_home() { # leaves the page in $tmp/home
   return 1
 }
 
+# A locked site has no page or assets to check: the Worker must still reach D1 and R2.
+check_locked() {
+  echo "the site is locked: checking the closed page and the health check"
+  if [[ $(header x-robots-tag) != *noindex* ]]; then
+    echo "the closed page may be indexed"
+    return 1
+  fi
+  check 200 '/api/cms/health?deep=1'
+}
+
 smoke() { # one pass; every asset is checked, so the log names all that are missing
-  local assets asset ok=0
-  check_home || return 1
+  local assets asset ok=0 home=0
+  check_home || home=$?
+  if ((home == 2)); then
+    check_locked
+    return
+  fi
+  ((home == 0)) || return 1
   assets=$(grep -oE '/assets/[^"'"'"' )]+\.(css|js)' "$tmp/home" | sort -u || true)
   [ -n "$assets" ] || { echo "no /assets links on $base/"; return 1; }
   for asset in $assets; do check 200 "$asset" || ok=1; done

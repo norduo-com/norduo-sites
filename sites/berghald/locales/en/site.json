@@ -150,6 +150,13 @@
       "hint": "Photos help us estimate the job without visiting first. Up to {{max}} photos."
     }
   },
+  "locked": {
+    "title": "{{company}} – the website is temporarily closed",
+    "heading": "The website is temporarily closed.",
+    "lead": "We are still working. Call us or send us an email and we will reply as soon as we can.",
+    "editor": "Do you edit this website?",
+    "signIn": "Sign in to the admin"
+  },
   "seasons": {
     "winter": "Winter work",
     "spring": "Spring work",

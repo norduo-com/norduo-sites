@@ -22,6 +22,9 @@ interface Site {
   edgeCache?: boolean
   /** The cache-control of a cache hit, if it differs. */
   hitCacheControl?: string
+  /** The home page is a 503 with these headers, as on a locked site. */
+  unavailable?: Record<string, string>
+  healthStatus?: number
 }
 
 async function serve({
@@ -32,9 +35,21 @@ async function serve({
   truncated = false,
   edgeCache = true,
   hitCacheControl = cacheControl,
+  unavailable,
+  healthStatus = 200,
 }: Site = {}) {
   let served = 0
   const server = createServer((req, res) => {
+    if (req.url === '/api/cms/health?deep=1') {
+      res.writeHead(healthStatus)
+      res.end()
+      return
+    }
+    if (req.url === '/' && unavailable) {
+      res.writeHead(503, unavailable)
+      res.end('closed')
+      return
+    }
     if (req.url === '/') {
       const hit = edgeCache && served > 0
       const build = pages[Math.min(served++, pages.length - 1)] ?? ''
@@ -124,6 +139,31 @@ describe('smoke.sh', () => {
     const result = await smoke(await serve({ edgeCache: false }))
     expect(result.status).toBe(1)
     expect(result.output).toContain('/ never came from the edge cache')
+  })
+
+  const locked = { 'x-site-locked': '1', 'x-robots-tag': 'noindex' }
+
+  it('passes a locked site whose health check is fine', async () => {
+    const result = await smoke(await serve({ unavailable: locked }))
+    expect(result.output).toContain('200 /api/cms/health?deep=1')
+    expect(result.status).toBe(0)
+  })
+
+  it('fails a locked site that cannot reach its data', async () => {
+    const result = await smoke(await serve({ unavailable: locked, healthStatus: 503 }))
+    expect(result.status).toBe(1)
+  })
+
+  it('fails a locked site whose closed page may be indexed', async () => {
+    const result = await smoke(await serve({ unavailable: { 'x-site-locked': '1' } }))
+    expect(result.status).toBe(1)
+    expect(result.output).toContain('may be indexed')
+  })
+
+  it('fails a 503 that is not the lock', async () => {
+    const result = await smoke(await serve({ unavailable: { 'x-robots-tag': 'noindex' } }))
+    expect(result.status).toBe(1)
+    expect(result.output).not.toContain('the site is locked')
   })
 
   it('fails when an unknown URL is not a 404', async () => {

@@ -150,6 +150,13 @@
       "hint": "Myndir hjálpa okkur að meta verkið án þess að koma á staðinn. Allt að {{max}} myndir."
     }
   },
+  "locked": {
+    "title": "{{company}} – vefurinn er tímabundið lokaður",
+    "heading": "Vefurinn er tímabundið lokaður.",
+    "lead": "Við erum samt að störfum. Hringdu eða sendu okkur póst og við svörum eins fljótt og við getum.",
+    "editor": "Ert þú vefstjóri?",
+    "signIn": "Skráðu þig inn í vefstjórn"
+  },
   "seasons": {
     "winter": "Vetrarverk",
     "spring": "Vorverk",

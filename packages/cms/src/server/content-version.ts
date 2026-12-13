@@ -5,7 +5,7 @@ import { siteMeta } from '../db/schema'
 
 /* The content version goes up on every content write. The site's edge cache keys pages on it. */
 
-const CONTENT_VERSION = 'content_version'
+export const CONTENT_VERSION = 'content_version'
 
 export async function contentVersion(db: D1Database): Promise<number> {
   const row = await drizzle(db)

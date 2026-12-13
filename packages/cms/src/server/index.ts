@@ -1,5 +1,5 @@
 import { drizzle } from 'drizzle-orm/d1'
-import { type Context, Hono } from 'hono'
+import { type Context, Hono, type MiddlewareHandler } from 'hono'
 import { z } from 'zod'
 
 import type { CmsConfig } from '../define'
@@ -27,6 +27,7 @@ import {
 } from './enquiries'
 import { cachedDeepHealth } from './health'
 import { deleteMedia, listMedia, mediaUses, setAlt } from './library'
+import { isLocked } from './lock'
 import { masterFromRaw, type MediaFailure, putRaw, storeBrowserMaster } from './media'
 import { getOverview } from './overview'
 import { signPreview } from './preview'
@@ -59,6 +60,7 @@ export {
   runEnquiryJobs,
 } from './enquiries'
 export { type AdminMedia, type MediaUseRef, type MediaUses } from './library'
+export { isLocked, LOCK_HEADER, lockedResponse, siteState } from './lock'
 export { createImageRoute, mediaByIds, negotiateFormat } from './media'
 export { type Overview } from './overview'
 export { grantPreview, PREVIEW_PARAM, type PreviewGrant } from './preview'
@@ -164,6 +166,16 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
   // limits and the site's own check stand in front of D1, R2 and the mailbox.
   const enquiryHooks = hooks.enquiries
   if (enquiryHooks) {
+    // A locked site takes nothing from the form: no enquiry, photo or finish. The signed links
+    // in the client's email (photos, Merkja sem verk) keep working.
+    const closedWhileLocked: MiddlewareHandler<{ Bindings: CmsBindings }> = async (c, next) => {
+      if (await isLocked(c.env.DB)) return c.json({ error: 'Locked' }, 503)
+      await next()
+    }
+    app.post('/enquiries', closedWhileLocked)
+    app.put('/enquiries/:id/photos/:n/:kind', closedWhileLocked)
+    app.post('/enquiries/:id/finish', closedWhileLocked)
+
     app.post('/enquiries', async (c) => {
       // The form's fields add up to well under 16 KB: refuse anything bigger before parsing it.
       if (Number(c.req.header('content-length') ?? 0) > 16 * 1024)

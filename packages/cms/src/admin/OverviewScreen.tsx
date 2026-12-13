@@ -22,6 +22,35 @@ const editedAt = new Intl.DateTimeFormat('is-IS', {
   minute: '2-digit',
 })
 
+/** The site lock is on: visitors see the site's closed page. */
+function LockedBanner() {
+  const { t } = useTranslation('vefstjorn')
+  return (
+    <div role="status" className="gap-3 bg-red-100 px-5 py-4 text-red-800 flex rounded-card">
+      <svg
+        width={22}
+        height={22}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+        className="mt-0.5 shrink-0"
+      >
+        <rect x="5" y="11" width="14" height="10" rx="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </svg>
+      <p className="flex flex-col">
+        <strong>{t('overview.locked.title')}</strong>
+        <span>{t('overview.locked.text')}</span>
+      </p>
+    </div>
+  )
+}
+
 /**
  * Yfirlit, Vefstjórn's start screen: a greeting, the latest edits across the site, Birt and
  * Drög per collection, and the site's shortcuts.
@@ -105,6 +134,8 @@ export function OverviewScreen({
           </ul>
         </nav>
       )}
+
+      {overview?.locked && <LockedBanner />}
 
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
       {!overview && !loadError && <p>{t('list.loading')}</p>}
