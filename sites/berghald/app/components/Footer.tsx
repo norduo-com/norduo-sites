@@ -7,18 +7,6 @@ import { telHref, useShell } from '~/shell'
 
 import { Icon } from './Icon'
 
-/** Brand names of the social links; a network without an icon still gets a text link. */
-const SOCIAL: Record<string, { label: string; icon?: 'facebook' | 'instagram' }> = {
-  facebook: { label: 'Facebook', icon: 'facebook' },
-  instagram: { label: 'Instagram', icon: 'instagram' },
-  tiktok: { label: 'TikTok' },
-  youtube: { label: 'YouTube' },
-  linkedin: { label: 'LinkedIn' },
-  x: { label: 'X' },
-  snapchat: { label: 'Snapchat' },
-  pinterest: { label: 'Pinterest' },
-}
-
 /**
  * The CTA box (if its heading is filled in) and the dark footer: the footer text, the menu,
  * contact details and social links from Stillingar, a faded logo and the legal line.
@@ -32,11 +20,7 @@ export function Footer() {
     (m) => (m.loaderData as { hideCta?: boolean } | undefined)?.hideCta === true,
   )
   const cta = hideCta ? undefined : footer?.cta
-  const links: Record<string, string | undefined> = settings?.social ?? {}
-  const social = Object.entries(SOCIAL).flatMap(([key, net]) => {
-    const href = links[key]
-    return href ? [{ key, href, ...net }] : []
-  })
+  const { social } = shell
   return (
     <>
       {cta?.heading && (

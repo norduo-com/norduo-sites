@@ -86,8 +86,10 @@ test.describe('without JavaScript', () => {
     const nav = page.getByRole('navigation', { name: 'Aðalvalmynd', exact: true })
     const projects = nav.getByRole('link', { name: 'Verkefni', exact: true })
     await expect(projects).toBeHidden()
-    await nav.locator('summary').click()
+    await nav.getByRole('button', { name: 'Valmynd', exact: true }).click()
     await expect(projects).toBeVisible()
+    await nav.getByRole('button', { name: 'Loka valmynd', exact: true }).click()
+    await expect(projects).toBeHidden()
   })
 })
 

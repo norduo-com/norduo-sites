@@ -1,0 +1,104 @@
+import { expect, type Page, test } from '@playwright/test'
+
+/** The phone and tablet menu (SiteMenu). The sizes are set per test. */
+test.beforeEach(({ page: _ }, testInfo) => {
+  test.skip(testInfo.project.name !== 'mobile', 'touch layouts')
+})
+
+const opener = (page: Page) => page.getByRole('button', { name: 'Valmynd', exact: true })
+const menu = (page: Page) => page.getByRole('dialog', { name: 'Valmynd', exact: true })
+const closer = (page: Page) => menu(page).getByRole('button', { name: 'Loka valmynd', exact: true })
+const link = (page: Page, name: string) => menu(page).getByRole('link', { name, exact: true })
+const pageOverflow = (page: Page) =>
+  page.evaluate(() => getComputedStyle(document.documentElement).overflowY)
+
+/** Opens the menu once the page has hydrated; before that the button opens a plain popover. */
+async function open(page: Page, path = '/') {
+  await page.goto(path, { waitUntil: 'networkidle' })
+  await opener(page).click()
+  await expect(menu(page)).toBeVisible()
+}
+
+for (const [name, width, height] of [
+  ['a phone', 390, 844],
+  ['a tablet upright', 820, 1180],
+  ['a tablet on its side', 1080, 810],
+] as const) {
+  test(`on ${name} the menu covers the screen and Escape closes it`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await open(page)
+
+    // All of the screen, though the button sits in a header box that clips and scales.
+    expect(await menu(page).boundingBox()).toEqual({ x: 0, y: 0, width, height })
+    await expect(closer(page)).toBeFocused()
+    expect(await pageOverflow(page)).toBe('hidden')
+    for (const label of ['Forsíða', 'Þjónusta', 'Verkefni', 'Um okkur', 'Fáðu tilboð']) {
+      await expect(link(page, label)).toBeInViewport()
+    }
+    await expect(menu(page).locator('a[href^="tel:"]')).toBeInViewport()
+
+    await page.keyboard.press('Escape')
+    await expect(menu(page)).toBeHidden()
+    await expect(opener(page)).toBeFocused()
+    expect(await pageOverflow(page)).not.toBe('hidden')
+  })
+}
+
+test('a link to a place on the same page closes the menu and goes there', async ({ page }) => {
+  await open(page)
+  // pages.spec empties the home page while it runs, so bring a target if the form is gone.
+  await page.evaluate(() => {
+    if (document.getElementById('tilbod')) return
+    const target = Object.assign(document.createElement('div'), { id: 'tilbod' })
+    target.style.height = '100vh'
+    document.body.appendChild(target)
+  })
+  await link(page, 'Fáðu tilboð').click()
+  await expect(menu(page)).toBeHidden()
+  await expect(page.locator('#tilbod')).toBeInViewport()
+})
+
+test('a link to another page goes there with the menu closed', async ({ page }) => {
+  await open(page)
+  await link(page, 'Verkefni').click()
+  await expect(page).toHaveURL(/\/verkefni$/)
+  await expect(menu(page)).toBeHidden()
+})
+
+test('turning a tablet so the header shows its links closes the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 820, height: 1180 })
+  await open(page)
+  await page.setViewportSize({ width: 1180, height: 820 })
+  await expect(menu(page)).toBeHidden()
+  await expect(opener(page)).toBeHidden()
+  expect(await pageOverflow(page)).not.toBe('hidden')
+})
+
+test('on a phone on its side the whole menu can be reached', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await open(page)
+  const phone = menu(page).locator('a[href^="tel:"]')
+  await phone.scrollIntoViewIfNeeded()
+  await expect(phone).toBeInViewport()
+})
+
+test('with reduced motion nothing in the menu moves', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await open(page)
+  expect(await menu(page).evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+  await closer(page).click()
+  await expect(menu(page)).toBeHidden()
+})
+
+test('the English menu has English labels', async ({ page }) => {
+  await page.goto('/en', { waitUntil: 'networkidle' })
+  await page.getByRole('button', { name: 'Menu', exact: true }).click()
+  const english = page.getByRole('dialog', { name: 'Menu', exact: true })
+  await expect(english.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute(
+    'href',
+    '/en',
+  )
+  await expect(english.getByRole('link', { name: 'Get a quote', exact: true })).toBeVisible()
+  await english.getByRole('button', { name: 'Close menu', exact: true }).click()
+  await expect(english).toBeHidden()
+})
