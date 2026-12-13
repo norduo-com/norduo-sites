@@ -127,6 +127,22 @@ describe('a locked site’s API', () => {
     expect(check).not.toHaveBeenCalled()
   })
 
+  // An open site takes an enquiry unverified while siteverify is down; a locked one takes none.
+  it('takes no enquiry during a Turnstile outage either', async () => {
+    await lock()
+    const siteverify = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('down'))
+    const enquiry = { name: 'Jón', email: 'jon@example.com', message: 'Hellulögn', token: 't' }
+    const res = await app.request(
+      '/enquiries',
+      { method: 'POST', body: JSON.stringify(enquiry) },
+      { DB: db.d1, MEDIA: db.r2, TURNSTILE_SECRET: 'secret' },
+    )
+    expect(res.status).toBe(503)
+    expect(siteverify).not.toHaveBeenCalled()
+    expect(await db.d1.prepare('select count(*) as n from enquiries').first('n')).toBe(0)
+    siteverify.mockRestore()
+  })
+
   it('keeps health, the admin and the client’s signed links working', async () => {
     await lock()
     expect((await call('GET', '/health')).status).toBe(200)

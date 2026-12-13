@@ -59,6 +59,7 @@ describe('Berghald enquiry hooks', () => {
         emailedAt: null,
         origin: 'https://example.com',
         jobAt: null,
+        unverified: false,
       },
       env,
       { photos: [] },
@@ -88,6 +89,7 @@ describe('Berghald enquiry hooks', () => {
         emailedAt: null,
         origin: 'https://example.com',
         jobAt: null,
+        unverified: false,
       },
       env,
       {
@@ -110,6 +112,31 @@ describe('Berghald enquiry hooks', () => {
     expect(mail.html).toContain('>Merkja sem verk</a>')
     expect(mail.text).toContain('Mynd 1: https://e.test/p/0/full?sig=a')
     expect(mail.text).toContain('Merkja sem verk: https://e.test/p/job?sig=d')
+  })
+
+  it('says so when the enquiry is unverified, and only then', async () => {
+    const row = {
+      id: '1',
+      name: 'Jón',
+      email: 'jon@example.com',
+      phone: null,
+      service: null,
+      message: 'x',
+      locale: 'is',
+      answers: null,
+      emailStatus: 'pending' as const,
+      createdAt: new Date(),
+      emailedAt: null,
+      origin: 'https://example.com',
+      jobAt: null,
+      unverified: true,
+    }
+    const marked = await enquiryHooks.mail(row, env, { photos: [] })
+    expect(marked.text).toContain('Óstaðfest')
+    expect(marked.html).toContain('Óstaðfest')
+    const checked = await enquiryHooks.mail({ ...row, unverified: false }, env, { photos: [] })
+    expect(checked.text).not.toContain('Óstaðfest')
+    expect(checked.html).not.toContain('Óstaðfest')
   })
 
   it('writes the job page in Icelandic', async () => {
@@ -136,6 +163,7 @@ describe('Berghald enquiry hooks', () => {
         emailedAt: null,
         origin: 'https://example.com',
         jobAt: null,
+        unverified: false,
       },
       env,
       { photos: [] },

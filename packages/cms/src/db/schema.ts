@@ -101,6 +101,8 @@ export const enquiries = sqliteTable('enquiries', {
   origin: text('origin'),
   /** When the client marked it as a job (Verk). Unmarked enquiries go after 12 months. */
   jobAt: integer('job_at', { mode: 'timestamp_ms' }),
+  /** Accepted without a bot check, because Turnstile gave no verdict (#162). */
+  unverified: integer('unverified', { mode: 'boolean' }).notNull().default(false),
 })
 
 /**
