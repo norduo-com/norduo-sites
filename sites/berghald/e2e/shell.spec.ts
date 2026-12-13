@@ -90,6 +90,12 @@ test.describe('without JavaScript', () => {
     await expect(projects).toBeVisible()
     await nav.getByRole('button', { name: 'Loka valmynd', exact: true }).click()
     await expect(projects).toBeHidden()
+
+    // The quote link points into this same page, and must still get the menu out of the way.
+    await nav.getByRole('button', { name: 'Valmynd', exact: true }).click()
+    await nav.getByRole('dialog').getByRole('link', { name: 'Fáðu tilboð', exact: true }).click()
+    await expect(page).toHaveURL(/#tilbod$/)
+    await expect(projects).toBeHidden()
   })
 })
 

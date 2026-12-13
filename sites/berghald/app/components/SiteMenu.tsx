@@ -5,11 +5,12 @@ import {
   useEffect,
   useId,
   useRef,
+  useSyncExternalStore,
 } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router'
 
-import { telHref, useShell } from '~/shell'
+import { QUOTE_ANCHOR, telHref, useShell } from '~/shell'
 
 import { HomeLogo } from './HomeLogo'
 import { Icon } from './Icon'
@@ -18,12 +19,25 @@ import { LanguageSwitch } from './LanguageSwitch'
 /** From this width the header shows the page links itself (SiteNav). */
 const WIDE = '(min-width: 1101px)'
 
+const subscribe = () => () => undefined
+
+/** Opened before hydration, so as a popover; never in a browser without popovers. */
+function openAsPopover(dialog: HTMLDialogElement) {
+  return Boolean(dialog.popover) && dialog.matches(':popover-open')
+}
+
 /** Closes the menu at once, whichever way it was opened. */
 function hide(dialog: HTMLDialogElement) {
   delete dialog.dataset.closing
   if (dialog.open) dialog.close()
-  // Opened before hydration, so as a popover. A browser without popovers never gets here.
-  else if (dialog.popover && dialog.matches(':popover-open')) dialog.hidePopover()
+  else if (openAsPopover(dialog)) dialog.hidePopover()
+}
+
+/** What a link points at, when that is on the page already open. */
+function placeOnThisPage(link: HTMLAnchorElement) {
+  const { pathname, search } = window.location
+  if (!link.hash || link.pathname !== pathname || link.search !== search) return null
+  return document.getElementById(link.hash.slice(1))
 }
 
 /**
@@ -64,6 +78,13 @@ export function SiteMenu() {
   const closer = useRef<HTMLButtonElement>(null)
   /** Whether the latest opening or closing came from the keyboard. */
   const byKeyboard = useRef(false)
+  /** Where on this page the link that closed the menu leads, if it does. */
+  const goingTo = useRef<HTMLElement>(null)
+  const hydrated = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  )
 
   // Turning a tablet on its side can bring the header's own links back.
   useEffect(() => {
@@ -78,7 +99,8 @@ export function SiteMenu() {
   }, [])
 
   function open(event: MouseEvent) {
-    if (!dialog.current) return
+    // Already open as a popover: let the button close it.
+    if (!dialog.current || openAsPopover(dialog.current)) return
     event.preventDefault()
     dialog.current.showModal()
     circleFrom(opener.current, panel.current)
@@ -106,6 +128,14 @@ export function SiteMenu() {
 
   function onClose() {
     delete dialog.current?.dataset.closing
+    const place = goingTo.current
+    goingTo.current = null
+    if (place) {
+      // Focus goes along, so Tab carries on from there.
+      if (!place.hasAttribute('tabindex')) place.tabIndex = -1
+      focus(place, false)
+      return
+    }
     // Safari doesn't focus a button on click, so the dialog can't give focus back itself.
     focus(opener.current, byKeyboard.current)
   }
@@ -142,7 +172,9 @@ export function SiteMenu() {
         onClose={onClose}
         // Any link closes it; a link to a place on this page doesn't load a new one.
         onClick={(event) => {
-          if (!(event.target as Element).closest('a')) return
+          const link = (event.target as Element).closest('a')
+          if (!link) return
+          goingTo.current = placeOnThisPage(link)
           byKeyboard.current = event.detail === 0
           void close()
         }}
@@ -186,7 +218,12 @@ export function SiteMenu() {
             ))}
           </ul>
           <div className="site-menu-foot">
-            <a href={shell.quote} className="btn btn-acc">
+            {/* Without JavaScript a jump within the page would leave the menu over it; the
+                empty query makes the browser load the page instead. */}
+            <a
+              href={hydrated ? shell.quote : `${shell.home}?#${QUOTE_ANCHOR}`}
+              className="btn btn-acc"
+            >
               {t('nav.quote')} <Icon name="arrow" />
             </a>
             {phone && (

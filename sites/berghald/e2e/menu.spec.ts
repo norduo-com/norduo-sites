@@ -56,6 +56,34 @@ test('a link to a place on the same page closes the menu and goes there', async 
   await link(page, 'Fáðu tilboð').click()
   await expect(menu(page)).toBeHidden()
   await expect(page.locator('#tilbod')).toBeInViewport()
+  // Focus goes along, rather than back to the menu button at the top.
+  await expect(page.locator('#tilbod')).toBeFocused()
+})
+
+test('a menu opened before the page has hydrated still closes with its button', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  let release: () => void = () => undefined
+  const held = new Promise<void>((resolve) => {
+    release = () => {
+      resolve()
+    }
+  })
+  await page.route('**/*.js', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  await opener(page).click()
+  await expect(menu(page)).toBeVisible()
+  release()
+  await page.waitForLoadState('networkidle')
+  // The popover isn't modal, so the keyboard can get back to the button behind it.
+  await opener(page).press('Enter')
+  await expect(menu(page)).toBeHidden()
+  expect(errors).toEqual([])
 })
 
 test('a link to another page goes there with the menu closed', async ({ page }) => {
