@@ -825,21 +825,6 @@ html.lenis body {
   .feature-dark .lead {
     color: rgb(255 255 255 / 0.78);
   }
-  .feature ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .feature li {
-    border: 1px solid rgb(20 24 26 / 0.3);
-    border-radius: 999px;
-    padding: 8px 16px;
-    font-size: 15px;
-    font-weight: 400;
-  }
-  .feature-dark li {
-    border-color: rgb(255 255 255 / 0.4);
-  }
   .feature .ph {
     overflow: hidden;
     aspect-ratio: 4 / 3;

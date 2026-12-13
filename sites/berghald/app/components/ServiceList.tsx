@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { QUOTE_ANCHOR, useShell } from '~/shell'
 
+import { CheckList } from './CheckList'
 import { Icon } from './Icon'
 import { Photo } from './Photo'
 
@@ -69,18 +70,7 @@ export function ServiceList({ services }: { services: readonly ServiceView[] }) 
               {s.description && (
                 <p className={s.dark ? 'text-white/75' : 'text-muted'}>{s.description}</p>
               )}
-              {s.items.length > 0 && (
-                <ul className="my-1 gap-x-5 gap-y-2.5 sm:grid-cols-2 font-normal grid text-[15px]">
-                  {s.items.map((item) => (
-                    <li key={item} className="gap-2.5 flex items-start">
-                      <span className={`mt-0.5 shrink-0 ${s.dark ? 'text-acc' : 'text-green'}`}>
-                        <Icon name="check" />
-                      </span>
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <CheckList items={s.items} dark={s.dark} />
               <div className="gap-2.5 flex flex-wrap">
                 {s.projectsHref && (
                   <a href={s.projectsHref} className="btn btn-sm border border-current">
