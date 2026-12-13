@@ -174,7 +174,8 @@ export function SiteMenu() {
         onClick={(event) => {
           const link = (event.target as Element).closest('a')
           if (!link) return
-          goingTo.current = placeOnThisPage(link)
+          // Only the modal dialog reports its closing; a popover would leave this behind.
+          goingTo.current = dialog.current?.open ? placeOnThisPage(link) : null
           byKeyboard.current = event.detail === 0
           void close()
         }}

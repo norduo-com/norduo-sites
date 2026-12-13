@@ -44,27 +44,17 @@ for (const [name, width, height] of [
   })
 }
 
-test('a link to a place on the same page closes the menu and goes there', async ({ page }) => {
-  await open(page)
-  // pages.spec empties the home page while it runs, so bring a target if the form is gone.
-  await page.evaluate(() => {
+/** pages.spec empties the home page while it runs, so bring a target if the form is gone. */
+const ensureQuoteTarget = (page: Page) =>
+  page.evaluate(() => {
     if (document.getElementById('tilbod')) return
     const target = Object.assign(document.createElement('div'), { id: 'tilbod' })
     target.style.height = '100vh'
     document.body.appendChild(target)
   })
-  await link(page, 'Fáðu tilboð').click()
-  await expect(menu(page)).toBeHidden()
-  await expect(page.locator('#tilbod')).toBeInViewport()
-  // Focus goes along, rather than back to the menu button at the top.
-  await expect(page.locator('#tilbod')).toBeFocused()
-})
 
-test('a menu opened before the page has hydrated still closes with its button', async ({
-  page,
-}) => {
-  const errors: string[] = []
-  page.on('pageerror', (error) => errors.push(error.message))
+/** Opens the menu while the scripts are held back, then lets the page hydrate. */
+async function openBeforeHydration(page: Page) {
   let release: () => void = () => undefined
   const held = new Promise<void>((resolve) => {
     release = () => {
@@ -79,11 +69,48 @@ test('a menu opened before the page has hydrated still closes with its button', 
   await opener(page).click()
   await expect(menu(page)).toBeVisible()
   release()
-  await page.waitForLoadState('networkidle')
+  // The quote link becomes a jump within the page once hydrated.
+  await expect(link(page, 'Fáðu tilboð')).toHaveAttribute('href', '/#tilbod')
+}
+
+test('a link to a place on the same page closes the menu and goes there', async ({ page }) => {
+  await open(page)
+  await ensureQuoteTarget(page)
+  await link(page, 'Fáðu tilboð').click()
+  await expect(menu(page)).toBeHidden()
+  await expect(page.locator('#tilbod')).toBeInViewport()
+  // Focus goes along, rather than back to the menu button at the top.
+  await expect(page.locator('#tilbod')).toBeFocused()
+})
+
+test('a menu opened before the page has hydrated still closes with its button', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await openBeforeHydration(page)
   // The popover isn't modal, so the keyboard can get back to the button behind it.
   await opener(page).press('Enter')
   await expect(menu(page)).toBeHidden()
   expect(errors).toEqual([])
+})
+
+test('a link used in a menu opened before hydration does not steer a later close', async ({
+  page,
+}) => {
+  await openBeforeHydration(page)
+  await ensureQuoteTarget(page)
+  await link(page, 'Fáðu tilboð').click()
+  await expect(menu(page)).toBeHidden()
+
+  await page.evaluate(() => {
+    window.scrollTo(0, 0)
+  })
+  await opener(page).click()
+  await expect(closer(page)).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu(page)).toBeHidden()
+  await expect(opener(page)).toBeFocused()
 })
 
 test('a link to another page goes there with the menu closed', async ({ page }) => {
