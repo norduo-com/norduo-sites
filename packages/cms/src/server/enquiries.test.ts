@@ -1,3 +1,5 @@
+import { inspect } from 'node:util'
+
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { defineCms } from '../define'
@@ -73,23 +75,38 @@ const body = {
   token: 'good',
 }
 
-function post(h: EnquiryHooks, payload: unknown, env: Record<string, unknown> = {}) {
+// The email goes out after the response, in `waitUntil`: collect that work so a test can wait.
+const pending: Promise<unknown>[] = []
+const executionCtx = {
+  waitUntil: (work: Promise<unknown>) => void pending.push(work),
+  passThroughOnException: () => undefined,
+  props: {},
+}
+const settle = () => Promise.all(pending.splice(0))
+
+const bindings = () => ({
+  DB: db.d1,
+  MEDIA: db.r2,
+  ENQUIRY_SECRET: 'test-secret',
+  ENQUIRY_FROM: 'Berghald <f@mail.example.com>',
+})
+
+const submission = (payload: unknown) => ({
+  method: 'POST',
+  body: JSON.stringify(payload),
+  headers: { 'content-type': 'application/json' },
+})
+
+async function post(h: EnquiryHooks, payload: unknown, env: Record<string, unknown> = {}) {
   const app = createCmsApi(cms, { enquiries: h })
-  return app.request(
+  const res = await app.request(
     '/enquiries',
-    {
-      method: 'POST',
-      body: JSON.stringify(payload),
-      headers: { 'content-type': 'application/json' },
-    },
-    {
-      DB: db.d1,
-      MEDIA: db.r2,
-      ENQUIRY_SECRET: 'test-secret',
-      ENQUIRY_FROM: 'Berghald <f@mail.example.com>',
-      ...env,
-    },
+    submission(payload),
+    { ...bindings(), ...env },
+    executionCtx,
   )
+  await settle()
+  return res
 }
 
 const rows = () =>
@@ -216,9 +233,261 @@ describe('POST /enquiries', () => {
     expect((await post(real, body, { TURNSTILE_SECRET: 's' })).status).toBe(200)
   })
 
+  const unverified = () =>
+    db.d1
+      .prepare('select unverified from enquiries')
+      .all<{ unverified: number }>()
+      .then((r) => r.results.map((row) => row.unverified))
+
+  it.each<[string, () => Promise<Response>]>([
+    ['cannot be reached', () => Promise.reject(new TypeError('fetch failed'))],
+    ['answers with a server error', () => Promise.resolve(new Response('oops', { status: 503 }))],
+    [
+      'answers a server error with a verdict in it',
+      () => Promise.resolve(Response.json({ success: false }, { status: 500 })),
+    ],
+    ['rate-limits', () => Promise.resolve(new Response('slow down', { status: 429 }))],
+    ['answers something unreadable', () => Promise.resolve(new Response('<html></html>'))],
+    [
+      'reports its own internal error',
+      () => Promise.resolve(Response.json({ success: false, 'error-codes': ['internal-error'] })),
+    ],
+  ])('accepts the enquiry as unverified when siteverify %s', async (_, answer) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(globalThis, 'fetch').mockImplementation(answer)
+    const res = await post(hooks({ verifyHuman: undefined }), body, { TURNSTILE_SECRET: 's' })
+    expect(res.status).toBe(200)
+    expect(await unverified()).toEqual([1])
+    expect(sent).toHaveLength(2)
+  })
+
+  it('refuses a token siteverify rejects, even with a 400', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ success: false, 'error-codes': ['invalid-input-response'] }, { status: 400 }),
+    )
+    const res = await post(hooks({ verifyHuman: undefined }), body, { TURNSTILE_SECRET: 's' })
+    expect(res.status).toBe(403)
+    expect(await rows()).toEqual([])
+  })
+
+  it('waits 5 seconds for siteverify', async () => {
+    const timeout = vi.spyOn(AbortSignal, 'timeout')
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      Response.json({ success: true, action: 'quote' }),
+    )
+    await post(hooks({ verifyHuman: undefined }), body, { TURNSTILE_SECRET: 's' })
+    expect(timeout).toHaveBeenCalledWith(5_000)
+    expect(await unverified()).toEqual([0])
+  })
+
   it('is not mounted without the site hooks', async () => {
     const res = await createCmsApi(cms).request('/enquiries', { method: 'POST' }, { DB: db.d1 })
     expect(res.status).toBe(404)
+  })
+})
+
+describe('the notification email', () => {
+  /** A send that waits until the test lets it go. */
+  function heldSend() {
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => (release = resolve))
+    return {
+      send: () => held,
+      release: () => {
+        release()
+      },
+    }
+  }
+
+  it('is sent after the visitor has the answer', async () => {
+    const { send, release } = heldSend()
+    const api = createCmsApi(cms, { enquiries: hooks({ send }) })
+    const res = await api.request('/enquiries', submission(body), bindings(), executionCtx)
+    expect(res.status).toBe(200)
+    expect((await first()).emailed_at).toBeNull()
+    release()
+    await settle()
+    expect((await first()).email_status).toBe('sent')
+  })
+
+  it('is sent after the answer to the finish call too', async () => {
+    const { send, release } = heldSend()
+    const api = createCmsApi(cms, { enquiries: hooks({ send }) })
+    const begun = await api.request(
+      '/enquiries',
+      submission({ ...body, photos: 1 }),
+      bindings(),
+      executionCtx,
+    )
+    const { id, finish } = await begun.json<{ id: string; finish: string }>()
+    const res = await api.request(
+      `/enquiries/${id}/finish?t=${encodeURIComponent(finish)}`,
+      { method: 'POST' },
+      bindings(),
+      executionCtx,
+    )
+    expect(res.status).toBe(200)
+    expect((await first()).emailed_at).toBeNull()
+    release()
+    await settle()
+    expect((await first()).email_status).toBe('sent')
+  })
+
+  /** Sends give up after milliseconds instead of seconds. */
+  function quickTimeout() {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const real = AbortSignal.timeout.bind(AbortSignal)
+    return vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => real(20))
+  }
+  const hangs = () => new Promise<void>(() => undefined)
+
+  it('gives up on a send that hangs and still sends to the others', async () => {
+    const timeout = quickTimeout()
+    const reached: string[] = []
+    await post(
+      hooks({
+        send: (message) => {
+          if (message.to === 'a@example.com') return hangs()
+          reached.push(message.to)
+          return Promise.resolve()
+        },
+      }),
+      body,
+    )
+    expect(timeout).toHaveBeenCalledWith(10_000)
+    expect(reached).toEqual(['bad@example.com', 'b@example.com'])
+    expect((await first()).email_status).toBe('sent')
+  })
+
+  it('is left failed, for the nightly job, when every send hangs', async () => {
+    quickTimeout()
+    expect((await post(hooks({ send: hangs }), body)).status).toBe(200)
+    expect((await first()).email_status).toBe('failed')
+  })
+})
+
+describe('a notification that reaches nobody', () => {
+  /** What the visitor typed: none of it may reach the error report or the logs. */
+  const typed = ['Jón', 'jon@example.com', '555 0100', 'Vantar hellulögn']
+  const everything = (value: unknown) => inspect(value, { depth: 6 })
+
+  /** A send whose error quotes the enquiry, as a careless library could. */
+  const leaky = (message: OutgoingEmail) =>
+    Promise.reject(
+      Object.assign(new Error(`rejected ${message.replyTo}: ${message.text}`), {
+        code: 'E_SEND_FAILED',
+      }),
+    )
+
+  function setup(overrides: Partial<EnquiryHooks>) {
+    const reportError = vi.fn<(error: unknown) => void>()
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const api = createCmsApi(cms, { enquiries: hooks(overrides), reportError })
+    const submit = async () => {
+      const res = await api.request('/enquiries', submission(body), bindings(), executionCtx)
+      await settle()
+      return res
+    }
+    return { reportError, errors, submit }
+  }
+
+  it('is reported with its code and nothing the visitor typed', async () => {
+    const { reportError, errors, submit } = setup({ send: leaky })
+    expect((await submit()).status).toBe(200)
+    expect((await first()).email_status).toBe('failed')
+    expect(reportError).toHaveBeenCalledOnce()
+    const reported = reportError.mock.calls[0]?.[0]
+    expect(reported).toEqual(new Error('Enquiry email failed (E_SEND_FAILED)'))
+    for (const value of typed) {
+      expect(everything(reported)).not.toContain(value)
+      expect(everything(errors.mock.calls)).not.toContain(value)
+    }
+  })
+
+  it('is reported when the site’s email builder throws, without what it threw', async () => {
+    const { reportError, errors, submit } = setup({
+      mail: (row) => Promise.reject(new Error(`cannot render ${row.message} for ${row.email}`)),
+    })
+    expect((await submit()).status).toBe(200)
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(new Error('Enquiry email failed (Error)'))
+    for (const value of typed) {
+      expect(everything(reportError.mock.calls)).not.toContain(value)
+      expect(everything(errors.mock.calls)).not.toContain(value)
+    }
+  })
+
+  it('is reported when there is nobody to send to', async () => {
+    const { reportError, submit } = setup({ recipients: () => Promise.resolve([]) })
+    await submit()
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(
+      new Error('Enquiry email failed (no-recipients)'),
+    )
+  })
+
+  it('is reported by the nightly retry too, and not when the retry works', async () => {
+    const { reportError, submit } = setup({ send: leaky })
+    await submit()
+    reportError.mockClear()
+    const env = { DB: db.d1, MEDIA: db.r2, ENQUIRY_FROM: 'F <f@mail.example.com>' }
+
+    await runEnquiryJobs(env, hooks({ send: leaky }), { reportError })
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(
+      new Error('Enquiry email failed (E_SEND_FAILED)'),
+    )
+    expect((await first()).email_status).toBe('failed')
+
+    reportError.mockClear()
+    await runEnquiryJobs(env, hooks(), { reportError })
+    expect(reportError).not.toHaveBeenCalled()
+    expect((await first()).email_status).toBe('sent')
+  })
+
+  it('still gets its status written when the error hook itself throws', async () => {
+    const { reportError, submit } = setup({ send: leaky })
+    reportError.mockImplementation(() => {
+      throw new Error('Sentry is down')
+    })
+    expect((await submit()).status).toBe(200)
+    expect(reportError).toHaveBeenCalledOnce()
+    expect((await first()).email_status).toBe('failed')
+  })
+
+  it('logs where a site hook threw, so a bug can be found', async () => {
+    const { errors, submit } = setup({ mail: () => Promise.reject(new TypeError('x')) })
+    await submit()
+    const logged = everything(errors.mock.calls)
+    expect(logged).toContain('Enquiry email threw')
+    expect(logged).toMatch(/\bat /)
+  })
+
+  it('is not reported while another recipient got it, or when it is sent', async () => {
+    const { reportError, submit } = setup({})
+    await submit()
+    expect((await first()).email_status).toBe('sent')
+    expect(reportError).not.toHaveBeenCalled()
+  })
+
+  it('is reported when the claim itself fails, and the row stays pending', async () => {
+    const reportError = vi.fn<(error: unknown) => void>()
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const flaky = {
+      prepare: (sql: string) => {
+        if (sql.startsWith('update "enquiries"')) throw new Error('D1_ERROR: lost')
+        return db.d1.prepare(sql)
+      },
+    } as unknown as D1Database
+    const api = createCmsApi(cms, { enquiries: hooks(), reportError })
+    const res = await api.request(
+      '/enquiries',
+      submission(body),
+      { ...bindings(), DB: flaky },
+      executionCtx,
+    )
+    await settle()
+    expect(res.status).toBe(200)
+    expect((await first()).email_status).toBe('pending')
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(new Error('Enquiry email not sent (Error)'))
   })
 })
 
@@ -248,14 +517,16 @@ const local = (url: URL) => url.pathname.replace('/api/cms', '') + url.search
 
 function app(h: EnquiryHooks, env: Record<string, unknown> = {}) {
   const api = createCmsApi(cms, { enquiries: h })
-  return (path: string, init?: RequestInit) =>
-    api.request(path, init, {
-      DB: db.d1,
-      MEDIA: bucket,
-      ENQUIRY_SECRET: 'test-secret',
-      ENQUIRY_FROM: 'Berghald <f@mail.example.com>',
-      ...env,
-    })
+  return async (path: string, init?: RequestInit) => {
+    const res = await api.request(
+      path,
+      init,
+      { ...bindings(), MEDIA: bucket, ...env },
+      executionCtx,
+    )
+    await settle()
+    return res
+  }
 }
 
 async function begin(call: ReturnType<typeof app>, photos = 3) {
@@ -396,7 +667,7 @@ describe('a D1 error after the enquiry is saved', () => {
     await runEnquiryJobs(
       { DB: db.d1, MEDIA: db.r2, ENQUIRY_FROM: 'F <f@mail.example.com>' },
       hooks(),
-      later,
+      { now: later },
     )
     expect((await first()).email_status).toBe('sent')
   })
@@ -470,7 +741,7 @@ describe('nightly job', () => {
     await insert('00000000-0000-4000-8000-000000000002', days(300)) // unmarked, kept
     await insert('00000000-0000-4000-8000-000000000003', days(900), { job_at: days(100) }) // job, kept
     await insert('00000000-0000-4000-8000-000000000004', days(2000), { job_at: days(1500) }) // job, expired
-    await runEnquiryJobs({ DB: db.d1, MEDIA: db.r2 }, hooks(), now)
+    await runEnquiryJobs({ DB: db.d1, MEDIA: db.r2 }, hooks(), { now })
     expect(await ids()).toEqual([
       '00000000-0000-4000-8000-000000000002',
       '00000000-0000-4000-8000-000000000003',
@@ -495,7 +766,7 @@ describe('nightly job', () => {
         ENQUIRY_FROM: 'F <f@mail.example.com>',
       },
       hooks(),
-      now,
+      { now },
     )
     const statuses = await db.d1
       .prepare('select id, email_status from enquiries order by id')
