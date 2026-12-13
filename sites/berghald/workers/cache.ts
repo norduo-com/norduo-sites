@@ -100,9 +100,12 @@ export async function withPageCache(
   render: (request: Request) => Promise<Response>,
 ): Promise<Response> {
   const url = new URL(request.url)
-  // One read for the lock and the cache key. If it fails, the page is rendered but not
-  // cached, so no entry can be out of step with the lock.
-  const state = await siteState(env.DB).catch(() => null)
+  // One read for the lock and the cache key. If it fails, the site counts as open (a D1 blip
+  // must not close it), and the page is not cached, so no entry can be out of step with the lock.
+  const state = await siteState(env.DB).catch((error: unknown) => {
+    console.warn('site state read failed', String(error))
+    return null
+  })
   if (state?.locked) {
     const closed = await lockedResponse(request, () => lockedPage(request, env))
     if (closed) return closed
@@ -113,7 +116,8 @@ export async function withPageCache(
     request.method === 'GET' &&
     runMode(env, request.url) === 'production' &&
     !BYPASS.some((p) => url.pathname.startsWith(p))
-  if (!cacheable || !state) return render(request)
+  if (!cacheable) return render(request)
+  if (!state) return forBrowser(await render(request))
 
   const version = state.contentVersion
   const deploy = env.CF_VERSION_METADATA.id

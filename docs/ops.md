@@ -46,6 +46,7 @@ curl -s -o /dev/null -w '%{http_code}\n' https://berghald.eythorkonrads.com/
 - **Closed:** every public page, `/sitemap.xml`, `/llms.txt` and draft preview links answer 503 with `noindex` and the "temporarily closed" page (English under `/en`). The quote form takes nothing.
 - **Still working:** Vefstjórn (Yfirlit shows a red banner) and its API, the health check, so the uptime monitor doesn't alert, the nightly jobs, the signed links in enquiry emails, and photo, video and share-image addresses.
 - **Deploys** run as usual. The smoke test accepts the closed page and checks only the deep health URL, so **after unlocking, open the site** to see that the latest deploy's pages load.
+- **If D1 can't be read**, a locked page request is served as if open (a D1 blip must never close a paying site) and logged as `site state read failed`.
 - **A restore** (D1 Time Travel or a nightly backup) also brings back the lock as it was then: check it afterwards.
 - **PR preview:** use `berghald-preview --env preview --remote`. Every PR preview shares that D1, so unlock when done.
 

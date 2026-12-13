@@ -270,12 +270,14 @@ describe('withPageCache on a locked site', () => {
     const waits: Promise<unknown>[] = []
     const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
     const render = vi.fn(() => Promise.resolve(new Response('open')))
+    const request = (path: string) =>
+      withPageCache(new Request(`https://berghald.is${path}`), env, ctx, render)
     const get = async (path = '/') => {
-      const res = await withPageCache(new Request(`https://berghald.is${path}`), env, ctx, render)
+      const res = await request(path)
       await Promise.all(waits)
       return [res.status, await res.text()]
     }
-    return { store, render, get }
+    return { store, render, request, get }
   }
 
   it('closes a cached page at once, stores nothing, and serves it again after unlock', async () => {
@@ -300,12 +302,16 @@ describe('withPageCache on a locked site', () => {
   })
 
   it('serves but never caches while the lock cannot be read', async () => {
-    const { store, render, get } = setup()
+    const { store, render, request, get } = setup()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     lock.down = true
     expect(await get()).toEqual([200, 'open'])
-    expect(await get()).toEqual([200, 'open'])
+    // Still not for the browser to keep.
+    expect((await request('/')).headers.get('cache-control')).toBe('private, no-cache')
     expect(render).toHaveBeenCalledTimes(2)
     expect(store.size).toBe(0)
+    expect(warn).toHaveBeenCalledTimes(2)
+    warn.mockRestore()
   })
 })
 
