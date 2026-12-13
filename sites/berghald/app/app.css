@@ -709,10 +709,15 @@ html.lenis body {
   }
 
   .car {
+    /* The row clips what overflows it, so its padding holds the whole hover shadow (28px above
+       a card, 52px below); the negative margins give that room back to the layout. */
+    --shadow-top: calc(var(--spacing-cp) * 2);
+    --shadow-bottom: calc(var(--spacing-cp) * 4);
     display: flex;
     gap: 16px;
-    margin: -10px calc(var(--spacing-g) * -1) 0;
-    padding: 10px var(--spacing-g) 8px;
+    margin: calc(var(--shadow-top) * -1) calc(var(--spacing-g) * -1)
+      calc(8px - var(--shadow-bottom));
+    padding: var(--shadow-top) var(--spacing-g) var(--shadow-bottom);
     overflow: auto hidden;
     overscroll-behavior-x: contain;
     scroll-padding: 0 var(--spacing-g);

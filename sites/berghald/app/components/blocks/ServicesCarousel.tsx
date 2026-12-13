@@ -53,7 +53,9 @@ export function ServicesCarousel({ block }: { block: ServicesCarouselBlock }) {
   }, [atStart, atEnd])
   return (
     <section data-block="servicesCarousel" aria-labelledby="services-heading">
-      <div className="sechead">
+      {/* `relative` here and on the link below: the track's shadow room reaches under both,
+          and Safari would otherwise give it their taps. */}
+      <div className="sechead relative">
         <div>
           {block.eyebrow && <p className="eyebrow text-green">{block.eyebrow}</p>}
           <h2 id="services-heading" className="h2">
@@ -117,7 +119,7 @@ export function ServicesCarousel({ block }: { block: ServicesCarouselBlock }) {
           </a>
         ))}
       </div>
-      <a href={block.href} className="btn btn-dark mt-7 md:hidden w-full">
+      <a href={block.href} className="btn btn-dark mt-7 md:hidden relative w-full">
         {label} <Icon name="arrow" size={16} />
       </a>
     </section>
