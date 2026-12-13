@@ -2,7 +2,8 @@ import { pageAtPath, pagePath } from '@norduo/cms'
 import { getPage } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 
-import { Blocks, renderBlocks } from '~/components/Blocks'
+import { loadBlocks } from '~/blocks.server'
+import { Blocks, isProse } from '~/components/Blocks'
 import { Icon } from '~/components/Icon'
 import { PageHeader } from '~/components/PageHeader'
 import { openCookieSettings } from '~/consent'
@@ -56,7 +57,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
     page && 'lastChanged' in page && typeof page.lastChanged === 'string'
       ? page.lastChanged
       : undefined
-  const blocks = renderBlocks(page?.blocks, cms.blocks.text.fields.body.marks)
+  const blocks = await loadBlocks(env.DB, page?.blocks, { locale: at.locale })
   // These pages end at the footer, with no quote box before it (the footer reads `hideCta`).
   return { name, head, header, blocks, lastChanged, hideCta: true }
 }
@@ -81,8 +82,8 @@ function ThankYou({
 }: Pick<Route.ComponentProps['loaderData'], 'header' | 'blocks'>) {
   const { t } = useTranslation('site')
   const locale = useLocale()
-  const steps = blocks.filter((b) => b.type === 'steps')
-  const rest = blocks.filter((b) => b.type !== 'steps')
+  const steps = blocks.filter((b) => b.type === 'nextSteps')
+  const rest = blocks.filter((b) => b.type !== 'nextSteps')
   return (
     <>
       <PageHeader fill>
@@ -145,6 +146,9 @@ export default function Page({ loaderData }: Route.ComponentProps) {
       ? [{ id: b.id, heading: b.heading }]
       : [],
   )
+  // The text column is 760px wide; any other block follows it at full width.
+  const text = blocks.filter(isProse)
+  const wide = blocks.filter((b) => !isProse(b))
   return (
     <>
       <PageHeader
@@ -165,7 +169,7 @@ export default function Page({ loaderData }: Route.ComponentProps) {
           )}
           <div className="prose">
             {written && <p className="text-muted">{t('legal.lastChanged', { date: written })}</p>}
-            <Blocks blocks={blocks} inProse />
+            <Blocks blocks={text} inProse />
             {name === 'cookies' && (
               <div>
                 <button type="button" className="btn btn-dark" onClick={openCookieSettings}>
@@ -175,6 +179,11 @@ export default function Page({ loaderData }: Route.ComponentProps) {
             )}
           </div>
         </div>
+        {wide.length > 0 && (
+          <div className="mt-s2 flex flex-col gap-s2">
+            <Blocks blocks={wide} />
+          </div>
+        )}
       </main>
     </>
   )

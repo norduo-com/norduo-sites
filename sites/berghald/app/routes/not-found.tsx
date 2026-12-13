@@ -3,6 +3,8 @@ import { getPage, mediaByIds } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 import { data } from 'react-router'
 
+import { loadBlocks } from '~/blocks.server'
+import { Blocks } from '~/components/Blocks'
 import { Icon } from '~/components/Icon'
 import { PageHeader } from '~/components/PageHeader'
 import { Photo } from '~/components/Photo'
@@ -22,23 +24,27 @@ export function meta() {
  */
 export async function loader({ context, request }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
-  const page = await getPage(env.DB, cms, 'notFound', { locale: localeOf(request) })
-  const media = page?.image
-    ? (await mediaByIds(env.DB, [page.image.mediaId])).get(page.image.mediaId)
-    : undefined
+  const locale = localeOf(request)
+  const page = await getPage(env.DB, cms, 'notFound', { locale })
+  const image = page?.image
+  const [media, blocks] = await Promise.all([
+    mediaByIds(env.DB, image ? [image.mediaId] : []),
+    loadBlocks(env.DB, page?.blocks, { locale }),
+  ])
   const header = page && {
     eyebrow: page.eyebrow,
     heading: page.heading ?? page.title,
     lead: page.lead,
     imageNote: page.imageNote,
   }
-  return data({ header, photo: media ?? null, hideCta: true }, { status: 404 })
+  const photo = image ? (media.get(image.mediaId) ?? null) : null
+  return data({ header, photo, blocks, hideCta: true }, { status: 404 })
 }
 
 export default function NotFound({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation('site')
   const locale = useLocale()
-  const { header, photo } = loaderData
+  const { header, photo, blocks } = loaderData
   const eyebrow = header?.eyebrow ?? t('errors.notFoundEyebrow')
   return (
     <>
@@ -70,7 +76,10 @@ export default function NotFound({ loaderData }: Route.ComponentProps) {
           </figure>
         )}
       </PageHeader>
-      <main id="main" />
+      {/* Always there, so the skip link has a target; padded only when it has content. */}
+      <main id="main" className={blocks.length > 0 ? 'wrap flex flex-col gap-s pt-s2' : undefined}>
+        <Blocks blocks={blocks} />
+      </main>
     </>
   )
 }

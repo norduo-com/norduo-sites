@@ -1,18 +1,15 @@
-import { galleryCover, pagePath, switchLocalePath } from '@norduo/cms'
+import { pagePath } from '@norduo/cms'
 import { getPage, listPublished, mediaByIds } from '@norduo/cms/server'
 import { useTranslation } from 'react-i18next'
 
+import { loadBlocks } from '~/blocks.server'
 import { businessFor, readBusiness } from '~/business'
-import { blockMediaIds, Blocks, renderBlocks } from '~/components/Blocks'
-import type { ProjectCard } from '~/components/blocks/RecentProjects'
-import type { ServiceCard } from '~/components/blocks/ServicesCarousel'
+import { Blocks } from '~/components/Blocks'
 import { Hero } from '~/components/Hero'
 import { Photo } from '~/components/Photo'
-import { HOME_PROJECTS } from '~/content'
 import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
 import { pageMeta } from '~/page-meta'
-import { isInSeason, orderBySeason, seasonOf } from '~/seasons'
 import { headTags } from '~/seo'
 import { ldJson } from '~/structured-data'
 
@@ -26,71 +23,25 @@ export function meta({ loaderData }: Route.MetaArgs) {
 export async function loader({ context, request }: Route.LoaderArgs) {
   const { env } = context.get(cloudflare)
   const locale = localeOf(request)
-  // The edge cache key includes the season, so this order is fresh when it changes.
-  const season = seasonOf(new Date())
-  const [page, services, projects, items, settings] = await Promise.all([
+  const [page, settings] = await Promise.all([
     getPage(env.DB, cms, 'home', { locale }),
-    listPublished(env.DB, cms, 'services', {
-      fields: ['name', 'homeText', 'image', 'homeImage', 'seasons', 'showOnHome'],
-      locale,
-    }),
-    listPublished(env.DB, cms, 'projects', {
-      fields: ['title', 'summary', 'services', 'photos', 'showOnHome'],
-      locale,
-    }),
-    listPublished(env.DB, cms, 'equipment', { fields: ['name', 'description', 'photo'], locale }),
     readBusiness(env.DB, locale),
   ])
-
-  // A selected field comes back from SQLite's json_extract, which turns true into 1: test
-  // toggles for truthiness, never `=== true`.
-  const homeServices = orderBySeason(
-    services.filter((s) => s.data.showOnHome).map((s) => ({ ...s, ...s.data })),
-    season,
-  )
-  const homeProjects = projects.filter((p) => p.data.showOnHome).slice(0, HOME_PROJECTS)
-  const covers = homeProjects.map((p) => galleryCover(p.data.photos))
-
-  const media = await mediaByIds(env.DB, [
-    ...items.flatMap((i) => (i.data.photo ? [i.data.photo.mediaId] : [])),
-    ...homeServices.flatMap((s) => {
-      const image = s.homeImage ?? s.image
-      return image ? [image.mediaId] : []
-    }),
-    ...covers.flatMap((c) => (c ? [c.mediaId] : [])),
-    ...blockMediaIds(cms.blocks, page?.blocks),
+  // The machines at the foot of the page; an Equipment block (Tæki) lists them where the editor
+  // puts it, so then this section stays out.
+  const items = page?.blocks?.some((b) => b.type === 'equipment')
+    ? []
+    : await listPublished(env.DB, cms, 'equipment', {
+        fields: ['name', 'description', 'photo'],
+        locale,
+      })
+  const [blocks, media] = await Promise.all([
+    loadBlocks(env.DB, page?.blocks, { locale }),
+    mediaByIds(
+      env.DB,
+      items.flatMap((i) => (i.data.photo ? [i.data.photo.mediaId] : [])),
+    ),
   ])
-
-  const paths = {
-    services: pagePath(cms, 'services', locale) ?? '/',
-    projects: pagePath(cms, 'projects', locale) ?? '/',
-  }
-  const serviceCards = homeServices.map((s): ServiceCard => {
-    const image = s.homeImage ?? s.image
-    return {
-      slug: s.slug,
-      name: s.name ?? '',
-      text: s.homeText,
-      image: (image && media.get(image.mediaId)) ?? null,
-      alt: image?.alt,
-      href: `${paths.services}#${s.slug}`,
-      season: isInSeason(s.seasons, season) ? season : undefined,
-    }
-  })
-  const serviceNames = new Map(services.map((s) => [s.slug, s.data.name ?? '']))
-  const projectCards = homeProjects.map(({ slug, data }, i): ProjectCard => {
-    const cover = covers[i]
-    return {
-      slug,
-      title: data.title ?? '',
-      summary: data.summary,
-      image: (cover && media.get(cover.mediaId)) ?? null,
-      alt: cover?.alt,
-      services: (data.services ?? []).flatMap((s) => serviceNames.get(s) ?? []),
-      items: data.photos?.length ?? 0,
-      href: `${paths.projects}/${slug}`,
-    }
-  })
 
   const equipment = items.map(({ slug, data: { photo, ...data } }) => ({
     slug,
@@ -122,14 +73,7 @@ export async function loader({ context, request }: Route.LoaderArgs) {
   return {
     head,
     header,
-    blocks: renderBlocks(page?.blocks, cms.blocks.text.fields.body.marks, {
-      media,
-      services: serviceCards,
-      projects: projectCards,
-      // Links in blocks are written in Icelandic; /um-okkur becomes /en/about in English.
-      href: (link) => (link.startsWith('/') ? switchLocalePath(cms, link, locale) : link),
-      paths,
-    }),
+    blocks,
     equipment,
   }
 }
