@@ -727,6 +727,11 @@ html.lenis body {
   .car::-webkit-scrollbar {
     display: none;
   }
+  /* That room reaches under the heading and the phone link. Positioned, they paint above it,
+     so Safari can't give it their taps. */
+  [data-block='servicesCarousel'] > :not(.car) {
+    position: relative;
+  }
   .scard,
   .pc {
     display: flex;
