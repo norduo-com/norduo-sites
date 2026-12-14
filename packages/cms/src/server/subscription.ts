@@ -67,6 +67,8 @@ export function mountSubscription(
     try {
       const res = await askBilling(billing, `/sites/${site}/billing`, c.get('userEmail'))
       if (res.status === 403) return c.json({ error: 'Forbidden' }, 403)
+      // A client with users but no subscription yet; nothing is wrong.
+      if (res.status === 404) return c.json({ error: 'Not found' }, 404)
       if (!res.ok) throw new Error(`billing: HTTP ${String(res.status)}`)
       return c.json(await res.json<SubscriptionView>())
     } catch (error) {

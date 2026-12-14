@@ -9,12 +9,17 @@ const WARNING_DAYS = 2
 /** How long after the first failure the site closes, and content is kept after the end. */
 const LOCK_MONTHS = 1
 
-export function dunningSteps(failedSince: string, tries: number, locked: boolean): DunningSteps {
-  const lockOn = addMonths(failedSince, LOCK_MONTHS)
+/** `lockedOn` is the day the site was closed, if it has been; it wins over the planned day. */
+export function dunningSteps(
+  failedSince: string,
+  tries: number,
+  lockedOn: string | null,
+): DunningSteps {
+  const lockOn = lockedOn ?? addMonths(failedSince, LOCK_MONTHS)
   return {
     tries: TRY_DAYS.map((days, i) => ({
       date: addDays(failedSince, days),
-      state: locked || i < tries ? 'failed' : i === tries ? 'next' : 'planned',
+      state: lockedOn || i < tries ? 'failed' : i === tries ? 'next' : 'planned',
     })),
     warningOn: addDays(lockOn, -WARNING_DAYS),
     lockOn,

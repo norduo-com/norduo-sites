@@ -120,6 +120,14 @@ describe('GET /admin/subscription', () => {
     expect(billing.asked).toEqual([])
   })
 
+  it('passes on that there is no subscription yet, without calling it a failure', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const answer = () => Promise.resolve(new Response('{}', { status: 404 }))
+    const env = { ...dev, ...fakeBilling(answer) }
+    expect((await ask('/admin/subscription', env)).status).toBe(404)
+    expect(warn).not.toHaveBeenCalled()
+  })
+
   it('says billing is unavailable when it fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined)
     const env = { ...dev, ...fakeBilling(() => Promise.reject(new Error('down'))) }

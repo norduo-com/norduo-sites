@@ -19,7 +19,9 @@ export function Plans({ view }: { view: SubscriptionView }) {
   const text = (key: string, values: Record<string, string | number> = {}) =>
     t(`subscription.plans.${key}`, values)
   const name = (months: number) => text(`name.${String(months)}`)
-  const pendingFrom = view.nextChargeOn ? day(t, view.nextChargeOn, true) : ''
+  // Only an active subscription has a day ahead that the change can be dated to.
+  const pendingFrom =
+    view.state === 'active' && view.nextChargeOn ? day(t, view.nextChargeOn, true) : null
 
   return (
     <section
@@ -55,7 +57,9 @@ export function Plans({ view }: { view: SubscriptionView }) {
                   {current && text('current')}
                   {pending && (
                     <span className="rounded-md bg-blue-100 px-2 py-0.5 text-blue-900">
-                      {text('pending', { date: pendingFrom })}
+                      {pendingFrom
+                        ? text('pending', { date: pendingFrom })
+                        : text('pendingUndated')}
                     </span>
                   )}
                 </span>
@@ -85,8 +89,8 @@ export function Plans({ view }: { view: SubscriptionView }) {
 
       {view.pendingPlanMonths !== null && (
         <p className="bg-blue-100 text-sm text-blue-900 rounded-img p-cp">
-          {text('pendingNote', {
-            date: pendingFrom,
+          {text(pendingFrom ? 'pendingNote' : 'pendingNoteUndated', {
+            date: pendingFrom ?? '',
             plan: name(view.pendingPlanMonths),
             current: name(view.planMonths),
           })}

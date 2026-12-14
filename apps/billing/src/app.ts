@@ -18,7 +18,10 @@ export const USER_HEADER = 'x-user-email'
 
 const email = z.email().max(254).toLowerCase()
 
-/** The signed-in user's row for the site's client, or undefined. */
+/**
+ * The signed-in user's row for the site's client, or undefined. An invite that expired before
+ * its first sign-in makes nobody a user.
+ */
 async function userOf(db: DrizzleD1Database, site: string, address: string | undefined) {
   const parsed = email.safeParse(address)
   if (!parsed.success) return undefined
@@ -27,19 +30,26 @@ async function userOf(db: DrizzleD1Database, site: string, address: string | und
     .from(clientUsers)
     .innerJoin(clients, eq(clients.id, clientUsers.clientId))
     .where(and(eq(clients.siteId, site), eq(clientUsers.email, parsed.data)))
+  if (row?.user.status === 'invited') {
+    const expires = row.user.inviteExpiresAt
+    if (expires && expires < new Date().toISOString()) return undefined
+  }
   return row
 }
 
 export const app = new Hono<{ Bindings: Env }>()
 
-/** Records that a user was in Vefstjórn just now, and answers with their role. */
+/**
+ * Records that a user was in Vefstjórn just now, which also accepts their invite, and answers
+ * with their role.
+ */
 app.post('/sites/:site/seen', async (c) => {
   const db = drizzle(c.env.DB)
   const found = await userOf(db, c.req.param('site'), c.req.header(USER_HEADER))
   if (!found) return c.json({ role: null })
   await db
     .update(clientUsers)
-    .set({ lastSeenAt: new Date().toISOString() })
+    .set({ lastSeenAt: new Date().toISOString(), status: 'active' })
     .where(eq(clientUsers.id, found.user.id))
   return c.json({ role: found.user.role })
 })

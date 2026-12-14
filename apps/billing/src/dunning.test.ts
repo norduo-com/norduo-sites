@@ -5,7 +5,7 @@ import { dunningSteps } from './dunning'
 
 describe('dunningSteps', () => {
   it('tries on day 0, 3 and 7, warns 2 days before the lock a month on', () => {
-    expect(dunningSteps('2030-01-01', 1, false)).toEqual({
+    expect(dunningSteps('2030-01-01', 1, null)).toEqual({
       tries: [
         { date: '2030-01-01', state: 'failed' },
         { date: '2030-01-04', state: 'next' },
@@ -16,9 +16,10 @@ describe('dunningSteps', () => {
     })
   })
 
-  it('shows every try as failed once locked', () => {
-    const states = dunningSteps('2030-01-01', 1, true).tries.map((t) => t.state)
-    expect(states).toEqual(['failed', 'failed', 'failed'])
+  it('shows every try as failed once locked, and the day it actually closed', () => {
+    const steps = dunningSteps('2030-01-01', 1, '2030-02-05')
+    expect(steps.tries.map((t) => t.state)).toEqual(['failed', 'failed', 'failed'])
+    expect(steps).toMatchObject({ lockOn: '2030-02-05', warningOn: '2030-02-03' })
   })
 })
 

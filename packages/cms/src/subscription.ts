@@ -64,6 +64,7 @@ export interface SubscriptionDiscount {
 export interface SubscriptionCredit {
   id: number
   label: string
+  /** What is left; for a used-up credit, what it was. */
   amount: number
   used: boolean
 }

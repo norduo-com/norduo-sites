@@ -34,7 +34,7 @@ export function useSubscriptionAccess(api: AdminApi): boolean {
 export function SubscriptionScreen({ api }: { api: AdminApi }) {
   const { t } = useTranslation('vefstjorn')
   const [view, setView] = useState<SubscriptionView | null>(null)
-  const [error, setError] = useState<'forbidden' | 'failed' | null>(null)
+  const [error, setError] = useState<'forbidden' | 'none' | 'failed' | null>(null)
 
   useEffect(() => {
     let live = true
@@ -43,7 +43,8 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
         if (live) setView(data)
       },
       (err: unknown) => {
-        if (live) setError(err instanceof ApiError && err.status === 403 ? 'forbidden' : 'failed')
+        const status = err instanceof ApiError ? err.status : 0
+        if (live) setError(status === 403 ? 'forbidden' : status === 404 ? 'none' : 'failed')
       },
     )
     return () => {
@@ -60,7 +61,7 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
 
       {error && (
         <p role="alert">
-          {error === 'forbidden' ? t('subscription.forbidden') : t('errors.loadFailed')}
+          {error === 'failed' ? t('errors.loadFailed') : t(`subscription.${error}`)}
         </p>
       )}
       {!view && !error && <p>{t('list.loading')}</p>}

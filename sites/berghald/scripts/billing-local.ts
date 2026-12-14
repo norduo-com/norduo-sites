@@ -6,7 +6,7 @@
  *   pnpm --filter berghald billing:seed [active|noCard|failed1|failed3|locked|ended]
  */
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -42,7 +42,8 @@ export function seedBilling(persistTo: string, state: SeedState) {
   }
 }
 
-if (process.argv[1] === import.meta.filename) {
+// The resolved path, or a checkout reached through a symlink would seed nothing and say nothing.
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   const state = process.argv[2] ?? 'active'
   if (!isSeedState(state)) {
     console.error(`Unknown state "${state}". One of: ${SEED_STATES.join(', ')}`)

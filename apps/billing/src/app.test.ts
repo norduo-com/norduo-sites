@@ -134,6 +134,64 @@ describe('GET /sites/:site/billing', () => {
     expect(body).toMatchObject({ planMonths: 1, pendingPlanMonths: 6 })
   })
 
+  it('cancelled while a payment is failing: what is owed still shows', async () => {
+    await seed('failed1')
+    await db.run(["update subscriptions set cancel_on = '2030-03-31'"])
+    const res = await request(`/sites/${SITE}/billing`, SEED_ADMIN)
+    const body = await res.json<SubscriptionView>()
+    expect(body).toMatchObject({ state: 'cancelled', payment: { total: 50_000 } })
+    expect(body.dunning?.tries).toHaveLength(3)
+  })
+
+  it('shows what is left of a partly used credit, the same as the next payment takes', async () => {
+    await seed('active')
+    await db.run(['update credits set used_ore = 5000'])
+    const res = await request(`/sites/${SITE}/billing`, SEED_ADMIN)
+    const body = await res.json<SubscriptionView>()
+    expect(body.credits).toMatchObject([{ amount: 2_500, used: false }])
+    expect(body.payment?.lines.at(-1)).toMatchObject({ kind: 'credit', amount: -2_500 })
+  })
+
+  it('shows a new price on the plans once it applies, with nothing scheduled', async () => {
+    await seed('active')
+    await db.run([
+      "update subscriptions set paused_on = '2020-01-01', next_charge_on = null, pending_price_ore = 60000, pending_price_from = '2020-02-01'",
+    ])
+    const res = await request(`/sites/${SITE}/billing`, SEED_ADMIN)
+    expect((await res.json<SubscriptionView>()).plans[0]?.total).toBe(60_000)
+  })
+
+  it('treats the first card as the main one when none is marked', async () => {
+    await seed('active')
+    await db.run(['update payment_methods set is_primary = 0'])
+    const res = await request(`/sites/${SITE}/billing`, SEED_ADMIN)
+    const body = await res.json<SubscriptionView>()
+    expect(body.cards.map((c) => c.primary)).toEqual([true, false])
+  })
+
+  it('ignores an invite that expired before the first sign-in', async () => {
+    await seed('active')
+    await db.run([
+      "update client_users set status = 'invited', invite_expires_at = '2020-01-01T00:00:00.000Z'",
+    ])
+    expect((await request(`/sites/${SITE}/billing`, SEED_ADMIN)).status).toBe(403)
+    const seen = await request(`/sites/${SITE}/seen`, SEED_ADMIN, 'POST')
+    expect(await seen.json()).toEqual({ role: null })
+  })
+
+  it('accepts a live invite at the first sign-in', async () => {
+    await seed('active')
+    await db.run([
+      "update client_users set status = 'invited', invite_expires_at = '2999-01-01T00:00:00.000Z'",
+    ])
+    await request(`/sites/${SITE}/seen`, SEED_ADMIN, 'POST')
+    const row = await db.d1
+      .prepare('select status from client_users where email = ?')
+      .bind(SEED_ADMIN)
+      .first<{ status: string }>()
+    expect(row?.status).toBe('active')
+  })
+
   it.each([
     ['cancelled', "update subscriptions set cancel_on = '2030-03-31'"],
     ['paused', "update subscriptions set paused_on = '2030-03-01'"],

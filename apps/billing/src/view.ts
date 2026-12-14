@@ -83,7 +83,8 @@ export async function subscriptionView(
   const owed = sub.failedSince ? chargeRows[0] : undefined
 
   const payment = ((): Payment | null => {
-    if (state === 'failed') {
+    // Money owed stays on screen after a cancellation too.
+    if (state === 'failed' || state === 'cancelled') {
       return owed && sub.failedSince
         ? { date: sub.failedSince, lines: owed.lines, total: owed.amountOre }
         : null
@@ -107,7 +108,7 @@ export async function subscriptionView(
       }
       return { date: sub.failedSince, lines, total }
     }
-    // Without a card, cancelled, paused or ended, nothing is scheduled.
+    // Without a card, paused or ended, nothing is scheduled.
     if (state !== 'active') return null
     const date = sub.nextChargeOn
     if (!date) return null
@@ -121,7 +122,12 @@ export async function subscriptionView(
     return { date, ...amount }
   })()
 
-  const monthly = priceOn(sub, sub.nextChargeOn ?? '')
+  // The plans cost what the next charge would, or what they cost today if none is ahead.
+  const today = new Date().toISOString().slice(0, 10)
+  const monthly = priceOn(
+    sub,
+    sub.nextChargeOn && sub.nextChargeOn > today ? sub.nextChargeOn : today,
+  )
   const plans: PlanOption[] = PLAN_MONTHS.map((months) => {
     const total = planAmount(monthly, months)
     return {
@@ -160,8 +166,8 @@ export async function subscriptionView(
 
   const latestConsent = consent[0]
   const dunning =
-    (state === 'failed' || state === 'locked') && sub.failedSince
-      ? dunningSteps(sub.failedSince, sub.failedTries, state === 'locked')
+    owed && sub.failedSince && state !== 'ended'
+      ? dunningSteps(sub.failedSince, sub.failedTries, state === 'locked' ? sub.lockedOn : null)
       : null
 
   return {
@@ -179,13 +185,14 @@ export async function subscriptionView(
     lockedOn: sub.lockedOn,
     cancelOn: sub.cancelOn,
     contentKeptUntil: sub.endedOn ? addMonths(sub.endedOn, ARCHIVE_MONTHS) : null,
-    cards: cards.map((c) => ({
+    // Sorted primary first, so the first one is the card charged even if none is marked.
+    cards: cards.map((c, i) => ({
       id: c.id,
       brand: c.brand,
       last4: c.last4,
       expMonth: c.expMonth,
       expYear: c.expYear,
-      primary: c.isPrimary,
+      primary: i === 0,
     })),
     consent: latestConsent
       ? { at: latestConsent.createdAt, termsVersion: latestConsent.termsVersion }
@@ -198,12 +205,16 @@ export async function subscriptionView(
       paymentsTotal: d.paymentsTotal,
       paymentsUsed: d.paymentsUsed,
     })),
-    credits: creditRows.map((c) => ({
-      id: c.id,
-      label: c.reason,
-      amount: c.amountOre,
-      used: c.usedOre >= c.amountOre,
-    })),
+    credits: creditRows.map((c) => {
+      const used = c.usedOre >= c.amountOre
+      // What is left of it; once all of it is used, what it was.
+      return {
+        id: c.id,
+        label: c.reason,
+        amount: used ? c.amountOre : c.amountOre - c.usedOre,
+        used,
+      }
+    }),
     history: [...unpaid, ...paid],
   }
 }

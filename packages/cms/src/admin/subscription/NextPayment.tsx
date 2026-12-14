@@ -33,6 +33,18 @@ export function NextPayment({ view }: { view: SubscriptionView }) {
       heading: text('nothingScheduled'),
       note: '',
     }
+    const owed = (): Words => {
+      if (!payment || !dunning) return nothing
+      const next = dunning.tries.find((s) => s.state === 'next')
+      return {
+        tone: 'danger',
+        kicker: text('failedKicker'),
+        heading: date(payment.date),
+        note: next
+          ? text('nextTry', { n: view.failedTries, date: day(t, next.date, true) })
+          : text('lastTry', { date: day(t, dunning.lockOn, true) }),
+      }
+    }
     switch (state) {
       case 'ended':
         return {
@@ -48,27 +60,26 @@ export function NextPayment({ view }: { view: SubscriptionView }) {
           tone: 'danger',
           kicker: text('lockedKicker'),
           heading: view.lockedOn ? text('lockedSince', { date: date(view.lockedOn) }) : '',
-          note: text(view.planMonths === 1 ? 'lockedMonthly' : 'lockedPeriod'),
+          // Two periods on the bill: the unpaid month and the new one.
+          note: payment
+            ? text(
+                payment.lines.filter((line) => line.kind === 'plan').length > 1
+                  ? 'lockedMonthly'
+                  : 'lockedPeriod',
+              )
+            : '',
         }
       case 'cancelled':
+        // What is still owed comes first.
+        if (payment) return owed()
         return {
           tone: 'plain',
           kicker: text('cancelledKicker'),
           heading: view.cancelOn ? text('cancelledOn', { date: date(view.cancelOn) }) : '',
           note: text('cancelledNote'),
         }
-      case 'failed': {
-        if (!payment || !dunning) return nothing
-        const next = dunning.tries.find((s) => s.state === 'next')
-        return {
-          tone: 'danger',
-          kicker: text('failedKicker'),
-          heading: date(payment.date),
-          note: next
-            ? text('nextTry', { n: view.failedTries, date: day(t, next.date, true) })
-            : text('lastTry', { date: day(t, dunning.lockOn, true) }),
-        }
-      }
+      case 'failed':
+        return owed()
       case 'noCard':
         return { ...nothing, note: text('noCard') }
       case 'paused':

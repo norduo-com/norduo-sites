@@ -2,6 +2,7 @@
   "title": "Áskrift",
   "intro": "Hýsing, viðhald og uppfærslur á vefnum.",
   "forbidden": "Aðeins stjórnendur sjá áskriftina.",
+  "none": "Engin áskrift er skráð enn.",
   "months": {
     "1": "janúar",
     "2": "febrúar",
@@ -107,6 +108,8 @@
     "current": "Núverandi",
     "pending": "Frá {{date}}",
     "pendingNote": "Breytist {{date}} í: {{plan}}. Fram að því gildir: {{current}}.",
+    "pendingUndated": "Tekur við",
+    "pendingNoteUndated": "Breytist við næstu greiðslu í: {{plan}}. Fram að því gildir: {{current}}.",
     "currency": "Greitt er í dönskum krónum (DKK). Upphæðir í íslenskum krónum eru til viðmiðunar."
   },
   "perks": {
