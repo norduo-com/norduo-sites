@@ -3,11 +3,13 @@ import { join } from 'node:path'
 
 import { defineConfig, devices } from '@playwright/test'
 
+import { e2ePorts } from './scripts/e2e-port'
+
 // Stop before the run when .dev.vars is missing or lacks a key from .dev.vars.example.
 execFileSync('sh', [join(import.meta.dirname, 'scripts/check-dev-vars.sh')], { stdio: 'inherit' })
 
-// E2E_PORT lets a second checkout run beside one that already holds 4173.
-const port = Number(process.env.E2E_PORT ?? 4173)
+// Each checkout has its own port; E2E_PORT overrides it.
+const port = e2ePorts(import.meta.dirname, process.env).main
 const e2eState = '.wrangler/e2e'
 
 export default defineConfig({
@@ -63,6 +65,7 @@ export default defineConfig({
     command: `rm -rf ${e2eState} && wrangler d1 migrations apply berghald --local --persist-to ${e2eState} && pnpm preview --port ${String(port)} --strictPort`,
     env: { E2E_STATE: e2eState },
     port,
-    reuseExistingServer: !process.env.CI,
+    // Never reuse: a server this run didn't start may hold another checkout's build and data.
+    reuseExistingServer: false,
   },
 })

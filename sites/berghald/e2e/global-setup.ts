@@ -26,7 +26,7 @@ async function reachable(baseURL: string) {
 /**
  * Runs after the web server is up: wipes its content and loads the committed fixtures, so
  * every run (and CI) starts from the same content. Tests still name what they create
- * uniquely, since a reused local server keeps what earlier tests wrote until the next run.
+ * uniquely, since they share that server and see what each other writes.
  */
 export default async function globalSetup(config: FullConfig) {
   const baseURL = config.projects[0]?.use.baseURL
