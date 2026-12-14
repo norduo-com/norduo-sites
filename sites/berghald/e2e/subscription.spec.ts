@@ -32,7 +32,7 @@ test('an active subscription: the next payment line by line, cards and invoices'
 
   const next = region(page, 'Næsta greiðsla')
   await expect(next).toContainText('Mánaðaráskrift frá')
-  await expect(next).toContainText('Kynningarafsláttur')
+  await expect(next).toContainText('Prufuafsláttur')
   await expect(next).toContainText('Inneign vegna prufu')
   await expect(next).toContainText('375 DKK')
   await expect(next).toContainText('≈ 7.500 ISK')

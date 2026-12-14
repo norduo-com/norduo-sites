@@ -187,7 +187,7 @@ export function seedSql(state: SeedState, siteId: string, today: string): string
         client_id: 1,
         kind: 'percent',
         value: 10,
-        label: 'Kynningarafsláttur',
+        label: 'Prufuafsláttur',
         payments_total: 3,
         payments_used: 1,
         created_at: at(addMonths(thisMonth, -1)),
