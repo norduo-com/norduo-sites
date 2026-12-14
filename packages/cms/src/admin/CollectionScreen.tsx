@@ -212,10 +212,15 @@ function SplitScreen({ api, name, collection, sub }: Props) {
   )
 }
 
-/** A click anywhere in a table row follows its link, unless it was selecting text. */
+/**
+ * A click anywhere in a table row follows its link, unless it was selecting text. With Cmd or
+ * Ctrl it opens a new tab, as on the link itself.
+ */
 function openRow(e: MouseEvent<HTMLTableRowElement>) {
   if ((e.target as Element).closest('a') || window.getSelection()?.toString()) return
-  e.currentTarget.querySelector('a')?.click()
+  const link = e.currentTarget.querySelector('a')
+  if (link && (e.metaKey || e.ctrlKey)) window.open(link.href, '_blank')
+  else link?.click()
 }
 
 /** Table layout: every item in a table; each opens on its own edit page. */
