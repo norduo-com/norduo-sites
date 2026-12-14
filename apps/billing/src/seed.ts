@@ -49,6 +49,9 @@ function insert(table: string, row: Record<string, Value>) {
 
 const monthStart = (day: string) => `${day.slice(0, 7)}-01`
 
+/** A made-up order id, as long as a provider's real one so the screen has to fit it. */
+const orderId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+
 /**
  * SQL that empties the database and fills it with `state` for the site, dated around `today`
  * ("YYYY-MM-DD") so the screen always looks current.
@@ -152,7 +155,7 @@ export function seedSql(state: SeedState, siteId: string, today: string): string
           period_end: addMonths(start, 1),
           amount_ore: PRICE_ORE,
           lines: JSON.stringify([{ kind: 'plan', months: 1, from: start, amount: PRICE_ORE }]),
-          provider_order_id: `prufa_order_${String(number)}`,
+          provider_order_id: orderId(number),
           isk_rate: ISK_RATE,
           created_at: at(start),
         }),
@@ -172,7 +175,7 @@ export function seedSql(state: SeedState, siteId: string, today: string): string
         amount_ore: PRICE_ORE,
         lines: JSON.stringify([{ kind: 'plan', months: 1, from: failedSince, amount: PRICE_ORE }]),
         status: 'failed',
-        provider_order_id: 'prufa_order_failed',
+        provider_order_id: orderId(255),
         payment_method_id: 1,
         isk_rate: ISK_RATE,
         created_at: at(failedSince),

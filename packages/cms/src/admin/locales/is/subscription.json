@@ -130,7 +130,7 @@
     "title": "Greiðslusaga",
     "contact": "Netfang fyrir reikninga: {{email}}",
     "empty": "Engar greiðslur enn.",
-    "number": "Númer",
+    "number": "Nr.",
     "date": "Dagsetning",
     "period": "Tímabil",
     "amount": "Upphæð",
@@ -138,7 +138,8 @@
     "statusLabel": "Staða",
     "paid": "Greitt",
     "failed": "Mistókst",
-    "credit": "Kreditreikningur"
+    "credit": "Endurgreitt",
+    "creditNote": "Kreditreikningur"
   },
   "cards": {
     "title": "Greiðslukort",

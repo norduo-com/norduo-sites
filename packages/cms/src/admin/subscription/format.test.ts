@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import is from '../locales/is/subscription.json'
-import { day, daysUntil, dkk, expiry, isk, isSingular } from './format'
+import { day, daysUntil, dkk, expiry, isk, isSingular, monthsBetween } from './format'
 
 const t = (key: string) => {
   const [, group, month] = key.split('.') as [string, 'months' | 'monthsShort', '1']
@@ -23,6 +23,12 @@ describe('subscription formats', () => {
   it('writes Icelandic dates from a date or a timestamp', () => {
     expect(day(t, '2027-01-01')).toBe('1. janúar 2027')
     expect(day(t, '2026-12-09T07:00:00.000Z', true)).toBe('9. des. 2026')
+  })
+
+  it('counts the calendar months a period spans', () => {
+    expect(monthsBetween('2027-01-31', '2027-02-28')).toBe(1)
+    expect(monthsBetween('2026-12-08', '2027-06-08')).toBe(6)
+    expect(monthsBetween('2027-03-01', '2028-03-01')).toBe(12)
   })
 
   it('counts days from the reader’s own date', () => {

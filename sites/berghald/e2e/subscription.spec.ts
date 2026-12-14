@@ -52,6 +52,22 @@ test('an active subscription: the next payment line by line, cards and invoices'
   expect(overflow).toBe(0)
 })
 
+test('the payment history shows every status without scrolling sideways', async ({ page }) => {
+  await open(page, 'failed1')
+  const history = region(page, 'Greiðslusaga')
+
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    // Wider content than the card, table or stacked rows, would show up here.
+    await expect.poll(() => history.evaluate((card) => card.scrollWidth - card.clientWidth)).toBe(0)
+    for (const status of ['Mistókst', 'Greitt']) {
+      const badge = history.getByText(status, { exact: true }).filter({ visible: true }).first()
+      await badge.scrollIntoViewIfNeeded()
+      await expect(badge).toBeInViewport({ ratio: 1 })
+    }
+  }
+})
+
 test('without a card nothing is scheduled', async ({ page }) => {
   await open(page, 'noCard')
 

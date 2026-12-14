@@ -26,6 +26,12 @@ export function day(t: Translate, iso: string, short = false): string {
   return `${String(date)}. ${name} ${String(year)}`
 }
 
+/** Calendar months from one date to another: 31 January to 28 February is one. */
+export function monthsBetween(from: string, to: string): number {
+  const index = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7))
+  return index(to) - index(from)
+}
+
 /** Whole days from the reader's date to `iso`; negative once it has passed. */
 export function daysUntil(iso: string, now = new Date()): number {
   const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
