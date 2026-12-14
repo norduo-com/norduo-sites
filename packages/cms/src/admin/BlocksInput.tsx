@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { BlockConfig } from '../fields'
 import { blockLabelKey, noteKey } from '../labels'
+import { FieldRows } from './FieldRows'
 import { Icon } from './Icon'
 import { type FieldErrors, FieldInput } from './inputs'
 import { inputClass } from './styles'
@@ -164,25 +165,28 @@ export function BlocksInput({
                   <p className="vs-help">{t(noteKey(`blocks.${item.type}`), { ns: 'cms' })}</p>
                 )}
                 {def ? (
-                  Object.entries(def.fields).map(([name, field]) => (
-                    <FieldInput
-                      key={name}
-                      owner={`blocks.${item.type}`}
-                      name={name}
-                      field={field}
-                      path={`${path}.${String(i)}.data.${name}`}
-                      idPrefix={`${idPrefix}-${key}`}
-                      value={item.data[name]}
-                      errors={errors}
-                      onChange={(v) => {
-                        const data = { ...item.data, [name]: v }
-                        update(
-                          items.map((b, j) => (j === i ? { ...b, data } : b)),
-                          liveKeys,
-                        )
-                      }}
-                    />
-                  ))
+                  <FieldRows
+                    entries={Object.entries(def.fields)}
+                    render={([name, field]) => (
+                      <FieldInput
+                        key={name}
+                        owner={`blocks.${item.type}`}
+                        name={name}
+                        field={field}
+                        path={`${path}.${String(i)}.data.${name}`}
+                        idPrefix={`${idPrefix}-${key}`}
+                        value={item.data[name]}
+                        errors={errors}
+                        onChange={(v) => {
+                          const data = { ...item.data, [name]: v }
+                          update(
+                            items.map((b, j) => (j === i ? { ...b, data } : b)),
+                            liveKeys,
+                          )
+                        }}
+                      />
+                    )}
+                  />
                 ) : (
                   <p className="vs-help">{t('blocks.notAllowed')}</p>
                 )}

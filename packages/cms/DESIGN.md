@@ -48,7 +48,7 @@ Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`).
 - Every screen starts with `PageHead`: the way back, the title, and the screen's one main action on the right.
 - **Yfirlit**: a count card per collection, then the latest edits beside the shortcuts.
 - **A collection**: a table in a card (`table` layout), or a list card beside the editor (`split`).
-- **Editor**: the main column holds cards of fields; a gallery, group or repeater has its own, and each block is a card. The side column starts with Birting (Drög/Birt, yes/no fields, the address, Vista, Forskoða, Eyða), then relations and search engines. It is one column when the editor is narrower than 56rem.
+- **Editor**: the main column holds cards of fields; a gallery, group or repeater has its own, and each block is a card. Neighbouring photo fields, or neighbouring one-line inputs, share the width where it fits (`rows.ts`), in config order. The side column starts with Birting (Drög/Birt, yes/no fields, the address, Vista, Forskoða, Eyða), then relations and search engines. It is one column when the editor is narrower than 56rem.
 
 ## Components
 

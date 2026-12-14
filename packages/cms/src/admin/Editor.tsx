@@ -5,6 +5,7 @@ import type { z } from 'zod'
 import type { ListedDoc } from '../define'
 import { type Field, type Fields, schemaOf } from '../fields'
 import { type AdminApi, ApiError, isConflict, type Status } from './api'
+import { FieldRows } from './FieldRows'
 import { Icon } from './Icon'
 import { type FieldErrors, FieldInput } from './inputs'
 
@@ -246,7 +247,7 @@ export function Editor({
         <div className="vs-col">
           {layout.main.map(({ key, bare, entries }) => (
             <div key={key} className={bare ? 'vs-col' : 'vs-card vs-section'}>
-              {entries.map(input)}
+              <FieldRows entries={entries} render={input} />
             </div>
           ))}
         </div>

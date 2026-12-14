@@ -564,7 +564,7 @@
     outline: 2px solid var(--color-vs-ink);
     outline-offset: 2px;
   }
-  /* Fields that sit side by side where there is room (a group's). */
+  /* Fields that sit side by side where there is room: a group's, and runs of photos or lines. */
   .vs-fieldgrid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
