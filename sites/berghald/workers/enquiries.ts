@@ -75,10 +75,12 @@ async function mail(
     [t('enquiryMail.service'), job],
   ] as const
   const language = t(`enquiryMail.locale_${row.locale === 'en' ? 'en' : 'is'}`)
+  const unverified = row.unverified ? t('enquiryMail.unverified') : undefined
 
   const text = [
     t('enquiryMail.heading'),
     language,
+    ...(unverified ? [unverified] : []),
     '',
     ...lines.map(([k, v]) => `${k}: ${v}`),
     '',
@@ -109,6 +111,7 @@ async function mail(
   const html = [
     `<h2>${escapeHtml(t('enquiryMail.heading'))}</h2>`,
     `<p>${escapeHtml(language)}</p>`,
+    ...(unverified ? [`<p><strong>${escapeHtml(unverified)}</strong></p>`] : []),
     `<table>${rows(lines)}</table>`,
     `<h3>${escapeHtml(t('enquiryMail.message'))}</h3>`,
     `<p style="white-space:pre-wrap">${escapeHtml(row.message)}</p>`,

@@ -42,5 +42,6 @@ export default [
   // The catch-all is last, so any path that isn't a page shows the 404 page inside the shell.
   layout('routes/layout.tsx', [...pages, route('*', 'routes/not-found.tsx')]),
   route('sitemap.xml', 'routes/sitemap.ts'),
+  route('llms.txt', 'routes/llms.ts'),
   route('vefstjorn/*', 'routes/vefstjorn.tsx'),
 ] satisfies RouteConfig

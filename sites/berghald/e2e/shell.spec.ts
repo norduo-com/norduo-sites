@@ -38,7 +38,7 @@ test('the home page links to itself in both languages', async ({ page }) => {
 })
 
 test('every host but berghald.is sends noindex', async ({ request }) => {
-  for (const path of ['/', '/en/projects', '/sitemap.xml']) {
+  for (const path of ['/', '/en/projects', '/sitemap.xml', '/llms.txt']) {
     const res = await request.get(path)
     expect(res.headers()['x-robots-tag']).toBe('noindex')
   }
@@ -86,8 +86,16 @@ test.describe('without JavaScript', () => {
     const nav = page.getByRole('navigation', { name: 'Aðalvalmynd', exact: true })
     const projects = nav.getByRole('link', { name: 'Verkefni', exact: true })
     await expect(projects).toBeHidden()
-    await nav.locator('summary').click()
+    await nav.getByRole('button', { name: 'Valmynd', exact: true }).click()
     await expect(projects).toBeVisible()
+    await nav.getByRole('button', { name: 'Loka valmynd', exact: true }).click()
+    await expect(projects).toBeHidden()
+
+    // The quote link points into this same page, and must still get the menu out of the way.
+    await nav.getByRole('button', { name: 'Valmynd', exact: true }).click()
+    await nav.getByRole('dialog').getByRole('link', { name: 'Fáðu tilboð', exact: true }).click()
+    await expect(page).toHaveURL(/#tilbod$/)
+    await expect(projects).toBeHidden()
   })
 })
 

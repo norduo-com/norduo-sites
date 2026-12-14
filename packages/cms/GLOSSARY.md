@@ -53,7 +53,7 @@ A draft shown on its real public page, only to whoever holds a short-lived previ
 _Avoid_: Staging, test page
 
 **Enquiry** (UI: _Fyrirspurn_):
-A message a visitor sends through a site's quote form: their contact details, answers and any photos. It is kept for a fixed time, longer if it becomes a job.
+A message a visitor sends through a site's quote form: their contact details, answers and any photos. It is kept for a fixed time, longer if it becomes a job. It is _unverified_ (email: _Óstaðfest_) when the bot check was unavailable and it was accepted without one.
 _Avoid_: Lead, message, submission, ticket
 
 **Job** (UI: _Verk_, link _Merkja sem verk_):

@@ -17,6 +17,26 @@ export const QUOTE_ANCHOR = 'tilbod'
 /** The other language of each locale, for the language switch. */
 const OTHER: Record<string, string> = { is: 'en', en: 'is' }
 
+/** Brand names of the social links; a network without an icon still gets a text link. */
+const SOCIAL: Record<string, { label: string; icon?: 'facebook' | 'instagram' }> = {
+  facebook: { label: 'Facebook', icon: 'facebook' },
+  instagram: { label: 'Instagram', icon: 'instagram' },
+  tiktok: { label: 'TikTok' },
+  youtube: { label: 'YouTube' },
+  linkedin: { label: 'LinkedIn' },
+  x: { label: 'X' },
+  snapchat: { label: 'Snapchat' },
+  pinterest: { label: 'Pinterest' },
+}
+
+/** The social links filled in under Stillingar, for the footer and the menu. */
+function socialLinks(links: Partial<Record<string, string>>) {
+  return Object.entries(SOCIAL).flatMap(([key, net]) => {
+    const href = links[key]
+    return href ? [{ key, href, ...net }] : []
+  })
+}
+
 /**
  * What the header and footer need, from the layout route's loader: links to pages in the
  * current locale, labelled with each page's title from Vefstjórn (or a fixed label until the
@@ -44,6 +64,7 @@ export function useShell() {
     switchTo: { locale: other, href: switchLocalePath(cms, pathname + search, other) },
     footer: data?.footer ?? null,
     settings: data?.settings ?? null,
+    social: socialLinks(data?.settings?.social ?? {}),
     /** Google Analytics measurement ID (public); undefined: analytics is off. */
     analyticsId: data?.analyticsId,
     /** Which menu entry the current path sits under, if any. */

@@ -48,6 +48,7 @@ test.describe('the seeded home page', () => {
     const feature = page.locator('[data-block="feature"]')
     await expect(feature.getByRole('heading', { name: /Við komum efninu/ })).toBeVisible()
     await expect(feature.getByRole('listitem')).toHaveText(['Grjót', 'Hellur', 'Jarðvegur'])
+    await expect(feature.getByRole('listitem').locator('svg')).toHaveCount(3)
     await expect(feature.getByRole('link', { name: 'Bóka kranabíl', exact: true })).toHaveAttribute(
       'href',
       '/#tilbod',

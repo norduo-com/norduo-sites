@@ -14,13 +14,17 @@ export function anchorOf(heading: string): string {
     .replace(/^-|-$/g, '')
 }
 
-/** `anchorOf` that never gives two headings the same id: a repeat gets "-2", "-3"... */
+/**
+ * `anchorOf` that never gives two headings the same id: a repeat gets "-2", "-3"... Make one per
+ * page and use it for every block, so the ids are unique across the whole page.
+ */
 export function uniqueAnchors(): (heading: string) => string {
-  const seen = new Map<string, number>()
+  const used = new Set<string>()
   return (heading) => {
     const base = anchorOf(heading)
-    const n = (seen.get(base) ?? 0) + 1
-    seen.set(base, n)
-    return n === 1 ? base : `${base}-${String(n)}`
+    let id = base
+    for (let n = 2; used.has(id); n++) id = `${base}-${String(n)}`
+    used.add(id)
+    return id
   }
 }

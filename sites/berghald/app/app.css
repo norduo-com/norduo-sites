@@ -214,6 +214,209 @@ html:has([data-vefstjorn]) {
   }
 }
 
+/*
+ * The phone and tablet menu (SiteMenu), ported from the prototype: a green panel inside the
+ * gutter, over the whole page. No `display` here: the closed dialog must stay hidden.
+ */
+@layer components {
+  .site-menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    padding: var(--spacing-g);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--color-bg);
+    color: #fff;
+  }
+  .site-menu::backdrop {
+    background: transparent;
+  }
+  /* The page behind holds still; it is free again as soon as the menu starts to close. */
+  html:has(.site-menu:is([open], :popover-open):not([data-closing])) {
+    overflow: hidden;
+  }
+  .site-menu-panel {
+    /* Where the circle grows from without JavaScript: about where the button is. */
+    --cx: calc(100% - 50px);
+    --cy: 50px;
+    display: flex;
+    min-height: 100%;
+    flex-direction: column;
+    border-radius: var(--radius-box);
+    background: var(--color-deep);
+    padding-bottom: var(--spacing-in);
+  }
+  .site-menu-links {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    padding: clamp(40px, 8vh, 80px) var(--spacing-in) var(--spacing-cp);
+  }
+  /* Each link rises out of its own row. */
+  .site-menu-links li {
+    overflow: hidden;
+    padding-bottom: 0.08em;
+  }
+  .site-menu-links a {
+    display: inline-block;
+    font-size: clamp(38px, 9vw, 56px);
+    overflow-wrap: anywhere;
+    transform-origin: 0 100%;
+    @apply fade-fill;
+  }
+  .site-menu-links a:hover {
+    color: var(--color-acc);
+  }
+  /* The row clips, so the focus ring sits inside the link. */
+  .site-menu-links a:focus-visible {
+    outline-offset: -2px;
+  }
+  .site-menu-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 0 var(--spacing-in);
+  }
+  .site-menu-social {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .site-menu-social .round:hover {
+    background: #fff;
+    color: var(--color-ink);
+  }
+  /* Low screens (a tablet or phone on its side, a small phone): tighter, so less scrolls. */
+  @media (max-height: 600px) {
+    .site-menu-links {
+      padding-top: var(--spacing-cp);
+    }
+  }
+  @media (orientation: portrait) and (max-height: 600px) {
+    .site-menu-panel {
+      padding-bottom: var(--spacing-cp);
+    }
+    .site-menu-links a {
+      font-size: 34px;
+    }
+    .site-menu-social {
+      margin-top: 0;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 720px) {
+    .site-menu-foot {
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .site-menu-social {
+      margin-top: 0;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .site-menu-links {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-content: start;
+      column-gap: var(--spacing-in);
+    }
+    .site-menu-links a {
+      font-size: clamp(28px, 9svh, 44px);
+    }
+  }
+
+  /* Opens as a circle from the button while the links rise one by one; closing reverses it. */
+  @media (prefers-reduced-motion: no-preference) {
+    .site-menu:is([open], :popover-open) {
+      animation: menu-fade-in 0.35s ease both;
+    }
+    .site-menu-panel {
+      clip-path: circle(150% at var(--cx) var(--cy));
+      animation: menu-circle-in 0.75s cubic-bezier(0.76, 0, 0.24, 1) both;
+    }
+    .site-menu-links a {
+      animation: menu-link-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
+      animation-delay: calc(0.28s + var(--i) * 0.07s);
+    }
+    .site-menu-head > * {
+      animation: menu-rise-in 0.5s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .site-menu-foot {
+      animation: menu-rise-in 0.7s 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .site-menu[data-closing]:is([open], :popover-open) {
+      animation: menu-fade-out 0.4s 0.2s ease both;
+    }
+    .site-menu[data-closing] .site-menu-panel {
+      animation: menu-circle-out 0.55s 0.1s cubic-bezier(0.76, 0, 0.24, 1) both;
+    }
+    .site-menu[data-closing] .site-menu-links a {
+      animation: menu-link-out 0.3s cubic-bezier(0.7, 0, 0.84, 0) both;
+      animation-delay: calc((var(--n) - 1 - var(--i)) * 0.03s);
+    }
+    .site-menu[data-closing] .site-menu-head > *,
+    .site-menu[data-closing] .site-menu-foot {
+      animation: menu-sink-out 0.25s ease both;
+    }
+  }
+  @keyframes menu-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes menu-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes menu-circle-in {
+    from {
+      clip-path: circle(0 at var(--cx) var(--cy));
+    }
+    to {
+      clip-path: circle(150% at var(--cx) var(--cy));
+    }
+  }
+  @keyframes menu-circle-out {
+    from {
+      clip-path: circle(150% at var(--cx) var(--cy));
+    }
+    to {
+      clip-path: circle(0 at var(--cx) var(--cy));
+    }
+  }
+  @keyframes menu-link-in {
+    from {
+      transform: translateY(110%) rotate(5deg);
+    }
+  }
+  @keyframes menu-link-out {
+    to {
+      transform: translateY(-110%);
+    }
+  }
+  @keyframes menu-rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @keyframes menu-sink-out {
+    to {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
 /* The Um okkur page, ported from the prototype: story collage and the team and equipment grids. */
 @layer components {
   .collage {
@@ -732,10 +935,15 @@ html.lenis body {
   }
 
   .car {
+    /* The row clips what overflows it, so its padding holds the whole hover shadow (28px above
+       a card, 52px below); the negative margins give that room back to the layout. */
+    --shadow-top: calc(var(--spacing-cp) * 2);
+    --shadow-bottom: calc(var(--spacing-cp) * 4);
     display: flex;
     gap: 16px;
-    margin: -10px calc(var(--spacing-g) * -1) 0;
-    padding: 10px var(--spacing-g) 8px;
+    margin: calc(var(--shadow-top) * -1) calc(var(--spacing-g) * -1)
+      calc(8px - var(--shadow-bottom));
+    padding: var(--shadow-top) var(--spacing-g) var(--shadow-bottom);
     overflow: auto hidden;
     overscroll-behavior-x: contain;
     scroll-padding: 0 var(--spacing-g);
@@ -744,6 +952,11 @@ html.lenis body {
   }
   .car::-webkit-scrollbar {
     display: none;
+  }
+  /* That room reaches under the heading and the phone link. Positioned, they paint above it,
+     so Safari can't give it their taps. */
+  [data-block='servicesCarousel'] > :not(.car) {
+    position: relative;
   }
   .scard,
   .pc {
@@ -847,21 +1060,6 @@ html.lenis body {
   }
   .feature-dark .lead {
     color: rgb(255 255 255 / 0.78);
-  }
-  .feature ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .feature li {
-    border: 1px solid rgb(20 24 26 / 0.3);
-    border-radius: 999px;
-    padding: 8px 16px;
-    font-size: 15px;
-    font-weight: 400;
-  }
-  .feature-dark li {
-    border-color: rgb(255 255 255 / 0.4);
   }
   .feature .ph {
     overflow: hidden;

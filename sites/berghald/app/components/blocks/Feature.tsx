@@ -2,6 +2,7 @@ import type { MediaInfo } from '@norduo/cms'
 import { motion, useScroll, useTransform } from 'motion/react'
 import { useRef } from 'react'
 
+import { CheckList } from '../CheckList'
 import { Icon } from '../Icon'
 import { useAnimated } from '../motion'
 import { Photo } from '../Photo'
@@ -17,7 +18,7 @@ export interface FeatureBlock {
   buttons: { label: string; href: string }[]
 }
 
-/** A big box with a text, a list of tags and a photo (Berghald: the crane truck). */
+/** A big box with a text, a check list and a photo (Berghald: the crane truck). */
 export function Feature({ block }: { block: FeatureBlock }) {
   const ref = useRef<HTMLDivElement>(null)
   const animated = useAnimated()
@@ -36,13 +37,7 @@ export function Feature({ block }: { block: FeatureBlock }) {
           {block.eyebrow && <p className="eyebrow">{block.eyebrow}</p>}
           {block.heading && <h2 className="h2">{block.heading}</h2>}
           {block.text && <p className="lead">{block.text}</p>}
-          {block.items.length > 0 && (
-            <ul>
-              {block.items.map((item, i) => (
-                <li key={i}>{item}</li>
-              ))}
-            </ul>
-          )}
+          <CheckList items={block.items} dark={block.dark} />
           {block.buttons.length > 0 && (
             <div className="gap-3 mt-2 flex flex-wrap">
               {block.buttons.map((button, i) => (
