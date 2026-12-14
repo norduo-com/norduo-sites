@@ -45,7 +45,7 @@ Vefstjórn's start screen: recently edited documents, published and draft counts
 _Avoid_: Dashboard, home
 
 **Subscription** (UI: _Áskrift_):
-What a site pays Norduo for, with its payment history and receipts. Every site has one. [Billing's glossary](../../apps/billing/GLOSSARY.md) defines its terms.
+What a site pays Norduo for, with its payment history and invoices. Every site has one. [Billing's glossary](../../apps/billing/GLOSSARY.md) defines its terms.
 _Avoid_: Account, plan (say payment frequency), billing (that is Norduo's system behind it)
 
 **Site lock** (UI: _Vefnum hefur verið lokað_):
