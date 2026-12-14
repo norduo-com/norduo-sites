@@ -34,13 +34,17 @@ export function Perks({ view }: { view: SubscriptionView }) {
         tag: text(done ? 'done' : 'active'),
       }
     }),
-    ...credits.map((c) => ({
-      key: `credit-${String(c.id)}`,
-      title: text('credit'),
-      note: c.label,
-      amount: dkk(-c.amount),
-      tag: text(c.used ? 'creditUsed' : 'creditNext'),
-    })),
+    ...credits.map((c) => {
+      // Unused is not the same as due next: nothing may be scheduled, or another goes first.
+      const next = view.payment?.lines.some((l) => l.kind === 'credit' && l.id === c.id)
+      return {
+        key: `credit-${String(c.id)}`,
+        title: text('credit'),
+        note: c.label,
+        amount: dkk(-c.amount),
+        tag: text(c.used ? 'creditUsed' : next ? 'creditNext' : 'creditUnused'),
+      }
+    }),
   ]
 
   return (

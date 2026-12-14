@@ -123,7 +123,8 @@
     "done": "Lokið",
     "credit": "Inneign",
     "creditNext": "Á næstu greiðslu",
-    "creditUsed": "Notuð"
+    "creditUsed": "Notuð",
+    "creditUnused": "Ónotuð"
   },
   "history": {
     "title": "Greiðslusaga",

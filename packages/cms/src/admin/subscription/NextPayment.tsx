@@ -70,8 +70,13 @@ export function NextPayment({ view }: { view: SubscriptionView }) {
             : '',
         }
       case 'cancelled':
-        // What is still owed comes first.
-        if (payment) return owed()
+        // What is still owed comes first, with the day it ends after it.
+        if (payment) {
+          const words = owed()
+          if (!view.cancelOn) return words
+          const ends = text('cancelledOn', { date: date(view.cancelOn) })
+          return { ...words, note: `${words.note} ${ends}.` }
+        }
         return {
           tone: 'plain',
           kicker: text('cancelledKicker'),
