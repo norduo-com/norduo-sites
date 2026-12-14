@@ -140,6 +140,8 @@ export default defineCms({
       { name: 'services', to: 'services' },
     ],
   },
+  // Áskrift. Shows only where the Worker has the BILLING binding (docs/ops.md, Billing).
+  subscription: true,
   collections: {
     projects: {
       titleField: 'title',

@@ -8,7 +8,7 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 
 - **The CMS is generic.** `packages/cms` must never know about a specific site's pages, fields or wording. Site-specific things go in `sites/<name>/cms.config.ts` or the site's own components.
 - **Sites never share data.** Each site has its own Worker, D1 database and R2 bucket.
-- **Everything runs on Cloudflare's free tier, with no paid server.** Mind the 10 ms CPU limit per request on Workers Free.
+- **Sites run on Cloudflare's free tier, with no paid server.** Mind the 10 ms CPU limit per request on Workers Free. The one exception is billing (`apps/billing`), which runs on Workers Paid; sites reach it only through a service binding, and it isn't deployed yet (`docs/ops.md`, Billing).
 - **Wording is Icelandic.** Use Icelandic for all user-facing text in the site and the admin. Code, comments and commit messages are in English.
 - **This is a public repo.** Never commit secrets, `.dev.vars`, client photos or personal data. Content lives in D1 and R2.
 - Spacing and radius come from the tokens in `docs/spacing-system.md`; `pnpm lint` flags arbitrary values in sites.
@@ -22,6 +22,7 @@ pnpm --filter berghald dev              # site at :5173, admin at /vefstjorn
 pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then the production-mode smoke (e2e-production/)
 pnpm --filter @norduo/cms test:coverage # coverage report for the CMS (reported only, no threshold)
 pnpm --filter berghald db:migrate:local
+pnpm --filter berghald billing:seed failed1 # local Áskrift data (states: docs/ops.md, Billing)
 pnpm --filter berghald db:migrate:preview # the PR-preview D1 (CI also runs it)
 pnpm --filter @norduo/cms db:generate   # after editing src/db/schema.ts
 UPDATE_CONTENT_SHAPE=1 pnpm --filter berghald test  # after adding fields to cms.config.ts

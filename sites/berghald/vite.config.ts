@@ -1,7 +1,30 @@
-import { cloudflare } from '@cloudflare/vite-plugin'
+import { existsSync } from 'node:fs'
+
+import { cloudflare, type PluginConfig } from '@cloudflare/vite-plugin'
 import { reactRouter } from '@react-router/dev/vite'
 import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'vite'
+
+/*
+ * Billing runs beside the site in local dev and e2e only, the checkouts that have .dev.vars
+ * (deploys refuse those: scripts/predeploy.sh). wrangler.jsonc has no BILLING binding, since
+ * a deploy that binds a Worker which isn't deployed fails. docs/ops.md, Billing.
+ */
+const localBilling: Pick<PluginConfig, 'config' | 'auxiliaryWorkers'> = existsSync(
+  new URL('.dev.vars', import.meta.url),
+)
+  ? {
+      config: (worker) => {
+        if (!worker.services?.some((s) => s.binding === 'BILLING')) {
+          worker.services = [
+            ...(worker.services ?? []),
+            { binding: 'BILLING', service: 'norduo-billing' },
+          ]
+        }
+      },
+      auxiliaryWorkers: [{ configPath: '../../apps/billing/wrangler.jsonc' }],
+    }
+  : {}
 
 export default defineConfig({
   plugins: [
@@ -12,6 +35,7 @@ export default defineConfig({
       remoteBindings: false,
       // e2e runs keep their own local D1 and R2 (see playwright.config.ts).
       persistState: process.env.E2E_STATE ? { path: process.env.E2E_STATE } : true,
+      ...localBilling,
     }),
     tailwindcss(),
     reactRouter(),

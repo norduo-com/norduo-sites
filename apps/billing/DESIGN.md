@@ -2,7 +2,7 @@
 
 How Norduo's own surfaces look: the super admin (admin.norduo.com), the card page and terms page (pay.norduo.com), the billing emails and the invoice PDF. Written from the private prototype and email designs (both kept outside this repo).
 
-- **Nothing here is built yet.** This folder holds only this document until the billing Worker is added ([#201](https://github.com/norduo-com/norduo-sites/issues/201)).
+- **None of these surfaces is built yet.** The billing Worker in this folder only answers Vefstjórn's subscription screen ([#201](https://github.com/norduo-com/norduo-sites/issues/201)).
 - **The prototype is normative for the look; the [billing PRD](https://github.com/norduo-com/norduo-sites/issues/194) is normative for behaviour.** Where they disagree, see [Known differences](#known-differences).
 - The client's side of billing is Vefstjórn › Áskrift, specified in [`packages/cms/DESIGN.md`](../../packages/cms/DESIGN.md). It wears the site's colours, not these.
 - The invite email is the exception below: it wears the site's brand.

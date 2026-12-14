@@ -58,6 +58,9 @@ function built(configPath: string) {
 }
 
 const { options, files } = built('build/server/wrangler.json')
+// Built beside the site because of .dev.vars (vite.config.ts); the site's BILLING binding
+// reaches it by name.
+const billing = built('dist/norduo_billing/wrangler.json')
 
 const mf = new Miniflare(
   convertV4MiniflareOptions({
@@ -83,6 +86,7 @@ const mf = new Miniflare(
             ? Response.json({ keys: [{ ...publicJwk, alg: 'RS256', use: 'sig' }] })
             : new Response('Not found', { status: 404 }),
       },
+      { ...billing.options, ...billing.files, name: 'norduo-billing' },
     ],
     port,
     host: 'localhost',

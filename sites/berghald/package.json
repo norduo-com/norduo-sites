@@ -21,11 +21,13 @@
     "hero:posters": "node scripts/render-hero-posters.mjs",
     "share:glyphs": "tsx scripts/share-glyphs.ts",
     "share:card": "tsx scripts/share-card.ts",
+    "billing:seed": "tsx scripts/billing-local.ts",
     "seed": "tsx scripts/seed.ts",
     "seed:prod": "node --env-file=../../.env.access --import tsx scripts/seed.ts --target prod"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",
+    "@norduo/billing": "workspace:*",
     "@norduo/config": "workspace:*",
     "@playwright/test": "^1.65.2",
     "@react-router/dev": "^8.5.3",

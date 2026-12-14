@@ -1,0 +1,209 @@
+import type {
+  AmountLine,
+  HistoryRow,
+  Payment,
+  PlanMonths,
+  PlanOption,
+  SubscriptionState,
+  SubscriptionView,
+} from '@norduo/cms/subscription'
+import { and, asc, desc, eq, isNull } from 'drizzle-orm'
+import type { DrizzleD1Database } from 'drizzle-orm/d1'
+
+import { afterPaying, chargeAmount, PLAN_DISCOUNT_PERCENT, PLAN_MONTHS, planAmount } from './amount'
+import { addMonths } from './dates'
+import type { clients, subscriptions } from './db/schema'
+import { charges, consents, credits, discounts, invoices, paymentMethods } from './db/schema'
+import { dunningSteps } from './dunning'
+
+/** How long a site's content is kept after its subscription ends. */
+const ARCHIVE_MONTHS = 24
+
+type Client = typeof clients.$inferSelect
+type Subscription = typeof subscriptions.$inferSelect
+
+export function stateOf(sub: Subscription, hasCard: boolean): SubscriptionState {
+  if (sub.lockedOn && !sub.endedOn) return 'locked'
+  if (sub.endedOn) return 'ended'
+  if (sub.cancelOn) return 'cancelled'
+  if (sub.failedSince) return 'failed'
+  if (!hasCard) return 'noCard'
+  if (sub.pausedOn) return 'paused'
+  return 'active'
+}
+
+const asPlan = (months: number): PlanMonths => (months === 6 || months === 12 ? months : 1)
+
+/** The monthly price on `day`: a pending change applies from its own date. */
+const priceOn = (sub: Subscription, day: string) =>
+  sub.pendingPriceOre !== null && sub.pendingPriceFrom !== null && sub.pendingPriceFrom <= day
+    ? sub.pendingPriceOre
+    : sub.monthlyPriceOre
+
+const invoiceNumber = (issuedOn: string, number: number) =>
+  `${issuedOn.slice(0, 4)}-${String(number).padStart(4, '0')}`
+
+export async function subscriptionView(
+  db: DrizzleD1Database,
+  client: Client,
+  sub: Subscription,
+): Promise<SubscriptionView> {
+  const id = client.id
+  const [cards, consent, discountRows, creditRows, chargeRows, invoiceRows] = await db.batch([
+    db
+      .select()
+      .from(paymentMethods)
+      .where(and(eq(paymentMethods.clientId, id), isNull(paymentMethods.removedAt)))
+      .orderBy(desc(paymentMethods.isPrimary), asc(paymentMethods.id)),
+    db
+      .select()
+      .from(consents)
+      .where(eq(consents.clientId, id))
+      .orderBy(desc(consents.createdAt))
+      .limit(1),
+    db
+      .select()
+      .from(discounts)
+      .where(and(eq(discounts.clientId, id), isNull(discounts.removedAt)))
+      .orderBy(asc(discounts.id)),
+    db.select().from(credits).where(eq(credits.clientId, id)).orderBy(asc(credits.id)),
+    db
+      .select()
+      .from(charges)
+      .where(and(eq(charges.clientId, id), eq(charges.status, 'failed')))
+      .orderBy(desc(charges.periodStart)),
+    db.select().from(invoices).where(eq(invoices.clientId, id)).orderBy(desc(invoices.number)),
+  ])
+
+  const state = stateOf(sub, cards.length > 0)
+  const nextPlan = asPlan(sub.pendingPlanMonths ?? sub.planMonths)
+  const active = discountRows.map((d) => ({ ...d }))
+  const owned = creditRows.map((c) => ({ ...c, label: c.reason }))
+  /** The unpaid charge, while one is owed. */
+  const owed = sub.failedSince ? chargeRows[0] : undefined
+
+  const payment = ((): Payment | null => {
+    if (state === 'failed') {
+      return owed && sub.failedSince
+        ? { date: sub.failedSince, lines: owed.lines, total: owed.amountOre }
+        : null
+    }
+    if (state === 'locked') {
+      if (!owed || !sub.failedSince) return null
+      const lines: AmountLine[] = [...owed.lines]
+      let total = owed.amountOre
+      // A monthly plan pays the unpaid month and the new one; 6 and 12 months already cover it.
+      if (owed.planMonths === 1) {
+        const from = owed.periodEnd
+        const left = afterPaying(owed.lines, active, owned)
+        const next = chargeAmount({
+          monthlyOre: priceOn(sub, from),
+          months: 1,
+          from,
+          ...left,
+        })
+        lines.push(...next.lines)
+        total += next.total
+      }
+      return { date: sub.failedSince, lines, total }
+    }
+    // Without a card, cancelled, paused or ended, nothing is scheduled.
+    if (state !== 'active') return null
+    const date = sub.nextChargeOn
+    if (!date) return null
+    const amount = chargeAmount({
+      monthlyOre: priceOn(sub, date),
+      months: nextPlan,
+      from: date,
+      discounts: active,
+      credits: owned,
+    })
+    return { date, ...amount }
+  })()
+
+  const monthly = priceOn(sub, sub.nextChargeOn ?? '')
+  const plans: PlanOption[] = PLAN_MONTHS.map((months) => {
+    const total = planAmount(monthly, months)
+    return {
+      months,
+      discountPercent: PLAN_DISCOUNT_PERCENT[months],
+      total,
+      perMonth: Math.round(total / months),
+      saved: monthly * months - total,
+    }
+  })
+
+  const paid: HistoryRow[] = invoiceRows.map((i) => ({
+    number: invoiceNumber(i.issuedOn, i.number),
+    date: i.issuedOn,
+    periodStart: i.periodStart,
+    periodEnd: i.periodEnd,
+    amount: i.amountOre,
+    reference: i.providerOrderId,
+    status: i.kind === 'credit_note' ? 'credit' : 'paid',
+    iskRate: i.iskRate,
+  }))
+  const unpaid: HistoryRow[] = owed
+    ? [
+        {
+          number: null,
+          date: sub.failedSince ?? owed.periodStart,
+          periodStart: owed.periodStart,
+          periodEnd: owed.periodEnd,
+          amount: owed.amountOre,
+          reference: owed.providerOrderId,
+          status: 'failed',
+          iskRate: owed.iskRate,
+        },
+      ]
+    : []
+
+  const latestConsent = consent[0]
+  const dunning =
+    (state === 'failed' || state === 'locked') && sub.failedSince
+      ? dunningSteps(sub.failedSince, sub.failedTries, state === 'locked')
+      : null
+
+  return {
+    state,
+    currency: 'DKK',
+    iskRate: owed?.iskRate ?? invoiceRows.find((i) => i.iskRate !== null)?.iskRate ?? null,
+    billingEmail: client.billingEmail,
+    planMonths: asPlan(sub.planMonths),
+    pendingPlanMonths: sub.pendingPlanMonths === null ? null : asPlan(sub.pendingPlanMonths),
+    nextChargeOn: sub.nextChargeOn,
+    plans,
+    payment,
+    failedTries: sub.failedTries,
+    dunning,
+    lockedOn: sub.lockedOn,
+    cancelOn: sub.cancelOn,
+    contentKeptUntil: sub.endedOn ? addMonths(sub.endedOn, ARCHIVE_MONTHS) : null,
+    cards: cards.map((c) => ({
+      id: c.id,
+      brand: c.brand,
+      last4: c.last4,
+      expMonth: c.expMonth,
+      expYear: c.expYear,
+      primary: c.isPrimary,
+    })),
+    consent: latestConsent
+      ? { at: latestConsent.createdAt, termsVersion: latestConsent.termsVersion }
+      : null,
+    discounts: discountRows.map((d) => ({
+      id: d.id,
+      label: d.label,
+      kind: d.kind,
+      value: d.value,
+      paymentsTotal: d.paymentsTotal,
+      paymentsUsed: d.paymentsUsed,
+    })),
+    credits: creditRows.map((c) => ({
+      id: c.id,
+      label: c.reason,
+      amount: c.amountOre,
+      used: c.usedOre >= c.amountOre,
+    })),
+    history: [...unpaid, ...paid],
+  }
+}
