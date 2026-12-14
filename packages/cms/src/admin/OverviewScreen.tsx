@@ -5,6 +5,7 @@ import { type CmsConfig, NEW_ITEM, PAGES_SCREEN } from '../define'
 import { collectionLabelKey, pageLabelKey, shortcutLabelKey, singletonLabelKey } from '../labels'
 import type { Overview } from '../server'
 import type { AdminApi } from './api'
+import { formatMoment } from './dates'
 import { Icon } from './Icon'
 import { StatusTag } from './Notices'
 import { PageHead } from './PageHead'
@@ -20,13 +21,6 @@ export function greetingFor(hour: number): 'morning' | 'day' | 'evening' {
   if (hour >= 12 && hour < 18) return 'day'
   return 'evening'
 }
-
-const editedAt = new Intl.DateTimeFormat('is-IS', {
-  day: 'numeric',
-  month: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-})
 
 /**
  * Yfirlit, Vefstjórn's start screen: a greeting, the latest edits across the site, Birt and
@@ -143,7 +137,7 @@ export function OverviewScreen({
                         <span className="min-w-0 flex flex-col">
                           <span className="font-medium">{name}</span>
                           <span className="vs-help">
-                            {[where, editedAt.format(edit.updatedAt)].filter(Boolean).join(' · ')}
+                            {[where, formatMoment(t, edit.updatedAt)].filter(Boolean).join(' · ')}
                           </span>
                         </span>
                         <StatusTag status={edit.status} />

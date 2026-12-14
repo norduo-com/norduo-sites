@@ -42,6 +42,10 @@ Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`).
 - A chosen pill or segment is filled with `ink`.
 - A tag (`vs-badge`) does nothing, so it looks like nothing to press: small, squared, no hover.
 
+## Dates
+
+Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateInput`. Never `Intl` or `<input type="date">`: many browsers have no Icelandic date data, and the native input follows the browser's own language.
+
 ## Screens
 
 - A dark sidebar with an icon per item; the current one is filled with `accent`. At 900px and below a button in a top bar opens it over the whole screen: it drops from the top and the items follow one by one (no motion under reduced motion). The top bar is a box in the same gutter as the screen.

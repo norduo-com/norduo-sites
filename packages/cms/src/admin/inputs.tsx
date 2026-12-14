@@ -7,6 +7,7 @@ import type { SeoField } from '../seo'
 import type { AdminDocument } from '../server'
 import { BlocksInput } from './BlocksInput'
 import { useAdmin } from './context'
+import { DateInput } from './DateInput'
 import { GalleryInput } from './GalleryInput'
 import { ImageInput } from './ImageInput'
 import { RepeaterInput } from './RepeaterInput'
@@ -239,17 +240,7 @@ export function FieldInput(props: FieldInputProps) {
   }
 
   if (field.kind === 'date') {
-    return labelled(
-      <input
-        {...common}
-        type="date"
-        className={`${inputClass} w-44`}
-        value={str}
-        onChange={(e) => {
-          onChange(orUndefined(e.target.value))
-        }}
-      />,
-    )
+    return grouped(<DateInput value={value} onChange={onChange} />)
   }
 
   if (field.kind === 'year') {

@@ -5,6 +5,7 @@ import { badgesOf, type CollectionConfig, type ListedDoc, NEW_ITEM } from '../de
 import { collectionLabelKey, noteKey } from '../labels'
 import type { AdminDocument } from '../server'
 import type { AdminApi } from './api'
+import { formatDay } from './dates'
 import type { EditorDoc, SavedDoc } from './Editor'
 import { Icon } from './Icon'
 import { Badges, ListMessages, Note, StatusTag } from './Notices'
@@ -211,8 +212,6 @@ function SplitScreen({ api, name, collection, sub }: Props) {
   )
 }
 
-const dateFormat = new Intl.DateTimeFormat('is-IS', { dateStyle: 'medium' })
-
 /** A click anywhere in a table row follows its link, unless it was selecting text. */
 function openRow(e: MouseEvent<HTMLTableRowElement>) {
   if ((e.target as Element).closest('a') || window.getSelection()?.toString()) return
@@ -275,7 +274,7 @@ function TableScreen({ api, name, collection, base }: Props) {
                       <StatusTag status={doc.status} />
                     </td>
                   )}
-                  <td className="text-vs-muted">{dateFormat.format(doc.updatedAt)}</td>
+                  <td className="text-vs-muted">{formatDay(t, doc.updatedAt)}</td>
                 </tr>
               ))}
             </tbody>

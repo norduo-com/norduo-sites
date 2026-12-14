@@ -3,7 +3,7 @@ import type { Field } from '../fields'
 type Entry = [string, Field]
 
 /** Kinds whose input is one line, so several can share a row. */
-const SHORT = new Set(['text', 'email', 'tel', 'url', 'link', 'date', 'year', 'select'])
+const SHORT = new Set(['text', 'email', 'tel', 'url', 'link', 'year', 'select'])
 
 function familyOf(field: Field) {
   if (field.kind === 'image') return 'photo'

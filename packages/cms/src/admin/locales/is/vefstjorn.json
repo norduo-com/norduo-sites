@@ -73,6 +73,15 @@
   "note": {
     "label": "Ekki breytanlegt hér"
   },
+  "date": {
+    "day": "{{day}}. {{month}} {{year}}",
+    "moment": "{{day}}. {{month}} kl. {{time}}",
+    "parts": {
+      "day": "Dagur",
+      "month": "Mánuður",
+      "year": "Ár"
+    }
+  },
   "warnings": {
     "label": "Athugið"
   },
