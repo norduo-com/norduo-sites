@@ -18,8 +18,13 @@ describe('e2ePorts', () => {
     expect(a.production).toBe(a.main + 1)
   })
 
-  it('takes E2E_PORT and E2E_PRODUCTION_PORT over both', () => {
-    const env = { CI: '1', E2E_PORT: '5001', E2E_PRODUCTION_PORT: '5002' }
+  it('moves the production port along with E2E_PORT', () => {
+    const env = { CI: '1', E2E_PORT: '5001' }
     expect(e2ePorts('/work/a', env)).toEqual({ main: 5001, production: 5002 })
+  })
+
+  it('takes E2E_PORT and E2E_PRODUCTION_PORT over both', () => {
+    const env = { CI: '1', E2E_PORT: '5001', E2E_PRODUCTION_PORT: '6000' }
+    expect(e2ePorts('/work/a', env)).toEqual({ main: 5001, production: 6000 })
   })
 })

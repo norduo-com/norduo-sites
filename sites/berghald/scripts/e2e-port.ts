@@ -10,8 +10,6 @@ export function e2ePorts(checkout: string, env: Record<string, string | undefine
   const hash = createHash('sha256').update(checkout).digest().readUInt32BE()
   // Even, in 20000-29998, so one checkout's production port is never another's main port.
   const base = env.CI ? 4173 : 20000 + 2 * (hash % 5000)
-  return {
-    main: Number(env.E2E_PORT ?? base),
-    production: Number(env.E2E_PRODUCTION_PORT ?? base + 1),
-  }
+  const main = Number(env.E2E_PORT ?? base)
+  return { main, production: Number(env.E2E_PRODUCTION_PORT ?? main + 1) }
 }
