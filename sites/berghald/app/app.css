@@ -25,18 +25,17 @@
 }
 
 /*
- * Vefstjórn's colours, from the prototype. It keeps a lighter background than the public
- * pages, so its grey text loses no contrast.
+ * Vefstjórn's colours: the public pages' background and lines, so white cards stand out as
+ * they do there. Its grey text is a shade darker than the site's.
  */
 html:has([data-vefstjorn]) {
-  --color-bg: #f4f5f1;
   --color-vs-ink: var(--color-ink);
   --color-vs-muted: #4f5652;
   --color-vs-bg: var(--color-bg);
   --color-vs-surface: var(--color-card);
   --color-vs-subtle: #fafbf9;
-  --color-vs-chip: #eceeeb;
-  --color-vs-line: #e3e6e1;
+  --color-vs-chip: #e2e5de;
+  --color-vs-line: var(--color-line);
   --color-vs-border: #c9cec8;
   --color-vs-accent: var(--color-acc);
   --color-vs-accent-ink: var(--color-ink);

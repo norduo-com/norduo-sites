@@ -53,7 +53,7 @@ Tailwind theme colours in `app/app.css` (`bg-ink`, `text-muted`, `border-line`, 
 | ------- | --------- | ------------------------------------------------------------------------------------ |
 | `ink`   | `#14181A` | Text, dark boxes, `btn-dark`, pressed chips, footer, mobile bar                      |
 | `muted` | `#5C6460` | Secondary text, card descriptions, `lead` on light                                   |
-| `bg`    | `#ECEEE8` | Page background, form box fill. Vefstjórn stays on `#F4F5F1`                         |
+| `bg`    | `#ECEEE8` | Page background, form box fill; Vefstjórn's background too                           |
 | `card`  | `#FFFFFF` | Cards, inputs                                                                        |
 | `green` | `#2F5A36` | Eyebrows and icons on light, switch-on, header gradient mid stop                     |
 | `deep`  | `#23452A` | Flat green boxes (CTA, quote), menu overlay                                          |

@@ -32,8 +32,15 @@ Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`).
 ## Type, spacing and radius
 
 - Text is weight 400. Screen title 32px/400, card title 19px/500, label 14px/500, help 13px `muted`.
-- Spacing and radius are the shared tokens (`docs/spacing-system.md`): a card is `rounded-card` with `p-tp`; inputs, boxes, rows and photos are `rounded-img`; buttons, pills, tags and menu items are fully round.
+- Spacing and radius are the shared tokens (`docs/spacing-system.md`): a card is `rounded-card` with `p-tp`; inputs, boxes, rows and photos are `rounded-img`; buttons, pills and menu items are fully round.
 - `gap-grid` between cards, in a column or side by side.
+
+## Hover and state
+
+- Everything that can be pressed answers a pointer, fading over `--vs-fade` (none under reduced motion). Hover styles for pills and rows sit under `@media (hover: hover)`.
+- Rows of every list and table tint to `bg` and their name steps 4px in.
+- A chosen pill or segment is filled with `ink`.
+- A tag (`vs-badge`) does nothing, so it looks like nothing to press: small, squared, no hover.
 
 ## Screens
 
@@ -74,5 +81,7 @@ Deliberate; don't "fix" them on the way past.
 - Corners are rounder: the shared tokens give cards 28px, inputs 18px and round buttons, where the prototype has 20px, 12px and 12px.
 - Cards sit `gap-grid` (16px) apart and the screen is padded with `g` and `s`, a little off the prototype's own measures.
 - The media filter is a select, not a row of pills.
+- Tags are squared, not pills, and the chosen Drög/Birt segment is dark, so neither is mistaken for the other.
+- The background is the site's own, not the prototype's lighter one.
 - In one column, Vista comes before relations and search engines, as it does in the prototype.
 - Anything the prototype shows that the CMS can't do yet is left out until the feature exists, rather than drawn without working.

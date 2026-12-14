@@ -65,20 +65,22 @@ export function Shell({
   return (
     <div className="vs">
       <header className="vs-topbar" inert={open}>
-        <a href={home}>{brand}</a>
-        <button
-          ref={opener}
-          type="button"
-          className="vs-menu-btn"
-          aria-label={t('nav.open')}
-          aria-expanded={open}
-          aria-controls={drawer}
-          onClick={() => {
-            setOpen(true)
-          }}
-        >
-          <Icon name="menu" size={24} />
-        </button>
+        <div className="vs-topbar-box">
+          <a href={home}>{brand}</a>
+          <button
+            ref={opener}
+            type="button"
+            className="vs-menu-btn"
+            aria-label={t('nav.open')}
+            aria-expanded={open}
+            aria-controls={drawer}
+            onClick={() => {
+              setOpen(true)
+            }}
+          >
+            <Icon name="menu" size={24} />
+          </button>
+        </div>
       </header>
       <div id={drawer} className="vs-side" data-open={open || undefined}>
         <div className="vs-side-head">

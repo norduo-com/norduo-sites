@@ -37,6 +37,13 @@
     color: var(--color-vs-ink);
     font-weight: 400;
     line-height: 1.45;
+    /* How long every hover takes to fade in. */
+    --vs-fade: 0.25s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vs {
+      --vs-fade: 0s;
+    }
   }
   .vs :focus-visible {
     outline: 2px solid var(--color-vs-ink);
@@ -117,8 +124,8 @@
     color: rgb(255 255 255 / 0.9);
     font-size: 15px;
     transition:
-      background-color 0.2s,
-      color 0.2s;
+      background-color var(--vs-fade),
+      color var(--vs-fade);
   }
   .vs-nav a:hover {
     background: rgb(255 255 255 / 0.08);
@@ -148,21 +155,32 @@
     justify-content: center;
     border-radius: 999px;
     cursor: pointer;
+    transition: background-color var(--vs-fade);
+  }
+  .vs-menu-btn:hover {
+    background: rgb(255 255 255 / 0.12);
   }
   @media (max-width: 900px) {
     .vs {
       flex-direction: column;
     }
+    /* The bar's box sits in the same gutter as the screen under it. */
     .vs-topbar {
       position: sticky;
       top: 0;
       z-index: 30;
+      display: block;
+      background: var(--color-vs-bg);
+      padding: var(--spacing-g) var(--spacing-g) 0;
+    }
+    .vs-topbar-box {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      border-radius: var(--radius-card);
       background: var(--color-vs-ink);
-      padding: 10px var(--spacing-g);
+      padding: 10px var(--spacing-cp);
       color: white;
     }
     .vs-menu-btn {
@@ -224,6 +242,16 @@
     gap: 6px;
     color: var(--color-vs-muted);
     font-size: 14px;
+    transition: color var(--vs-fade);
+  }
+  .vs-crumb svg {
+    transition: translate var(--vs-fade);
+  }
+  .vs-crumb:hover {
+    color: var(--color-vs-ink);
+  }
+  .vs-crumb:hover svg {
+    translate: -3px;
   }
   .vs-card {
     display: flex;
@@ -257,10 +285,13 @@
     white-space: nowrap;
     cursor: pointer;
     transition:
-      transform 0.2s,
-      box-shadow 0.2s;
+      transform var(--vs-fade),
+      box-shadow var(--vs-fade),
+      background-color var(--vs-fade),
+      border-color var(--vs-fade);
   }
   .vs-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-vs-ink) 85%, white);
     transform: translateY(-1px);
     box-shadow: 0 6px 16px rgb(0 0 0 / 0.12);
   }
@@ -281,6 +312,17 @@
   .vs-btn-danger-solid {
     border-color: var(--color-vs-danger);
     background: var(--color-vs-danger);
+  }
+  .vs-btn-sec:hover:not(:disabled) {
+    border-color: var(--color-vs-ink);
+    background: var(--color-vs-chip);
+  }
+  .vs-btn-danger:hover:not(:disabled) {
+    border-color: var(--color-vs-danger);
+    background: var(--color-vs-danger-bg);
+  }
+  .vs-btn-danger-solid:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-vs-danger) 85%, black);
   }
   .vs-btn-lg {
     height: 52px;
@@ -304,6 +346,7 @@
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
+    transition: background-color var(--vs-fade);
   }
   .vs-link:hover:not(:disabled) {
     background: var(--color-vs-chip);
@@ -344,8 +387,11 @@
     color: var(--color-vs-ink);
     font-size: 15px;
     transition:
-      border-color 0.2s,
-      box-shadow 0.2s;
+      border-color var(--vs-fade),
+      box-shadow var(--vs-fade);
+  }
+  .vs-input:hover:not(:disabled, [aria-invalid='true']) {
+    border-color: var(--color-vs-muted);
   }
   textarea.vs-input {
     padding: 12px 14px;
@@ -452,17 +498,40 @@
     cursor: pointer;
     opacity: 0;
   }
+  .vs-pill,
+  .vs-seg label {
+    transition:
+      background-color var(--vs-fade),
+      border-color var(--vs-fade),
+      color var(--vs-fade);
+  }
   .vs-pill {
     min-height: 40px;
     border: 1px solid var(--color-vs-border);
     background: var(--color-vs-surface);
     padding: 0 16px;
   }
+  /* Only where there is a pointer to hover with, so a tap doesn't leave a pill looking held. */
+  @media (hover: hover) {
+    .vs-pill:hover:not(:disabled),
+    .vs-seg label:hover {
+      border-color: var(--color-vs-ink);
+      background: var(--color-vs-chip);
+      color: var(--color-vs-ink);
+    }
+  }
   .vs-pill:has(input:checked),
   .vs-pill[aria-selected='true'] {
     border-color: var(--color-vs-ink);
     background: var(--color-vs-ink);
     color: white;
+  }
+  @media (hover: hover) {
+    .vs-pill:has(input:checked):hover,
+    .vs-pill[aria-selected='true']:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--color-vs-ink) 85%, white);
+      color: white;
+    }
   }
   .vs-pill:disabled {
     cursor: default;
@@ -471,6 +540,7 @@
   .vs-seg {
     display: flex;
     gap: 4px;
+    border: 1px solid var(--color-vs-border);
     border-radius: 999px;
     background: var(--color-vs-bg);
     padding: 4px;
@@ -478,13 +548,15 @@
   .vs-seg label {
     min-height: 38px;
     flex: 1;
+    border: 1px solid transparent;
     padding: 0 14px;
-    color: var(--color-vs-muted);
-  }
-  .vs-seg label:has(input:checked) {
-    background: var(--color-vs-surface);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.1);
     color: var(--color-vs-ink);
+  }
+  /* The chosen one is filled like a pressed pill. */
+  .vs-seg label:has(input:checked) {
+    border-color: var(--color-vs-ink);
+    background: var(--color-vs-ink);
+    color: white;
     font-weight: 500;
   }
   .vs-pill:has(input:focus-visible),
@@ -586,6 +658,9 @@
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
+    transition:
+      background-color var(--vs-fade),
+      color var(--vs-fade);
   }
   .vs-tool:hover {
     background: var(--color-vs-chip);
@@ -628,15 +703,16 @@
 
 /* Lists, tables, tags and messages. */
 @layer components {
+  /* A tag states something and does nothing: small and squared, unlike anything to press. */
   .vs-badge {
     display: inline-flex;
-    min-height: 26px;
+    min-height: 20px;
     align-items: center;
-    border-radius: 999px;
+    border-radius: 6px;
     background: var(--color-vs-chip);
-    padding: 0 10px;
+    padding: 0 7px;
     color: var(--color-vs-muted);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 500;
     white-space: nowrap;
   }
@@ -714,8 +790,12 @@
     font-size: 15px;
     font-weight: 500;
   }
-  .vs-table tbody tr:hover {
-    background: var(--color-vs-subtle);
+  .vs-table tbody tr {
+    transition: background-color var(--vs-fade);
+  }
+  .vs-table tbody th a {
+    display: inline-block;
+    transition: translate var(--vs-fade);
   }
   @media (max-width: 600px) {
     .vs-table th,
@@ -741,10 +821,13 @@
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    padding: 12px 4px;
+    border-radius: var(--radius-img);
+    padding: 12px 10px;
+    transition: background-color var(--vs-fade);
   }
-  .vs-row:hover {
-    background: var(--color-vs-subtle);
+  .vs-row > :first-child,
+  .vs-item > :first-child {
+    transition: translate var(--vs-fade);
   }
   /* A card of items to pick from. */
   .vs-menu {
@@ -769,14 +852,30 @@
     font-weight: 500;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.2s;
-  }
-  .vs-item:hover {
-    background: var(--color-vs-subtle);
+    transition: background-color var(--vs-fade);
   }
   .vs-item[aria-current='true'] {
-    background: var(--color-vs-bg);
+    background: var(--color-vs-chip);
     font-weight: 600;
+  }
+  /* Every list and table answers a pointer the same way: a tint, and the name steps in. */
+  @media (hover: hover) {
+    .vs-row:hover,
+    .vs-item:hover:not([aria-current='true']),
+    .vs-table tbody tr:hover {
+      background: var(--color-vs-bg);
+    }
+    .vs-row:hover > :first-child,
+    .vs-item:hover > :first-child,
+    .vs-table tbody tr:hover th a {
+      translate: 4px;
+    }
+  }
+  /* Grey tags would sink into a tinted row. */
+  .vs-item[aria-current='true'] .vs-badge:not(.vs-badge-ok, .vs-badge-warn, .vs-badge-info),
+  .vs-item:hover .vs-badge:not(.vs-badge-ok, .vs-badge-warn, .vs-badge-info),
+  .vs-table tbody tr:hover .vs-badge:not(.vs-badge-ok, .vs-badge-warn, .vs-badge-info) {
+    background: var(--color-vs-surface);
   }
 }
 
@@ -821,10 +920,16 @@
     padding: 8px 16px 8px 12px;
     font-size: 15px;
     font-weight: 500;
-    transition: background-color 0.2s;
+    transition: background-color var(--vs-fade);
   }
   .vs-shortcut:hover {
     background: var(--color-vs-chip);
+  }
+  .vs-shortcut > svg {
+    transition: translate var(--vs-fade);
+  }
+  .vs-shortcut:hover > svg {
+    translate: 3px;
   }
   .vs-shortcut-icon {
     display: flex;
