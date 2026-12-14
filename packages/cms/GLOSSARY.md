@@ -45,8 +45,8 @@ Vefstjórn's start screen: recently edited documents, published and draft counts
 _Avoid_: Dashboard, home
 
 **Subscription** (UI: _Áskrift_):
-A site's paid plan with Norduo, its billing history and receipts. Every site has one.
-_Avoid_: Billing, plan, account
+What a site pays Norduo for, with its payment history and receipts. Every site has one. [Billing's glossary](../../apps/billing/GLOSSARY.md) defines its terms.
+_Avoid_: Account, plan (say payment frequency), billing (that is Norduo's system behind it)
 
 **Site lock** (UI: _Vefnum hefur verið lokað_):
 Norduo's switch that closes a site's public pages until it is turned off. Visitors see that the site is temporarily closed; editors keep using Vefstjórn.
