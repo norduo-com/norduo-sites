@@ -1,9 +1,11 @@
 import { defineConfig } from '@playwright/test'
 
+import { e2ePorts } from './scripts/e2e-port'
+
 // The production-mode smoke: same build as the main run, served as deployed (see
 // e2e-production/serve.ts). Runs after the main run in `pnpm test:e2e`, on its own port and
 // with its own empty D1 and R2.
-const port = Number(process.env.E2E_PRODUCTION_PORT ?? 4174)
+const port = e2ePorts(import.meta.dirname, process.env).production
 const state = '.wrangler/e2e-production'
 
 export default defineConfig({
