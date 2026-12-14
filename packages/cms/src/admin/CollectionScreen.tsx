@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { type MouseEvent, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { badgesOf, type CollectionConfig, type ListedDoc, NEW_ITEM } from '../define'
@@ -213,6 +213,12 @@ function SplitScreen({ api, name, collection, sub }: Props) {
 
 const dateFormat = new Intl.DateTimeFormat('is-IS', { dateStyle: 'medium' })
 
+/** A click anywhere in a table row follows its link, unless it was selecting text. */
+function openRow(e: MouseEvent<HTMLTableRowElement>) {
+  if ((e.target as Element).closest('a') || window.getSelection()?.toString()) return
+  e.currentTarget.querySelector('a')?.click()
+}
+
 /** Table layout: every item in a table; each opens on its own edit page. */
 function TableScreen({ api, name, collection, base }: Props) {
   const { t } = useTranslation(['vefstjorn', 'cms'])
@@ -250,7 +256,9 @@ function TableScreen({ api, name, collection, base }: Props) {
             </thead>
             <tbody>
               {items.map((doc) => (
-                <tr key={doc.slug}>
+                // The row is a larger target for the pointer; the link is what keyboards use.
+
+                <tr key={doc.slug} onClick={openRow} className="cursor-pointer">
                   <th scope="row">
                     <a
                       href={`${base}/${name}/${encodeURIComponent(doc.slug)}`}
