@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
-/** Vefstjórn's menu. On a phone it is a drawer, so it is opened first. */
+/** Vefstjórn's menu. On a phone it is hidden behind a button, so it is opened first. */
 export async function adminMenu(page: Page, isMobile: boolean) {
   const menu = page.getByRole('navigation', { name: 'Vefstjórn', exact: true })
   if (isMobile) {

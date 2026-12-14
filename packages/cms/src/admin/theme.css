@@ -157,8 +157,10 @@
     cursor: pointer;
     transition: background-color var(--vs-fade);
   }
-  .vs-menu-btn:hover {
-    background: rgb(255 255 255 / 0.12);
+  @media (hover: hover) {
+    .vs-menu-btn:hover {
+      background: rgb(255 255 255 / 0.12);
+    }
   }
   @media (max-width: 900px) {
     .vs {
@@ -186,36 +188,84 @@
     .vs-menu-btn {
       display: inline-flex;
     }
-    /* Closed, the drawer is out of sight and out of the tab order. */
+    /*
+     * The menu takes the whole screen, above it when closed: out of sight and out of the tab
+     * order. Its close button lands where the menu button was.
+     */
     .vs-side {
       position: fixed;
-      bottom: 0;
+      top: 0;
       left: 0;
       z-index: 40;
-      height: auto;
-      transform: translateX(-100%);
+      width: 100%;
+      overscroll-behavior: contain;
+      padding: var(--spacing-g) var(--spacing-g) var(--spacing-cp);
+      transform: translateY(-100%);
       visibility: hidden;
-      transition:
-        transform 0.3s,
-        visibility 0.3s;
     }
-    /* Visible at once, so focus can move into it as it slides in. */
     .vs-side[data-open] {
       transform: none;
       visibility: visible;
-      transition: transform 0.3s;
     }
-    .vs-scrim {
-      position: fixed;
-      inset: 0;
-      z-index: 39;
-      background: rgb(0 0 0 / 0.4);
+    .vs-side-head {
+      align-items: center;
+      padding: 10px var(--spacing-cp);
+    }
+    .vs-brand {
+      padding: 0;
+    }
+    .vs-nav a {
+      min-height: 56px;
+      flex: none;
+      gap: 16px;
+      padding: 0 var(--spacing-cp);
+      font-size: 26px;
+      font-weight: 300;
+    }
+    .vs-nav a svg {
+      width: 24px;
+      height: 24px;
+    }
+    /* The page behind holds still. */
+    html:has(.vs-side[data-open]) {
+      overflow: hidden;
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .vs-side,
+  /* A phone on its side: two columns, so less of the menu is below the fold. */
+  @media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+    .vs-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  /* Drops in from the top, the items following one by one; closing lifts it away. */
+  @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .vs-side {
+      transition:
+        transform 0.45s cubic-bezier(0.76, 0, 0.24, 1),
+        visibility 0.45s;
+    }
+    /* Visibility isn't eased on the way in, so focus can move into it at once. */
     .vs-side[data-open] {
-      transition: none;
+      transition: transform 0.55s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    .vs-nav a {
+      opacity: 0;
+      translate: 0 -20px;
+      transition:
+        opacity 0.2s,
+        translate 0.2s,
+        background-color var(--vs-fade),
+        color var(--vs-fade);
+    }
+    .vs-side[data-open] .vs-nav a {
+      opacity: 1;
+      translate: none;
+      transition:
+        opacity 0.4s ease calc(0.25s + var(--i) * 0.05s),
+        translate 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(0.25s + var(--i) * 0.05s),
+        background-color var(--vs-fade),
+        color var(--vs-fade);
     }
   }
 }

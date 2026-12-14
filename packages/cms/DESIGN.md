@@ -44,7 +44,7 @@ Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`).
 
 ## Screens
 
-- A dark sidebar with an icon per item; the current one is filled with `accent`. At 900px and below it is a drawer behind a button in a top bar.
+- A dark sidebar with an icon per item; the current one is filled with `accent`. At 900px and below a button in a top bar opens it over the whole screen: it drops from the top and the items follow one by one (no motion under reduced motion). The top bar is a box in the same gutter as the screen.
 - Every screen starts with `PageHead`: the way back, the title, and the screen's one main action on the right.
 - **Yfirlit**: a count card per collection, then the latest edits beside the shortcuts.
 - **A collection**: a table in a card (`table` layout), or a list card beside the editor (`split`).

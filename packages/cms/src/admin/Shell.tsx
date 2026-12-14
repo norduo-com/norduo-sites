@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Icon, type IconName } from './Icon'
@@ -11,8 +11,8 @@ export interface MenuItem {
 }
 
 /**
- * The menu beside the screen. On a narrow window it is a drawer behind a button in the top
- * bar; while it is open the rest of the page is inert, and Escape or a click outside closes it.
+ * The menu beside the screen. On a narrow window it is a full-screen menu behind a button in
+ * the top bar; while it is open the rest of the page is inert, and Escape closes it.
  */
 export function Shell({
   home,
@@ -35,7 +35,7 @@ export function Shell({
   const [open, setOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const closer = useRef<HTMLButtonElement>(null)
-  const drawer = useId()
+  const menu = useId()
   const close = () => {
     setOpen(false)
   }
@@ -48,7 +48,7 @@ export function Shell({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
     }
-    // The stylesheet's breakpoint: past it there is no drawer to be open.
+    // The stylesheet's breakpoint: past it there is no menu to be open.
     const narrow = window.matchMedia('(max-width: 900px)')
     const onResize = () => {
       if (!narrow.matches) setOpen(false)
@@ -73,7 +73,7 @@ export function Shell({
             className="vs-menu-btn"
             aria-label={t('nav.open')}
             aria-expanded={open}
-            aria-controls={drawer}
+            aria-controls={menu}
             onClick={() => {
               setOpen(true)
             }}
@@ -82,9 +82,9 @@ export function Shell({
           </button>
         </div>
       </header>
-      <div id={drawer} className="vs-side" data-open={open || undefined}>
+      <div id={menu} className="vs-side" data-open={open || undefined}>
         <div className="vs-side-head">
-          {/* Links close it too, so Back doesn't restore the page with the drawer open. */}
+          {/* Links close it too, so Back doesn't restore the page with the menu open. */}
           <a href={home} className="vs-brand" onClick={close}>
             {brand}
             <span className="vs-kicker">{title}</span>
@@ -100,12 +100,14 @@ export function Shell({
           </button>
         </div>
         <nav aria-label={t('nav.label')} className="vs-nav">
-          {items.map((item) => (
+          {items.map((item, i) => (
             <a
               key={item.href}
               href={item.href}
               aria-current={item.current ? 'page' : undefined}
               onClick={close}
+              // Its turn in the menu's staggered entrance.
+              style={{ '--i': i } as CSSProperties}
             >
               <Icon name={item.icon} />
               {item.label}
@@ -113,10 +115,6 @@ export function Shell({
           ))}
         </nav>
       </div>
-      {open && (
-        // Pointer only; keyboards have Escape and the close button.
-        <div className="vs-scrim" aria-hidden="true" onClick={close} />
-      )}
       <main className="vs-main" inert={open}>
         {children}
       </main>
