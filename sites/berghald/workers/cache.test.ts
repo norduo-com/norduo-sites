@@ -3,14 +3,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cacheUrl, withPageCache } from './cache'
 
 const version = vi.hoisted(() => ({ current: 7 }))
+/** What D1 says about the lock; `down` makes the read fail. */
+const lock = vi.hoisted(() => ({ locked: false, down: false }))
 
-// runMode stays the real one: which hosts and values count as development is part of what the
-// cache tests check.
+// runMode and lockedResponse stay the real ones: which hosts and values count as development,
+// and which paths a lock closes, are part of what the cache tests check.
 vi.mock('@norduo/cms/server', async () => ({
   ...(await vi.importActual<object>('../../../packages/cms/src/server/run-mode')),
-  contentVersion: () => Promise.resolve(version.current),
+  ...(await vi.importActual<object>('../../../packages/cms/src/server/lock')),
+  siteState: () =>
+    lock.down
+      ? Promise.reject(new Error('D1 down'))
+      : Promise.resolve({ contentVersion: version.current, locked: lock.locked }),
   PREVIEW_PARAM: 'forskodun',
 }))
+
+vi.mock('./locked', () => ({ lockedPage: () => Promise.resolve('closed') }))
 
 /**
  * A `caches` stub keyed on the URL without its fragment, as the platform may: a key that
@@ -246,6 +254,64 @@ describe('withPageCache', () => {
     await Promise.all(waits)
 
     expect(store.size).toBe(0)
+  })
+})
+
+describe('withPageCache on a locked site', () => {
+  afterEach(() => {
+    lock.locked = false
+    lock.down = false
+    vi.unstubAllGlobals()
+  })
+
+  const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+  const setup = () => {
+    const store = stubCaches()
+    const waits: Promise<unknown>[] = []
+    const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+    const render = vi.fn(() => Promise.resolve(new Response('open')))
+    const request = (path: string) =>
+      withPageCache(new Request(`https://berghald.is${path}`), env, ctx, render)
+    const get = async (path = '/') => {
+      const res = await request(path)
+      await Promise.all(waits)
+      return [res.status, await res.text()]
+    }
+    return { store, render, request, get }
+  }
+
+  it('closes a cached page at once, stores nothing, and serves it again after unlock', async () => {
+    const { store, render, get } = setup()
+    expect(await get()).toEqual([200, 'open'])
+
+    lock.locked = true
+    expect(await get()).toEqual([503, 'closed'])
+    expect(await get('/thjonusta')).toEqual([503, 'closed'])
+    expect(store.size).toBe(1)
+
+    lock.locked = false
+    expect(await get()).toEqual([200, 'open'])
+    expect(render).toHaveBeenCalledTimes(1)
+  })
+
+  it('closes a preview link too, and leaves Vefstjórn open', async () => {
+    const { get } = setup()
+    lock.locked = true
+    expect(await get('/verkefni/a?forskodun=1.ab')).toEqual([503, 'closed'])
+    expect(await get('/vefstjorn')).toEqual([200, 'open'])
+  })
+
+  it('serves but never caches while the lock cannot be read', async () => {
+    const { store, render, request, get } = setup()
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    lock.down = true
+    expect(await get()).toEqual([200, 'open'])
+    // Still not for the browser to keep.
+    expect((await request('/')).headers.get('cache-control')).toBe('private, no-cache')
+    expect(render).toHaveBeenCalledTimes(2)
+    expect(store.size).toBe(0)
+    expect(warn).toHaveBeenCalledTimes(2)
+    warn.mockRestore()
   })
 })
 

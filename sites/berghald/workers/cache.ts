@@ -1,6 +1,7 @@
-import { contentVersion, PREVIEW_PARAM, runMode } from '@norduo/cms/server'
+import { lockedResponse, PREVIEW_PARAM, runMode, siteState } from '@norduo/cms/server'
 
 import { seasonOf } from '../app/seasons'
+import { lockedPage } from './locked'
 
 /**
  * Edge cache for rendered pages.
@@ -11,6 +12,9 @@ import { seasonOf } from '../app/seasons'
  * so a page cached before it would point at CSS and JS that no longer exist.
  * And the current season: Þjónusta and the home page list services in season first, so the
  * order changes when the season turns, with no save in Vefstjórn.
+ *
+ * A locked site (docs/ops.md, Lock a site) is answered before the cache is looked at, and the
+ * answer is never stored, so lock and unlock both show on the next request.
  */
 
 const BYPASS = ['/vefstjorn', '/api/']
@@ -64,7 +68,7 @@ function forBrowser(response: Response): Response {
  */
 function versionedUrl(
   page: URL,
-  parts: { version: number | string; deploy: string; season: string },
+  parts: { version: number; deploy: string; season: string },
 ): string {
   const key = new URL(page)
   key.searchParams.set('__v', String(parts.version))
@@ -96,6 +100,16 @@ export async function withPageCache(
   render: (request: Request) => Promise<Response>,
 ): Promise<Response> {
   const url = new URL(request.url)
+  // One read for the lock and the cache key. If it fails, the site counts as open (a D1 blip
+  // must not close it), and the page is not cached, so no entry can be out of step with the lock.
+  const state = await siteState(env.DB).catch((error: unknown) => {
+    console.warn('site state read failed', String(error))
+    return null
+  })
+  if (state?.locked) {
+    const closed = await lockedResponse(request, () => lockedPage(request, env))
+    if (closed) return closed
+  }
   if (request.method === 'GET' && url.searchParams.has(PREVIEW_PARAM))
     return renderPreview(request, render)
   const cacheable =
@@ -103,8 +117,9 @@ export async function withPageCache(
     runMode(env, request.url) === 'production' &&
     !BYPASS.some((p) => url.pathname.startsWith(p))
   if (!cacheable) return render(request)
+  if (!state) return forBrowser(await render(request))
 
-  const version = await contentVersion(env.DB).catch(() => 'none')
+  const version = state.contentVersion
   const deploy = env.CF_VERSION_METADATA.id
   const page = cacheUrl(url)
   const season = seasonOf(new Date())

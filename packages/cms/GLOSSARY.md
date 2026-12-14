@@ -48,6 +48,10 @@ _Avoid_: Dashboard, home
 A site's paid plan with Norduo, its billing history and receipts. Every site has one.
 _Avoid_: Billing, plan, account
 
+**Site lock** (UI: _Vefnum hefur verið lokað_):
+Norduo's switch that closes a site's public pages until it is turned off. Visitors see that the site is temporarily closed; editors keep using Vefstjórn.
+_Avoid_: Maintenance mode, suspension, offline
+
 **Preview** (UI: _Forskoðun_, button _Forskoða_):
 A draft shown on its real public page, only to whoever holds a short-lived preview link for that one document. Everything else on the page shows published content. Only drafts can be previewed.
 _Avoid_: Staging, test page

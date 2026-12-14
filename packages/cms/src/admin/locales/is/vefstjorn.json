@@ -127,7 +127,11 @@
     "noEdits": "Engar breytingar enn.",
     "content": "Efni",
     "published": "Birt: {{n}}",
-    "drafts": "Drög: {{n}}"
+    "drafts": "Drög: {{n}}",
+    "locked": {
+      "title": "Vefnum hefur verið lokað",
+      "text": "Gestir sjá síðu um að vefurinn sé tímabundið lokaður."
+    }
   },
   "screens": {
     "comingSoon": "Þessi skjár kemur síðar."
