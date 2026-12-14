@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -84,5 +85,92 @@ test.describe('the edge page cache', () => {
     // fragment, which the Cache API drops, so a save left the old page cached: #128.)
     expect(await status(request)).not.toBe('HIT')
     await expect.poll(() => status(request)).toBe('HIT')
+  })
+})
+
+/** Runs a statement on the served D1, as docs/ops.md (Lock a site) does with `--remote`. */
+function d1(sql: string) {
+  const site = join(import.meta.dirname, '..')
+  execFileSync(
+    join(site, 'node_modules/.bin/wrangler'),
+    [
+      'd1',
+      'execute',
+      'berghald',
+      '--local',
+      '--persist-to',
+      '.wrangler/e2e-production',
+      '--command',
+      sql,
+    ],
+    { cwd: site, stdio: 'pipe' },
+  )
+}
+
+const lock = () => {
+  d1(
+    "insert into site_meta (key, value) values ('locked', 1) on conflict (key) do update set value = 1",
+  )
+}
+const unlock = () => {
+  d1("delete from site_meta where key = 'locked'")
+}
+
+test.describe('the site lock', () => {
+  // Never leave the server locked for the tests after this one.
+  test.afterAll(unlock)
+
+  test('closes cached pages at once and opens them again on unlock', async ({ page, request }) => {
+    // An open page in the edge cache, and a tab showing it.
+    await request.get('/')
+    await expect.poll(async () => (await request.get('/')).headers()['cf-cache-status']).toBe('HIT')
+    await page.goto('/')
+
+    lock()
+
+    for (const path of ['/', '/en', '/thjonusta', '/sitemap.xml', '/llms.txt', '/no-such-page']) {
+      const res = await request.get(path)
+      expect(res.status(), path).toBe(503)
+      expect(res.headers()['x-robots-tag'], path).toBe('noindex')
+      expect(res.headers()['cache-control'], path).toBe('private, no-store')
+      expect(res.headers()['cf-cache-status'], path).toBeUndefined()
+    }
+    expect((await request.post('/api/cms/enquiries', { data: {} })).status()).toBe(503)
+    expect((await request.get('/api/cms/health?deep=1')).status()).toBe(200)
+
+    // The tab that was already open: a link in it lands on the closed page.
+    await page.getByRole('link', { name: 'Þjónusta', exact: true }).first().click()
+    await expect(
+      page.getByRole('heading', { name: 'Vefurinn er tímabundið lokaður.' }),
+    ).toBeVisible()
+    expect(new URL(page.url()).pathname).toBe('/thjonusta')
+
+    unlock()
+
+    const open = await request.get('/')
+    expect(open.status()).toBe(200)
+    await page.reload()
+    await expect(
+      page.getByRole('heading', { name: 'Vefurinn er tímabundið lokaður.' }),
+    ).toHaveCount(0)
+  })
+
+  test('leaves Vefstjórn working, with a banner saying the site is closed', async ({ page }) => {
+    lock()
+    await page.setExtraHTTPHeaders(await accessHeaders())
+    const refused: string[] = []
+    page.on('response', (res) => {
+      if (res.status() === 503 || res.status() === 204) refused.push(res.url())
+    })
+
+    await page.goto('/vefstjorn')
+    await expect(page.getByRole('status')).toContainText('Vefnum hefur verið lokað')
+
+    await page.goto('/vefstjorn/equipment')
+    await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+    await page.getByLabel('Heiti').fill('Prófun í lokun')
+    await page.getByRole('button', { name: 'Vista', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText('Vistað')
+    expect(refused).toEqual([])
   })
 })

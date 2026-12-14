@@ -30,6 +30,26 @@ Without `--env preview`, wrangler warns about multiple environments and saves no
 
 - `GET /api/cms/health` only says the Worker runs. `GET /api/cms/health?deep=1` also runs `select 1` on D1 and an R2 `head` of a sentinel key: 200 `{ ok: true }`, or 503 `{ ok: false, failed: "d1" | "r2" }`. The answer is cached for 60 s, so a monitor can poll it freely. [Uptime monitoring](#uptime-and-alerts) polls the deep URL.
 
+## Lock a site
+
+Closes a site's public pages, e.g. when the subscription isn't paid. It is one row in the site's D1, takes effect on the next request and needs no deploy. Nothing in Vefstjórn changes it. The owner runs it, from `sites/<name>`:
+
+```sh
+# Lock
+npx wrangler d1 execute berghald --remote --command "insert into site_meta (key, value) values ('locked', 1) on conflict (key) do update set value = 1"
+# Unlock
+npx wrangler d1 execute berghald --remote --command "delete from site_meta where key = 'locked'"
+# Check: 503 is locked, 200 is open
+curl -s -o /dev/null -w '%{http_code}\n' https://berghald.eythorkonrads.com/
+```
+
+- **Closed:** every public page, `/sitemap.xml`, `/llms.txt` and draft preview links answer 503 with `noindex` and the "temporarily closed" page (English under `/en`). The quote form takes nothing.
+- **Still working:** Vefstjórn (Yfirlit shows a red banner) and its API, the health check, so the uptime monitor doesn't alert, the nightly jobs, the signed links in enquiry emails, and photo, video and share-image addresses.
+- **Deploys** run as usual. The smoke test accepts the closed page and checks only the deep health URL, so **after unlocking, open the site** to see that the latest deploy's pages load.
+- **If D1 can't be read**, a locked page request is served as if open (a D1 blip must never close a paying site) and logged as `site state read failed`.
+- **A restore** (D1 Time Travel or a nightly backup) also brings back the lock as it was then: check it afterwards.
+- **PR preview:** use `berghald-preview --env preview --remote`. Every PR preview shares that D1, so unlock when done.
+
 ## Uptime and alerts
 
 Sentry watches the site and sends email to the members of the `norduo-au` org. The free (Developer) plan has **one** uptime monitor, so it is on the deep health URL and `/` isn't checked on its own.

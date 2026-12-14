@@ -1,11 +1,14 @@
 import { and, count, desc, eq, inArray } from 'drizzle-orm'
 
-import { documents } from '../db/schema'
+import { documents, siteMeta } from '../db/schema'
 import type { CmsConfig } from '../define'
+import { LOCK_KEY } from './lock'
 import { type Db, PAGES_TYPE } from './types'
 
 /** Yfirlit: the latest edits and how many items of each collection are Birt or Drög. */
 export interface Overview {
+  /** The site's public pages are closed (`lock.ts`), so Yfirlit says so. */
+  locked: boolean
   recent: {
     type: string
     slug: string
@@ -32,7 +35,8 @@ export async function getOverview(db: Db, config: CmsConfig): Promise<Overview> 
     ...Object.keys(config.singletons ?? {}),
     ...(Object.keys(config.pages ?? {}).length ? [PAGES_TYPE] : []),
   ]
-  const [rows, totals] = await Promise.all([
+  const [lock, rows, totals] = await Promise.all([
+    db.select({ value: siteMeta.value }).from(siteMeta).where(eq(siteMeta.key, LOCK_KEY)).get(),
     db
       .select({
         type: documents.type,
@@ -67,6 +71,7 @@ export async function getOverview(db: Db, config: CmsConfig): Promise<Overview> 
     if (entry) entry[status] = n
   }
   return {
+    locked: Boolean(lock?.value),
     recent: rows.map((r) => ({
       type: r.type,
       slug: r.slug,

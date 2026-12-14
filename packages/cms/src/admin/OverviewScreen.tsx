@@ -22,6 +22,20 @@ export function greetingFor(hour: number): 'morning' | 'day' | 'evening' {
   return 'evening'
 }
 
+/** The site lock is on: visitors see the site's closed page. */
+function LockedBanner() {
+  const { t } = useTranslation('vefstjorn')
+  return (
+    <div role="status" className="vs-banner vs-banner-danger">
+      <Icon name="lock" />
+      <p className="flex flex-col">
+        <strong>{t('overview.locked.title')}</strong>
+        <span>{t('overview.locked.text')}</span>
+      </p>
+    </div>
+  )
+}
+
 /**
  * Yfirlit, Vefstjórn's start screen: a greeting, the latest edits across the site, Birt and
  * Drög per collection, and the site's shortcuts.
@@ -94,6 +108,8 @@ export function OverviewScreen({
         heading={hour === null ? t('nav.overview') : t(`overview.greeting.${greetingFor(hour)}`)}
         sub={config.site.name}
       />
+
+      {overview?.locked && <LockedBanner />}
 
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
       {!overview && !loadError && <p>{t('list.loading')}</p>}
