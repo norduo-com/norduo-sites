@@ -1,6 +1,17 @@
 # Vefstjórn design
 
-How the admin looks, and what a new screen should do to match. Written from the private prototype (a single-file HTML mock-up kept outside this repo): the prototype is normative for the look, this package for names.
+How the admin looks, and what a new screen should do to match. Written from the private prototype (a single-file HTML mock-up kept outside this repo) and reconciled with `packages/cms/src/admin`.
+
+- **The prototype is normative for the look, this package for names, and the [billing PRD](https://github.com/norduo-com/norduo-sites/issues/194) for how the subscription behaves.**
+- **built** = in `src/admin`; **not built** = specified here only. Unless marked otherwise, what is described here is built.
+- Generic: no site's wording, colours or content. Icelandic words are UI examples only.
+
+## Visual theme
+
+- A dark sidebar beside a light screen of white cards. One column of cards, or a main column and a narrow side column.
+- Calm and flat: hairlines and background tints separate things. Cards have no border and no shadow at rest.
+- Weight 400 text, large light headings, round buttons, soft corners.
+- No dark mode.
 
 ## Who owns what
 
@@ -13,27 +24,59 @@ Prefix every new class with `vs-`: the stylesheet shares a page with the site's 
 
 ## Colour roles
 
-Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`).
+Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`). Never a hex value in a screen.
 
-| Role                   | Used for                                                  |
-| ---------------------- | --------------------------------------------------------- |
-| `ink`                  | Text, the sidebar, the main button, a pressed pill        |
-| `muted`                | Help texts, subtitles, table headings                     |
-| `bg`                   | Behind the cards, the segmented control, shortcut rows    |
-| `surface`              | Cards and inputs                                          |
-| `subtle`               | A box inside a card, row hover, the rich text toolbar     |
-| `chip`                 | Grey tags, hover on quiet buttons, a photo not yet loaded |
-| `line`, `border`       | Hairlines; the outline of inputs and secondary buttons    |
-| `accent`, `accent-ink` | The current menu item                                     |
-| `on`                   | A switch that is on                                       |
-| `ok`, `warn`, `info`   | Birt, Drög and notices; each has a `-bg` to sit on        |
-| `danger`, `danger-bg`  | Deleting, errors                                          |
+| Role                   | Default               | Used for                                                  |
+| ---------------------- | --------------------- | --------------------------------------------------------- |
+| `ink`                  | neutral-900           | Text, the sidebar, the main button, a pressed pill        |
+| `muted`                | neutral-600           | Help texts, subtitles, table headings                     |
+| `bg`                   | neutral-100           | Behind the cards, the segmented control, shortcut rows    |
+| `surface`              | white                 | Cards and inputs                                          |
+| `subtle`               | neutral-50            | A box inside a card, row hover, the rich text toolbar     |
+| `chip`                 | neutral-200           | Grey tags, hover on quiet buttons, a photo not yet loaded |
+| `line`, `border`       | neutral-200/300       | Hairlines; the outline of inputs and secondary buttons    |
+| `accent`, `accent-ink` | neutral               | The current menu item                                     |
+| `on`                   | green-700             | A switch that is on                                       |
+| `ok`, `warn`, `info`   | green/orange/blue 900 | Birt, Drög and notices; each has a `-bg` (100) to sit on  |
+| `danger`, `danger-bg`  | red-700/100           | Deleting, errors                                          |
+
+The subscription screen needs one role that doesn't exist yet (**not built**): `feature` with `feature-ink`, the filled panel behind the next payment and the card picture. Default it to `ink` and white. A site may set a gradient, so apply it as a `background`, not a `background-color`.
+
+State never rests on colour alone: a tag says its state in words, and an error has a text message.
 
 ## Type, spacing and radius
 
-- Text is weight 400. Screen title 32px/400, card title 19px/500, label 14px/500, help 13px `muted`.
-- Spacing and radius are the shared tokens (`docs/spacing-system.md`): a card is `rounded-card` with `p-tp`; inputs, boxes, rows and photos are `rounded-img`; buttons, pills and menu items are fully round.
-- `gap-grid` between cards, in a column or side by side.
+Text is weight 400, `line-height: 1.45`, in the site's font.
+
+| Role                            | Size / weight                        |
+| ------------------------------- | ------------------------------------ |
+| Screen title (`h1`)             | 32 / 400, `-0.01em`, line 1.15       |
+| Card title (`h2`)               | 19 / 500                             |
+| `h3`                            | 15 / 500                             |
+| Screen subtitle (`vs-sub`)      | 15, `muted`                          |
+| Label (`vs-label`)              | 14 / 500                             |
+| Help, error                     | 13, `muted` / `danger`               |
+| Inputs, buttons                 | 15 (buttons 500; `-lg` 16, `-sm` 14) |
+| Table heading                   | 12 / 500, uppercase, `0.08em`        |
+| Table cell; row heading         | 14; 15 / 500                         |
+| Tag                             | 12 / 500                             |
+| Overview count                  | 36 / 300                             |
+| Sidebar item; in the phone menu | 15; 26 / 300                         |
+| Sidebar kicker                  | 12 / 500, uppercase, `0.14em`        |
+
+Spacing and radius are the shared tokens ([`docs/spacing-system.md`](../../docs/spacing-system.md)):
+
+| Token          | In the admin                                        |
+| -------------- | --------------------------------------------------- |
+| `g`            | Padding around the screen (with `s` at the bottom)  |
+| `tp`           | A card's padding; the table's outer columns         |
+| `cp`           | A box inside a card; table outer columns on a phone |
+| `grid`         | Gap between cards, in a column or side by side      |
+| `rounded-card` | Cards, table panels, menus                          |
+| `rounded-img`  | Inputs, boxes, rows, photos, banners                |
+| `rounded-full` | Buttons, pills, menu items, segmented control       |
+
+The sidebar is 264px wide. A tag has a 6px radius.
 
 ## Hover and state
 
@@ -42,41 +85,164 @@ Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`).
 - A chosen pill or segment is filled with `ink`.
 - A tag (`vs-badge`) does nothing, so it looks like nothing to press: small, squared, no hover.
 
+| State       | How it looks                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| Focus       | 2px `ink` ring, offset 2px (`accent` on the sidebar). Inputs: `ink` border and soft glow |
+| Current     | Menu: `accent` fill. List item: `chip` fill, weight 600                                  |
+| Disabled    | Half opacity (links 0.4), `not-allowed` or default cursor                                |
+| Invalid     | `aria-invalid` gives a `danger` border; `vs-error` under the field                       |
+| Loading     | "Hleður…" where the content will be                                                      |
+| Empty       | One sentence in `muted` where the list would be, saying what is missing                  |
+| Busy        | The button is disabled and says what it is doing ("Vistar…")                             |
+| Saved       | A `role="status"` line by the button, `ok`; errors there in `danger`                     |
+| Load failed | A `role="alert"` sentence that says to try again                                         |
+| Confirm     | A `vs-box` in `danger-bg` or `warn-bg` in place, with the confirm and cancel buttons     |
+
+Under forced colours (Windows contrast themes) the real checkboxes and radios show again and the current item gets a `Highlight` border.
+
 ## Dates
 
 Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateInput`. Never `Intl` or `<input type="date">`: many browsers have no Icelandic date data, and the native input follows the browser's own language.
 
 ## Screens
 
-- A dark sidebar with an icon per item; the current one is filled with `accent`. At 900px and below a button in a top bar opens it over the whole screen: it drops from the top and the items follow one by one (no motion under reduced motion). The top bar is a box in the same gutter as the screen.
+**built**
+
+- A dark sidebar with an icon per item; the current one is filled with `accent`. Below it, at 900px and narrower, see [Responsive behaviour](#responsive-behaviour).
 - Every screen starts with `PageHead`: the way back, the title, and the screen's one main action on the right.
-- **Yfirlit**: a count card per collection, then the latest edits beside the shortcuts.
+- **Yfirlit**: a banner while the site is locked, a count card per collection, then the latest edits beside the shortcuts.
 - **A collection**: a table in a card (`table` layout), or a list card beside the editor (`split`).
-- **Editor**: the main column holds cards of fields; a gallery, group or repeater has its own, and each block is a card. Neighbouring photo fields, or neighbouring one-line inputs, share the width where it fits (`rows.ts`), in config order. The side column starts with Birting (Drög/Birt, yes/no fields, the address, Vista, Forskoða, Eyða), then relations and search engines. It is one column when the editor is narrower than 56rem.
+- **Editor**: the main column holds cards of fields; a gallery, group or repeater has its own, and each block is a card. Neighbouring photo fields, or neighbouring one-line inputs, share the width where it fits (`rows.ts`), in config order. The side column starts with Birting (Drög/Birt, yes/no fields, the address, Vista, Forskoða, Eyða), then relations and search engines.
+- **Translation**: language pills over the editor; only texts can be edited. A machine translation says whether it is unchecked, waiting or failed, and can be approved.
+- **Myndasafn**: upload as the main action, a filter and search, then a grid. Each photo or video has its description field, where it is used and Eyða.
 
 ## Components
 
 | Class                                                      | Use                                                  |
 | ---------------------------------------------------------- | ---------------------------------------------------- |
+| `vs-head`, `vs-crumb`, `vs-sub`                            | The top of a screen                                  |
 | `vs-card`                                                  | A section of a screen                                |
 | `vs-btn`, `-sec`, `-danger`, `-danger-solid`, `-lg`, `-sm` | Buttons. One solid button per screen or card         |
 | `vs-link`, `-danger`                                       | A quiet action: move, remove, cancel                 |
 | `vs-input` (`inputClass`)                                  | Text fields, selects, textareas                      |
 | `vs-label`, `vs-help`, `vs-error`                          | Around a field                                       |
+| `vs-fieldgrid`                                             | Fields side by side where there is room              |
+| `vs-search`                                                | A search field with its icon                         |
 | `vs-switchrow` + `vs-switch`                               | A yes/no field                                       |
 | `vs-seg`                                                   | One of two or three (radios)                         |
 | `vs-pill`                                                  | Any of several (checkboxes), language tabs           |
+| `vs-rte`, `vs-tool`                                        | The rich text editor                                 |
 | `vs-badge`, `-ok`, `-warn`, `-info`                        | Tags                                                 |
-| `vs-banner`, `-warn`                                       | A notice above a list                                |
+| `vs-banner`, `-warn`, `-danger`                            | A notice above a screen's content                    |
 | `vs-box`                                                   | One item of a repeater, a confirmation inside a card |
 | `vs-panel` + `vs-table`                                    | A table                                              |
 | `vs-menu` + `vs-item`                                      | A card of items to pick from                         |
 | `vs-rows` + `vs-row`                                       | Rows divided by hairlines, inside a card             |
-| `vs-photos` + `vs-photo`                                   | A grid of photos                                     |
+| `vs-photos` + `vs-photo`                                   | A grid of photos (4:3)                               |
+| `vs-stats` + `vs-stat`, `vs-shortcut`                      | The overview's counts and shortcuts                  |
 
+- Buttons are 44px tall (`-lg` 52, `-sm` 36) and lift 1px on hover.
+- Inputs are at least 46px tall.
 - Radios and checkboxes stay real inputs, restyled, so keyboards and screen readers work as before.
 - Icons are in `Icon.tsx` and are decoration: the control carries the name.
 - Deleting asks first, in place.
+
+## Áskrift
+
+The subscription screen (**not built**; [#201](https://github.com/norduo-com/norduo-sites/issues/201) onwards). Generic, turned on per site, with its data from billing. Norduo's card page, terms and emails are in [`apps/billing/DESIGN.md`](../../apps/billing/DESIGN.md).
+
+Order: `PageHead` ("Áskrift" and one sentence), the next-payment panel, "what happens next" while a payment is failing, then a main column (frequency, discounts and credits, history) and a 340px side column (cards, cancel).
+
+### Next payment panel
+
+Full width, `rounded-card`, `p-tp`. Left: a small uppercase label, a large line (`clamp(26px, 3vw, 38px)` / 300) and one explaining sentence. Right: the amount (`clamp(30px, 3.4vw, 44px)` / 300) and the card as a pill, or one button. With discounts, credits or two periods to pay, the right side is a breakdown box instead: a line each, a hairline, then the total.
+
+The first state that fits wins:
+
+| State     | Panel                 | Large line                | Right side            |
+| --------- | --------------------- | ------------------------- | --------------------- |
+| Ended     | dashed outline, plain | The site is closed        | Start again           |
+| Locked    | `danger` fill, white  | Closed since a date       | What to pay to reopen |
+| Cancelled | dashed outline, plain | Ends on a date            | Undo the cancellation |
+| No card   | dashed outline, plain | No payment scheduled      | Add a card            |
+| Failed    | `danger` fill, white  | The date that failed      | Amount and card       |
+| Active    | `feature`             | The next date, days to go | Amount and card       |
+
+An approximate amount in another currency may sit under the total, marked as approximate. It is for reference only.
+
+### What happens next
+
+A card with a vertical timeline, shown while failed or locked: three tries, the final warning, then the closing of the site. Each step has a 32px round mark joined by a 2px line, a title and a date with what happened.
+
+- Failed try: `danger-bg` mark with a cross.
+- Next try: `ink` mark with its number.
+- Not yet: `chip` mark.
+- The closing step has a lock icon, filled `danger` once it has happened.
+
+The card's subtitle says how to fix it: add a card, or top up the current one and try again.
+
+### Payment frequency
+
+A card with the subscription's status tag in its head and three choices side by side (monthly, 6 months, 12 months): name, price per month (34 / 300), what is charged each time, what is saved, and a discount tag on the longer ones.
+
+- **Current**: 2px `on` border, tinted with `ok-bg`, tagged "Núverandi".
+- **Pending**: tagged `info` with the date it starts; an `info` box below names it and can undo it.
+- **Others**: "Velja þessa leið →" at the foot. On hover only that choice lifts and grows slightly (not under reduced motion).
+- Choosing one confirms in place, saying the date and amount. Nothing is prorated.
+
+### Discounts and credits
+
+Only shown when there are any. One row each: a 42px icon tile, title and explanation, the amount on the right with a tag under it (active, on the next payment, used, ended, refunded).
+
+### History
+
+A table: invoice number, date, period, amount, Revolut reference, status (`ok` paid, `danger` failed) and "PDF" on paid rows. The card's head has "Sækja allar (ZIP)", busy while the file is built. Empty before the first charge.
+
+### Cards
+
+- The main card as a picture: `aspect-ratio: 1.586`, at most 340px, `feature` background: a "main card" pill, the brand, `•••• ` and the last four digits, the holder and expiry.
+- With no card, the same shape as a dashed outline saying so.
+- Other cards as rows: icon, brand and last four, expiry, "make main" link, remove button (confirms in place; the last card can't be removed while the subscription is active).
+- While failed or locked, a large button: try again, or pay the amount and reopen.
+- "Bæta við korti" with an external-link icon opens Norduo's card page. It is the solid button when there is no card, secondary otherwise. Back on Áskrift, a `role="status"` banner says what happened.
+- Then the consent on record (when, which terms version, a link to the terms) and a note that the card number goes straight to the payment provider.
+
+### Cancelling
+
+A quiet card at the foot of the side column with a `-danger` button. It confirms in place: the end date, what happens to the site and content, an optional reason (a select; "Annað" opens a text field), then keep the subscription or cancel it (`-danger-solid`). Once cancelled, the card says when it ends.
+
+### Outside the screen
+
+- **Overview banners**: no card or ended (`-warn`), failed or locked (`-danger`), each with a title, a sentence and a button to Áskrift.
+- **Menu**: a red dot with "!" on the Áskrift item while a payment needs attention, and a small one on the phone menu button. The item's accessible name says it needs attention.
+
+### Who may act
+
+Administrators (Stjórnandi) manage cards, frequency and cancelling. Editors (Ritstjóri) can't.
+
+## Responsive behaviour
+
+| Width                       | What changes                                                                                                                             |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Editor narrower than 56rem  | The editor is one column (a container query, not the window)                                                                             |
+| ≤ 900px                     | The sidebar becomes a top bar (a box in the screen's gutter) and a full-screen menu that drops from the top; the items follow one by one |
+| ≤ 900px, landscape, ≤ 520px | The menu's items are in two columns                                                                                                      |
+| ≤ 767px                     | `tp` is 22px and `rounded-card` 24px (the shared tokens)                                                                                 |
+| ≤ 600px                     | Table cells and headings are tighter                                                                                                     |
+
+- While the menu is open the page behind is inert and doesn't scroll, and Escape closes it. No motion under reduced motion.
+- A wide table scrolls inside its panel; the page never scrolls sideways. Long words wrap.
+- Touch targets are at least 44px where they are the main action.
+- Áskrift (**not built**): the side column drops under the main one, the frequency choices stack below about 200px each, and the next-payment panel stacks with its amounts left-aligned.
+
+## Do and don't
+
+- Do start a screen with `PageHead` and give it one solid button.
+- Do use `vs-` roles for colour and the shared tokens for spacing and radius.
+- Do put every string in the `vefstjorn` or `cms` namespace.
+- Don't name a site, its fields or its colours in this package.
+- Don't add a control that does nothing yet.
+- Don't give resting cards borders or shadows, or make a tag look pressable.
 
 ## Known differences from the prototype
 
@@ -88,4 +254,9 @@ Deliberate; don't "fix" them on the way past.
 - Tags are squared, not pills, and the chosen Drög/Birt segment is dark, so neither is mistaken for the other.
 - The background is the site's own, not the prototype's lighter one.
 - In one column, Vista comes before relations and search engines, as it does in the prototype.
-- Anything the prototype shows that the CMS can't do yet is left out until the feature exists, rather than drawn without working.
+- No login screen, password, "forgot password", user block or log-out: sign-in is Cloudflare Access.
+- No dialogs or toasts: confirming and saying "saved" happen in place. The prototype's subscription dialogs become in-place confirmations.
+- The prototype's history lists neither number nor reference; the PRD has both, so the screen does too.
+- The prototype's receipt preview dialog is left out: the row downloads the PDF.
+- The prototype's state switcher on Áskrift is a demo tool, not part of the screen.
+- Anything else the prototype shows that the CMS can't do yet is left out until the feature exists, rather than drawn without working.
