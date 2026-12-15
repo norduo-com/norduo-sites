@@ -5,6 +5,7 @@ import { canBeCover, coverIndex, type GalleryItem, parseVideoLink } from '../gal
 import { imageUrl, videoUrl } from '../media'
 import { useAdmin } from './context'
 import { Icon } from './Icon'
+import { Lightbox, ZoomButton } from './Lightbox'
 import { inputClass } from './styles'
 import {
   IMAGE_ACCEPT,
@@ -52,6 +53,7 @@ export function GalleryInput({
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<Failure | null>(null)
   const [link, setLink] = useState('')
+  const [zoomedAt, setZoomedAt] = useState<number | null>(null)
 
   const set = (next: GalleryItem[]) => {
     latest.current = next
@@ -150,8 +152,32 @@ export function GalleryInput({
   const cover = coverIndex(items)
   const working = busy !== null
 
+  // What can be opened full size: photos, and a video's poster. `at` is the item's place.
+  const viewable = items.flatMap((item, at) => {
+    const mediaId =
+      item.kind === 'image'
+        ? item.mediaId
+        : item.kind === 'video' && item.poster
+          ? item.poster.mediaId
+          : null
+    return mediaId ? [{ mediaId, alt: t(`gallery.kind.${item.kind}`, { n: at + 1 }), at }] : []
+  })
+  const shownAt = viewable.findIndex((v) => v.at === zoomedAt)
+
   return (
     <div className="gap-3 flex flex-col">
+      {zoomedAt !== null && shownAt >= 0 && (
+        <Lightbox
+          images={viewable}
+          index={shownAt}
+          onIndex={(i) => {
+            setZoomedAt(viewable[i]?.at ?? null)
+          }}
+          onClose={() => {
+            setZoomedAt(null)
+          }}
+        />
+      )}
       {items.length > 0 && (
         <ol className="vs-photos">
           {items.map((item, i) => {
@@ -159,7 +185,18 @@ export function GalleryInput({
             const key = item.kind === 'embed' ? `${item.url}-${String(i)}` : item.mediaId
             return (
               <li key={key} className="gap-2 min-w-0 flex flex-col">
-                <Preview item={item} />
+                {viewable.some((v) => v.at === i) ? (
+                  <ZoomButton
+                    label={t('lightbox.openItem', { n })}
+                    onClick={() => {
+                      setZoomedAt(i)
+                    }}
+                  >
+                    <Preview item={item} />
+                  </ZoomButton>
+                ) : (
+                  <Preview item={item} />
+                )}
                 <div className="gap-1 flex flex-col items-start">
                   <span className="vs-help">{t(`gallery.kind.${item.kind}`, { n })}</span>
                   {item.kind === 'embed' && <span className="text-sm break-all">{item.url}</span>}
