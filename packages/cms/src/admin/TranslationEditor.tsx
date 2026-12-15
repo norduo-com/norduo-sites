@@ -19,6 +19,13 @@ import { Editor, type EditorProps, layoutOf } from './Editor'
 import { FieldRows } from './FieldRows'
 import { FieldInput } from './inputs'
 import { Loading } from './Loading'
+import {
+  ProtoField,
+  ProtoSummary,
+  ProtoSwitcher,
+  useProtoStates,
+  useVariant,
+} from './prototype-approval'
 
 type Nested = Field & { fields?: Fields }
 
@@ -192,6 +199,13 @@ function TranslationEditor({
   const [loadError, setLoadError] = useState<string | null>(null)
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  // PROTOTYPE (#188): throwaway variants of the approval marks.
+  const [variant, setVariant] = useVariant()
+  const protoNames = Object.keys(fields)
+  const proto = useProtoStates(protoNames, (n) => {
+    const s = stateOf(doc?.translations ?? {}, n)
+    return s === 'reviewed' ? 'reviewed' : 'machine'
+  })
 
   const load = () =>
     api.get(type, slug, locale).then(
@@ -292,6 +306,29 @@ function TranslationEditor({
   const input = ([name, field]: [string, Field]) => {
     const state = touched.includes(name) ? undefined : stateOf(translations, name)
     const machine = machineKeys(translations, name)
+    const labelOf = (n: string) => t(fieldLabelKeys(owner, n), { ns: 'cms' })
+    if (variant) {
+      return (
+        <ProtoField key={name} variant={variant} name={name} label={labelOf(name)} api={proto}>
+          <FieldInput
+            owner={owner}
+            name={name}
+            field={field}
+            path={name}
+            idPrefix={formId}
+            value={values[name]}
+            doc={values}
+            previewPath={previewPath}
+            translating
+            errors={{}}
+            onChange={(value) => {
+              setValues((v) => ({ ...v, [name]: value }))
+              setTouched((list) => (list.includes(name) ? list : [...list, name]))
+            }}
+          />
+        </ProtoField>
+      )
+    }
     return (
       <div key={name} className="gap-2 flex flex-col">
         {state && state !== 'reviewed' && (
@@ -362,6 +399,20 @@ function TranslationEditor({
               </p>
             </div>
           </div>
+          {variant === 'C' && (
+            <ProtoSummary
+              names={protoNames}
+              labelOf={(n) =>
+                n === 'seo'
+                  ? 'Leitarvélar og deiling'
+                  : n === 'blocks'
+                    ? 'Efni síðunnar'
+                    : t(fieldLabelKeys(owner, n), { ns: 'cms' })
+              }
+              api={proto}
+            />
+          )}
+          {variant && <ProtoSwitcher variant={variant} onChange={setVariant} />}
           {layout.side.map((entry) => (
             <div key={entry[0]} className="vs-card vs-section">
               {input(entry)}
