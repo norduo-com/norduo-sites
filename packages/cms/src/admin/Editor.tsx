@@ -86,7 +86,7 @@ const OWN_CARD = new Set(['blocks', 'gallery', 'group', 'repeater'])
  * Where each field goes, by its kind: yes/no fields and addresses with the save button;
  * search engines and relations under it; the rest in the main column, in config order.
  */
-function layoutOf(fields: Fields) {
+export function layoutOf(fields: Fields) {
   const main: { key: string; bare: boolean; entries: Entry[] }[] = []
   const publishing: Entry[] = []
   const side: Entry[] = []
