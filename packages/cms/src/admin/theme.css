@@ -644,6 +644,87 @@
     background: var(--color-vs-chip);
     object-fit: cover;
   }
+  /* A thumbnail that opens the full-size view. */
+  .vs-zoom {
+    display: block;
+    width: 100%;
+    border-radius: var(--radius-img);
+    cursor: zoom-in;
+  }
+  /* Full-size photo over the page: a modal <dialog>, so focus stays inside and Escape closes. */
+  .vs-lightbox {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    background: rgb(0 0 0 / 0.9);
+    padding: 0;
+    color: var(--color-white);
+  }
+  .vs-lightbox-stage {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    padding: 64px var(--spacing-g);
+  }
+  .vs-lightbox-img {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: var(--radius-img);
+    object-fit: contain;
+  }
+  .vs-lightbox-btn {
+    position: absolute;
+    display: flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 0.16);
+    color: var(--color-white);
+    cursor: pointer;
+    transition: background-color var(--vs-fade);
+  }
+  .vs-lightbox-btn:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.3);
+  }
+  .vs-lightbox-btn:focus-visible {
+    outline-color: var(--color-white);
+  }
+  .vs-lightbox-btn:disabled {
+    cursor: default;
+    opacity: 0.3;
+  }
+  .vs-lightbox-close {
+    top: var(--spacing-grid);
+    right: var(--spacing-grid);
+  }
+  .vs-lightbox-prev,
+  .vs-lightbox-next {
+    top: 50%;
+    translate: 0 -50%;
+  }
+  .vs-lightbox-prev {
+    left: var(--spacing-grid);
+  }
+  .vs-lightbox-next {
+    right: var(--spacing-grid);
+  }
+  .vs-lightbox-count {
+    position: absolute;
+    bottom: var(--spacing-grid);
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 14px;
+  }
 }
 
 /*

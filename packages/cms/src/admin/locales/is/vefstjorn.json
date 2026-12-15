@@ -191,6 +191,15 @@
     "linkUrl": "Slóð",
     "applyLink": "Setja inn"
   },
+  "lightbox": {
+    "title": "Mynd í fullri stærð",
+    "open": "Skoða mynd í fullri stærð",
+    "openItem": "Skoða mynd {{n}} í fullri stærð",
+    "close": "Loka mynd",
+    "previous": "Fyrri mynd",
+    "next": "Næsta mynd",
+    "position": "{{n}} af {{count}}"
+  },
   "image": {
     "choose": "Velja mynd",
     "replace": "Skipta um mynd",
