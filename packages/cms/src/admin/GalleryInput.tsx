@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { canBeCover, coverIndex, type GalleryItem, parseVideoLink } from '../gallery'
 import { imageUrl, videoUrl } from '../media'
 import { useAdmin } from './context'
+import { Icon } from './Icon'
 import { inputClass } from './styles'
 import {
   IMAGE_ACCEPT,
@@ -21,9 +22,6 @@ interface Failure {
 
 const failureOf = (err: unknown): Failure =>
   err instanceof UploadError ? { code: err.code, detail: err.detail } : { code: 'failed' }
-
-const button = 'rounded-lg border border-neutral-300 bg-white px-3 py-1.5 disabled:opacity-60'
-const small = 'rounded-lg px-2 py-1 text-sm hover:bg-neutral-100 disabled:opacity-40'
 
 /**
  * A gallery: photos, MP4 videos and YouTube/Vimeo links in order, one of them the cover.
@@ -155,25 +153,21 @@ export function GalleryInput({
   return (
     <div className="gap-3 flex flex-col">
       {items.length > 0 && (
-        <ol className="gap-3 flex flex-col">
+        <ol className="vs-photos">
           {items.map((item, i) => {
             const n = i + 1
             const key = item.kind === 'embed' ? `${item.url}-${String(i)}` : item.mediaId
             return (
-              <li
-                key={key}
-                className="gap-3 rounded-lg border-neutral-200 p-3 flex flex-wrap items-start border"
-              >
+              <li key={key} className="gap-2 min-w-0 flex flex-col">
                 <Preview item={item} />
-                <div className="gap-2 min-w-0 flex flex-1 flex-col items-start">
-                  <span className="text-sm text-neutral-500">
-                    {t(`gallery.kind.${item.kind}`, { n })}
-                  </span>
+                <div className="gap-1 flex flex-col items-start">
+                  <span className="vs-help">{t(`gallery.kind.${item.kind}`, { n })}</span>
                   {item.kind === 'embed' && <span className="text-sm break-all">{item.url}</span>}
                   {item.kind !== 'embed' && (
-                    <label className="gap-2 text-sm flex items-center">
+                    <label className="gap-2 min-h-8 text-sm flex items-center">
                       <input
                         type="radio"
+                        className="accent-vs-ink size-4"
                         name={`${id}-cover`}
                         checked={cover === i}
                         disabled={!canBeCover(item) || working}
@@ -183,15 +177,15 @@ export function GalleryInput({
                       />
                       {t('gallery.cover')}
                       {item.kind === 'video' && !item.poster && (
-                        <span className="text-neutral-500">{t('gallery.coverNeedsPoster')}</span>
+                        <span className="text-vs-muted">{t('gallery.coverNeedsPoster')}</span>
                       )}
                     </label>
                   )}
                   {item.kind === 'video' && (
-                    <div className="gap-2 flex flex-wrap">
+                    <div className="gap-1 flex flex-wrap">
                       <button
                         type="button"
-                        className={small}
+                        className="vs-link"
                         disabled={working}
                         onClick={() => {
                           setPosterFor(i)
@@ -203,7 +197,7 @@ export function GalleryInput({
                       {item.poster && (
                         <button
                           type="button"
-                          className={small}
+                          className="vs-link"
                           disabled={working}
                           onClick={() => {
                             update(i, (it) => {
@@ -221,7 +215,7 @@ export function GalleryInput({
                   <div className="gap-1 flex flex-wrap">
                     <button
                       type="button"
-                      className={small}
+                      className="vs-link"
                       disabled={i === 0 || working}
                       aria-label={t('gallery.moveUpItem', { n })}
                       onClick={() => {
@@ -232,7 +226,7 @@ export function GalleryInput({
                     </button>
                     <button
                       type="button"
-                      className={small}
+                      className="vs-link"
                       disabled={i === items.length - 1 || working}
                       aria-label={t('gallery.moveDownItem', { n })}
                       onClick={() => {
@@ -243,7 +237,7 @@ export function GalleryInput({
                     </button>
                     <button
                       type="button"
-                      className={`${small} text-red-700 hover:bg-red-50`}
+                      className="vs-link vs-link-danger"
                       disabled={working}
                       aria-label={t('gallery.removeItem', { n })}
                       onClick={() => {
@@ -303,30 +297,32 @@ export function GalleryInput({
           if (file && posterFor !== null) void addPoster(posterFor, file)
         }}
       />
-      <div className="gap-3 flex flex-wrap items-center">
+      <div className="gap-2 flex flex-wrap items-center">
         <button
           type="button"
-          className={button}
+          className="vs-btn vs-btn-sec"
           disabled={working}
           onClick={() => photos.current?.click()}
         >
+          <Icon name="upload" size={18} />
           {t('gallery.addPhotos')}
         </button>
         <button
           type="button"
-          className={button}
+          className="vs-btn vs-btn-sec"
           disabled={working}
           onClick={() => video.current?.click()}
         >
+          <Icon name="upload" size={18} />
           {t('gallery.addVideo')}
         </button>
-        <span aria-live="polite" className="text-sm text-neutral-500">
+        <span aria-live="polite" className="vs-help">
           {busy ?? ''}
         </span>
       </div>
       <div className="gap-2 flex flex-wrap items-end">
-        <label className="gap-1 flex flex-col">
-          <span className="text-sm">{t('gallery.link')}</span>
+        <label className="gap-1.5 flex flex-col">
+          <span className="vs-label">{t('gallery.link')}</span>
           <input
             type="url"
             inputMode="url"
@@ -345,18 +341,23 @@ export function GalleryInput({
             }}
           />
         </label>
-        <button type="button" className={button} disabled={!link.trim()} onClick={addLink}>
+        <button
+          type="button"
+          className="vs-btn vs-btn-sec"
+          disabled={!link.trim()}
+          onClick={addLink}
+        >
           {t('gallery.addLink')}
         </button>
       </div>
-      <p className="text-sm text-neutral-500">{t('gallery.help')}</p>
+      <p className="vs-help">{t('gallery.help')}</p>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="vs-error">
           {error.code === 'link' || error.code.startsWith('video')
             ? t(`gallery.errors.${error.code}`)
             : t(`image.errors.${error.code}`)}
           {error.detail && (
-            <span className="text-xs text-neutral-500 block">
+            <span className="vs-help block">
               {t('image.errorDetail', { detail: error.detail })}
             </span>
           )}
@@ -366,22 +367,25 @@ export function GalleryInput({
   )
 }
 
-const thumb = 'w-40 bg-neutral-100 aspect-[4/3] rounded-img object-cover'
-
 function Preview({ item }: { item: GalleryItem }) {
   const { t } = useTranslation('vefstjorn')
   if (item.kind === 'image')
-    return <img src={imageUrl(item.mediaId, 480)} alt="" className={thumb} />
+    return <img src={imageUrl(item.mediaId, 480)} alt="" className="vs-photo" />
   if (item.kind === 'video') {
     return item.poster ? (
-      <img src={imageUrl(item.poster.mediaId, 480)} alt="" className={thumb} />
+      <img src={imageUrl(item.poster.mediaId, 480)} alt="" className="vs-photo" />
     ) : (
-      <video src={`${videoUrl(item.mediaId)}#t=0.1`} preload="metadata" muted className={thumb} />
+      <video
+        src={`${videoUrl(item.mediaId)}#t=0.1`}
+        preload="metadata"
+        muted
+        className="vs-photo"
+      />
     )
   }
   const provider = parseVideoLink(item.url)?.provider
   return (
-    <div className={`${thumb} text-sm text-neutral-600 flex items-center justify-center`}>
+    <div className="vs-photo text-sm text-vs-muted flex items-center justify-center">
       {provider ? t(`gallery.provider.${provider}`) : t('gallery.kind.embed', { n: '' })}
     </div>
   )

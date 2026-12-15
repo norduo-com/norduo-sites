@@ -104,6 +104,9 @@ export const MEDIA_SCREEN = 'media'
 export const NEW_ITEM = '_new'
 const RESERVED_FIELDS = ['seo', 'blocks']
 
+/** The icons a site can give a screen in the admin's menu. */
+export type AdminIcon = 'doc' | 'gallery' | 'gear' | 'home' | 'image' | 'list' | 'team' | 'truck'
+
 export interface CmsConfig {
   site: {
     /** Used for the Worker, D1 and R2 names, e.g. "berghald". */
@@ -113,12 +116,18 @@ export interface CmsConfig {
     locales: readonly [string, ...string[]]
     defaultLocale: string
   }
-  /** Per-site branding of the admin: logo, title and menu. A theme of its own comes later. */
+  /**
+   * Per-site branding of the admin: logo, title and menu. Its colours are CSS variables the
+   * site sets (DESIGN.md in this package).
+   */
   admin?: {
     title?: string
+    /** Shown on the dark sidebar. */
     logo?: string
     /** Menu order; defaults to collections, then singletons. */
     menu?: readonly string[]
+    /** Menu icon per screen. Without one, a collection has a list and a singleton a gear. */
+    icons?: Readonly<Record<string, AdminIcon>>
     /**
      * Links on Yfirlit. `to` is a screen path under Vefstjórn, e.g. "projects/_new"; the label
      * is `admin.shortcuts.<name>` in the site's `cms` namespace.

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { Fields } from '../fields'
+import { Icon } from './Icon'
 import { type FieldErrors, FieldInput } from './inputs'
 
 type Item = Record<string, unknown>
@@ -10,8 +11,6 @@ const isItem = (v: unknown): v is Item => typeof v === 'object' && v !== null
 
 let nextKey = 0
 const newKey = () => `item-${String((nextKey += 1))}`
-
-const smallButton = 'rounded-md px-2 py-1 text-sm hover:bg-neutral-100 disabled:opacity-40'
 
 /**
  * A list of items with the same fields (a service's list items, a block's steps). Editors
@@ -86,28 +85,21 @@ export function RepeaterInput({
   const childOwner = `${owner}.fields.${name}`
 
   return (
-    <fieldset ref={root} className="gap-3 flex flex-col">
-      <legend className="mb-1 font-medium">{label}</legend>
+    <fieldset ref={root} className="gap-3 min-w-0 flex flex-col">
+      <legend className="vs-label mb-3">{label}</legend>
       {listError && (
-        <p className="text-sm text-red-700">
-          {t(listError.key, { max: listError.max, min: listError.min })}
-        </p>
+        <p className="vs-error">{t(listError.key, { max: listError.max, min: listError.min })}</p>
       )}
-      {items.length === 0 && <p className="text-sm text-neutral-500">{t('repeater.empty')}</p>}
+      {items.length === 0 && <p className="vs-help">{t('repeater.empty')}</p>}
       <ol className="gap-3 flex flex-col">
         {items.map((item, i) => {
           const key = liveKeys[i] ?? String(i)
           const position = t('repeater.position', { label, n: i + 1 })
           return (
             <li key={key}>
-              <section
-                aria-label={position}
-                tabIndex={-1}
-                data-focus={key}
-                className="gap-4 rounded-lg border-neutral-200 p-4 flex flex-col border"
-              >
+              <section aria-label={position} tabIndex={-1} data-focus={key} className="vs-box">
                 <div className="gap-2 flex flex-wrap items-center justify-between">
-                  <h3 className="text-sm font-medium text-neutral-600">{position}</h3>
+                  <h3 className="text-sm text-vs-muted">{position}</h3>
                   {!translating && (
                     <div className="gap-1 flex">
                       <button
@@ -118,7 +110,7 @@ export function RepeaterInput({
                         onClick={() => {
                           move(i, -1)
                         }}
-                        className={smallButton}
+                        className="vs-link"
                       >
                         ↑
                       </button>
@@ -130,7 +122,7 @@ export function RepeaterInput({
                         onClick={() => {
                           move(i, 1)
                         }}
-                        className={smallButton}
+                        className="vs-link"
                       >
                         ↓
                       </button>
@@ -144,7 +136,7 @@ export function RepeaterInput({
                             'add',
                           )
                         }}
-                        className={`${smallButton} text-red-700 hover:bg-red-50`}
+                        className="vs-link vs-link-danger"
                       >
                         {t('actions.remove')}
                       </button>
@@ -184,8 +176,9 @@ export function RepeaterInput({
               const key = newKey()
               update([...items, {}], [...liveKeys, key], key)
             }}
-            className="rounded-lg border-neutral-300 px-3 py-2 hover:bg-neutral-50 border"
+            className="vs-btn vs-btn-sec vs-btn-sm"
           >
+            <Icon name="plus" size={16} />
             {t('repeater.add', { label })}
           </button>
         </div>

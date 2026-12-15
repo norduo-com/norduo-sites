@@ -64,7 +64,7 @@ Text must reach 4.5:1. `muted` does on `card` and only just on `bg`, so don't se
 | Email heading; lead      | 44 / 800 / -1.6px, line 1; 18                        |
 | Email eyebrow            | 13 / 700 / uppercase / `0.14em`, in the email's tone |
 
-Amounts are written `1.234 DKK`, with two decimals on emails' summary rows and the invoice. Dates are Icelandic (`1. janúar 2027`, short `1. jan. 2027`), formatted without `Intl`. [PR #171](https://github.com/norduo-com/norduo-sites/pull/171) adds `dates.ts` to the CMS for this; it isn't on `main` until that merges.
+Amounts are written `1.234 DKK`, with two decimals on emails' summary rows and the invoice. Dates are Icelandic (`1. janúar 2027`, short `1. jan. 2027`), formatted without `Intl`, as Vefstjórn's `dates.ts` does.
 
 ## 4. Spacing, radius, layout
 

@@ -61,7 +61,7 @@ test('a large JPEG uploads, shows at all four widths, and its GPS data is gone',
 
   await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
-  await page.getByLabel('Mynd').setInputFiles({
+  await page.getByLabel('Mynd', { exact: true }).setInputFiles({
     name: 'IMG_0001.JPG',
     mimeType: 'image/jpeg',
     buffer: jpeg,
@@ -101,7 +101,7 @@ test('a photo nobody can read gets an Icelandic message', async ({ page }) => {
   await page.goto('/vefstjorn/equipment')
   await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
   // Chromium can't decode HEIC, so this goes the raw path, and the Worker can't read it either.
-  await page.getByLabel('Mynd').setInputFiles({
+  await page.getByLabel('Mynd', { exact: true }).setInputFiles({
     name: 'IMG_0002.HEIC',
     mimeType: 'image/heic',
     buffer: Buffer.from('not really a photo'),

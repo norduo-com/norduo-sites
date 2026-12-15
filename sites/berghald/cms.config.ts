@@ -133,6 +133,13 @@ export default defineCms({
   admin: {
     title: 'Vefstjórn',
     logo: '/logo_w.png',
+    icons: {
+      projects: 'image',
+      services: 'list',
+      team: 'team',
+      equipment: 'truck',
+      settings: 'gear',
+    },
     menu: ['projects', 'media', 'services', 'team', 'equipment', 'pages', 'settings'],
     shortcuts: [
       { name: 'newProject', to: 'projects/_new' },
