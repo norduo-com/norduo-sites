@@ -5,6 +5,7 @@ import type { ImageValue } from '../fields'
 import { imageUrl } from '../media'
 import { useAdmin } from './context'
 import { Icon } from './Icon'
+import { Lightbox, ZoomButton } from './Lightbox'
 import { IMAGE_ACCEPT, UploadError, type UploadErrorCode, uploadImage } from './upload'
 
 /** One photo: pick a file, see it, replace or remove it. The upload starts on pick. */
@@ -25,6 +26,7 @@ export function ImageInput({
   const { t } = useTranslation('vefstjorn')
   const picker = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
+  const [zoomed, setZoomed] = useState(false)
   const [error, setError] = useState<{ code: UploadErrorCode; detail?: string } | null>(null)
   const current = value as ImageValue | undefined
 
@@ -46,10 +48,24 @@ export function ImageInput({
   return (
     <div className="gap-2 flex flex-col items-start">
       {current && (
-        <img
-          src={imageUrl(current.mediaId, 480)}
-          alt={t('image.preview')}
-          className="vs-photo max-w-60"
+        <ZoomButton
+          label={t('lightbox.open')}
+          className="max-w-60"
+          onClick={() => {
+            setZoomed(true)
+          }}
+        >
+          <img src={imageUrl(current.mediaId, 480)} alt={t('image.preview')} className="vs-photo" />
+        </ZoomButton>
+      )}
+      {current && zoomed && (
+        <Lightbox
+          images={[{ mediaId: current.mediaId, alt: t('image.preview') }]}
+          index={0}
+          onIndex={() => undefined}
+          onClose={() => {
+            setZoomed(false)
+          }}
         />
       )}
       <input

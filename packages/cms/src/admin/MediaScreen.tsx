@@ -8,6 +8,8 @@ import { imageUrl, videoUrl } from '../media'
 import type { AdminMedia, MediaUseRef, MediaUses } from '../server'
 import { type AdminApi, ApiError, isConflict } from './api'
 import { Icon } from './Icon'
+import { Lightbox, ZoomButton } from './Lightbox'
+import { Loading } from './Loading'
 import { PageHead } from './PageHead'
 import { inputClass } from './styles'
 import { IMAGE_ACCEPT, UploadError, type UploadErrorCode, uploadImage } from './upload'
@@ -96,6 +98,11 @@ export function MediaScreen({
     if (!needle) return true
     return [m.filename, m.alt ?? ''].some((s) => s.toLocaleLowerCase('is').includes(needle))
   })
+
+  // The lightbox steps through what is on screen, in the order shown; videos have no full-size view.
+  const [zoomedId, setZoomedId] = useState<string | null>(null)
+  const photos = shown.filter(isPhoto).map((m) => ({ mediaId: m.id, alt: m.alt ?? m.filename }))
+  const zoomedAt = photos.findIndex((p) => p.mediaId === zoomedId)
 
   async function upload(files: File[]) {
     setUploading(true)
@@ -198,7 +205,7 @@ export function MediaScreen({
         </div>
 
         {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
-        {!items && !loadError && <p>{t('list.loading')}</p>}
+        {!items && !loadError && <Loading size="fill" />}
         {items && shown.length === 0 && <p className="vs-sub">{t('media.empty')}</p>}
         {shown.length > 0 && (
           <ul className="vs-photos">
@@ -209,6 +216,9 @@ export function MediaScreen({
                 item={m}
                 labelOf={labelOf}
                 hrefOf={(ref) => `${base}/${ownerOf(config, ref).path}`}
+                onOpen={() => {
+                  setZoomedId(m.id)
+                }}
                 onChanged={(alt) => {
                   setItems((list) => list?.map((i) => (i.id === m.id ? { ...i, alt } : i)) ?? null)
                 }}
@@ -220,9 +230,23 @@ export function MediaScreen({
           </ul>
         )}
       </div>
+      {zoomedAt >= 0 && (
+        <Lightbox
+          images={photos}
+          index={zoomedAt}
+          onIndex={(i) => {
+            setZoomedId(photos[i]?.mediaId ?? null)
+          }}
+          onClose={() => {
+            setZoomedId(null)
+          }}
+        />
+      )}
     </section>
   )
 }
+
+const isPhoto = (m: AdminMedia) => m.mime !== VIDEO_TYPE
 
 interface Asking {
   kind: 'blocked' | 'galleries' | 'plain'
@@ -234,6 +258,7 @@ function MediaCard({
   item,
   labelOf,
   hrefOf,
+  onOpen,
   onChanged,
   onDeleted,
 }: {
@@ -241,6 +266,7 @@ function MediaCard({
   item: AdminMedia
   labelOf: (ref: { type: string; slug: string }) => string
   hrefOf: (ref: { type: string; slug: string }) => string
+  onOpen: () => void
   onChanged: (alt: string | null) => void
   onDeleted: () => void
 }) {
@@ -325,15 +351,19 @@ function MediaCard({
           className="vs-photo"
         />
       ) : (
-        <img
-          src={imageUrl(item.id, 480)}
-          alt={item.alt ?? ''}
-          width={item.width ?? undefined}
-          height={item.height ?? undefined}
-          loading="lazy"
-          style={item.lqip ? { backgroundImage: `url(${item.lqip})`, backgroundSize: 'cover' } : {}}
-          className="vs-photo"
-        />
+        <ZoomButton label={t('lightbox.open')} onClick={onOpen}>
+          <img
+            src={imageUrl(item.id, 480)}
+            alt={item.alt ?? ''}
+            width={item.width ?? undefined}
+            height={item.height ?? undefined}
+            loading="lazy"
+            style={
+              item.lqip ? { backgroundImage: `url(${item.lqip})`, backgroundSize: 'cover' } : {}
+            }
+            className="vs-photo"
+          />
+        </ZoomButton>
       )}
       <div>
         <p className="text-sm font-medium truncate" title={item.filename}>

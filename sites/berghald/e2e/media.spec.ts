@@ -114,3 +114,97 @@ test('alt text is saved once and the Án lýsingar filter follows it', async ({ 
   await page.reload()
   await expect(card(page, filename).getByLabel('Lýsing')).toHaveValue('Hlaðinn steinveggur')
 })
+
+test('library photos open full size, can be stepped through and closed three ways', async ({
+  page,
+}) => {
+  await page.goto('/vefstjorn/media')
+  const prefix = unique('lightbox').replace(' ', '-')
+  const first = `${prefix}-a.webp`
+  const second = `${prefix}-b.webp`
+  await uploadPhoto(page, first)
+  await uploadPhoto(page, second)
+  await page.reload()
+  await page.getByLabel('Leita', { exact: true }).fill(prefix)
+  await expect(page.getByRole('listitem', { name: /lightbox/ })).toHaveCount(2)
+
+  const viewer = page.getByRole('dialog', { name: 'Mynd í fullri stærð', exact: true })
+  await expect(viewer).toHaveCount(0)
+  await card(page, first)
+    .getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true })
+    .click()
+  await expect(viewer).toBeVisible()
+  await expect(viewer).toContainText('af 2')
+  const shown = viewer.locator('img')
+  await expect(shown).toHaveAttribute('src', /^\/img\/1920\//)
+  const before = await shown.getAttribute('src')
+  const previous = viewer.getByRole('button', { name: 'Fyrri mynd', exact: true })
+  await expect(previous).toBeDisabled()
+
+  // Step with the button, then back with the arrow key.
+  await viewer.getByRole('button', { name: 'Næsta mynd', exact: true }).click()
+  await expect(shown).not.toHaveAttribute('src', before ?? '')
+  await expect(viewer.getByRole('button', { name: 'Næsta mynd', exact: true })).toBeDisabled()
+  await page.keyboard.press('ArrowLeft')
+  await expect(shown).toHaveAttribute('src', before ?? '')
+
+  // Escape, the close button and a tap outside the photo each close it.
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+  await card(page, second)
+    .getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true })
+    .click()
+  await viewer.getByRole('button', { name: 'Loka mynd', exact: true }).click()
+  await expect(viewer).toHaveCount(0)
+  await card(page, second)
+    .getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true })
+    .click()
+  await viewer.click({ position: { x: 5, y: 200 } })
+  await expect(viewer).toHaveCount(0)
+
+  // The card's own actions still work.
+  await expect(card(page, second).getByRole('button', { name: 'Eyða', exact: true })).toBeVisible()
+})
+
+test('editors open their photos full size and keep replace, remove and reorder', async ({
+  page,
+}) => {
+  await page.goto('/vefstjorn/media')
+  const one = await uploadPhoto(page, `${unique('einn')}.webp`)
+  const two = await uploadPhoto(page, `${unique('tveir')}.webp`)
+  const name = unique('Kranabíll')
+  const slug = await createItem(page, 'equipment', { name, photo: { mediaId: one } })
+  const title = unique('Garður')
+  const project = await createItem(page, 'projects', {
+    title,
+    photos: [
+      { kind: 'image', mediaId: one },
+      { kind: 'image', mediaId: two },
+    ],
+  })
+
+  // One photo field.
+  await page.goto(`/vefstjorn/equipment/${slug}`)
+  await page.getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true }).click()
+  const viewer = page.getByRole('dialog', { name: 'Mynd í fullri stærð', exact: true })
+  await expect(viewer.locator('img')).toHaveAttribute('src', `/img/1920/${one}`)
+  // A single photo has nothing to step through.
+  await expect(viewer.getByRole('button', { name: 'Næsta mynd', exact: true })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(viewer).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Skipta um mynd', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Fjarlægja mynd', exact: true })).toBeVisible()
+
+  // A gallery steps through its photos, and reordering still works.
+  await page.goto(`/vefstjorn/projects/${project}`)
+  const gallery = page.getByRole('group', { name: 'Myndir og myndbönd', exact: true })
+  await gallery.getByRole('button', { name: 'Skoða mynd 2 í fullri stærð', exact: true }).click()
+  await expect(viewer.locator('img')).toHaveAttribute('src', `/img/1920/${two}`)
+  await page.keyboard.press('ArrowLeft')
+  await expect(viewer.locator('img')).toHaveAttribute('src', `/img/1920/${one}`)
+  await viewer.getByRole('button', { name: 'Loka mynd', exact: true }).click()
+  await expect(viewer).toHaveCount(0)
+  await gallery.getByRole('button', { name: 'Færa atriði 2 upp', exact: true }).click()
+  await gallery.getByRole('button', { name: 'Skoða mynd 1 í fullri stærð', exact: true }).click()
+  await expect(viewer.locator('img')).toHaveAttribute('src', `/img/1920/${two}`)
+})
