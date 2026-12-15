@@ -65,5 +65,5 @@ An enquiry the site owner has marked as having led to work. Marking it lengthens
 _Avoid_: Order, conversion, won
 
 **Machine translation** (UI: _Óyfirfarið_ until reviewed):
-An English text the CMS wrote from the Icelandic after a save. It is flagged Óyfirfarið in Vefstjórn until someone edits or approves it (_Samþykkja_), and shown on the public site meanwhile.
+An English text the CMS wrote from the Icelandic after a save. It is flagged Óyfirfarið in Vefstjórn until someone edits it or switches it to _Yfirfarið_, and shown on the public site meanwhile. Switching it off again flags it Óyfirfarið without changing the text; the machine draft it replaced is not kept.
 _Avoid_: Auto-translate, draft translation

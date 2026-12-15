@@ -178,6 +178,17 @@ describe('editLocale', () => {
     expect(approved.translations.name?.state).toBe('reviewed')
   })
 
+  it('takes the approval off a reviewed text without changing it', () => {
+    const approved = editLocale(fields, source, prev(), prev().data, ['name'])
+    const row = { data: approved.data, translations: approved.translations }
+    const undone = editLocale(fields, source, row, row.data, [], ['name'])
+    expect(undone.translations.name?.state).toBe('machine')
+    expect(undone.data.name).toBe(row.data.name)
+    // A text that was never approved stays as it is.
+    const same = editLocale(fields, source, prev(), prev().data, [], ['name'])
+    expect(same.translations.name?.state).toBe('machine')
+  })
+
   it('translates a cleared text again, showing the source meanwhile', () => {
     const edit = editLocale(fields, source, prev(), { ...prev().data, name: '' })
     expect(edit.data.name).toBe('Kranabíll')

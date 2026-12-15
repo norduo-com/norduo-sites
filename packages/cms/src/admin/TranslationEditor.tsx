@@ -57,9 +57,10 @@ function stateOf(translations: Translations, name: string) {
     .map(([, e]) => e.state)
   return ORDER.find((s) => states.includes(s))
 }
-const machineKeys = (translations: Translations, name: string) =>
+/** The keys of the texts under one top-level field that are in `state`. */
+const keysIn = (translations: Translations, name: string, state: TranslationState) =>
   Object.entries(translations)
-    .filter(([key, e]) => (key === name || key.startsWith(`${name}.`)) && e.state === 'machine')
+    .filter(([key, e]) => (key === name || key.startsWith(`${name}.`)) && e.state === state)
     .map(([key]) => key)
 
 /** For a locale without a `locales.<code>` label: its name in Icelandic, as the admin is. */
@@ -191,13 +192,12 @@ function TranslationEditor({
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [touched, setTouched] = useState<string[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
-  // `saved` shows in the save button; an approval's message shows as text under it.
-  const [message, setMessage] = useState<{
-    tone: 'ok' | 'saved' | 'error'
-    text: string
-  } | null>(null)
+  // `saved` shows in the save button.
+  const [message, setMessage] = useState<{ tone: 'saved' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
+  // Read out by screen readers only: switching approval on or off shows nothing else.
+  const [announcement, setAnnouncement] = useState('')
 
   const load = () =>
     api.get(type, slug, locale).then(
@@ -234,32 +234,32 @@ function TranslationEditor({
     return isConflict(err) ? t('errors.conflict') : t('errors.saveFailed')
   }
 
-  async function send(approve: string[] = []) {
+  async function send(approval?: { approve?: string[]; unapprove?: string[]; announce: string }) {
     if (!doc) return
     setMessage(null)
+    setAnnouncement('')
     setBusy(true)
-    setSaving(approve.length === 0)
+    setSaving(!approval)
     try {
-      // Approving alone sends the stored texts, so unsaved edits elsewhere aren't saved by it.
-      const data = approve.length ? doc.data : values
+      // Changing an approval alone sends the stored texts, so unsaved edits elsewhere aren't
+      // saved by it.
       await api.update(type, slug, {
         status: doc.status,
         locale,
-        data,
-        approve,
+        data: approval ? doc.data : values,
+        approve: approval?.approve,
+        unapprove: approval?.unapprove,
         updatedAt: doc.updatedAt,
       })
       const fresh = await api.get(type, slug, locale)
       setDoc(fresh)
-      if (approve.length === 0) {
+      if (approval) {
+        setAnnouncement(approval.announce)
+      } else {
         setValues(fresh.data)
         setTouched([])
+        setMessage({ tone: 'saved', text: t('editor.saved') })
       }
-      setMessage(
-        approve.length
-          ? { tone: 'ok', text: t('translation.approved') }
-          : { tone: 'saved', text: t('editor.saved') },
-      )
     } catch (err) {
       if (isConflict(err)) {
         // The row moved on since it was loaded, most often because saving the default locale
@@ -303,29 +303,54 @@ function TranslationEditor({
 
   const input = ([name, field]: [string, Field]) => {
     const state = touched.includes(name) ? undefined : stateOf(translations, name)
-    const machine = machineKeys(translations, name)
+    const label = t(fieldLabelKeys(owner, name), { ns: 'cms' })
+    // Only a text the machine wrote or a person approved has a switch. One being edited
+    // keeps its place in the row but hides, as saving it makes it reviewed anyway.
+    const switchable = state === 'machine' || state === 'reviewed'
+    const toggle = (on: boolean) => {
+      if (busy) return
+      void (on
+        ? send({
+            approve: keysIn(translations, name, 'machine'),
+            announce: t('translation.announce.approved', { field: label }),
+          })
+        : send({
+            unapprove: keysIn(translations, name, 'reviewed'),
+            announce: t('translation.announce.undone', { field: label }),
+          }))
+    }
     return (
-      <div key={name} className="gap-2 flex flex-col">
-        {state && state !== 'reviewed' && (
-          <div className="gap-2 flex flex-wrap items-center">
-            <span className={state === 'machine' ? 'vs-badge vs-badge-warn' : 'vs-badge'}>
-              {t(`translation.state.${state}`)}
-            </span>
-            {state === 'machine' && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void send(machine)}
-                className="vs-link underline"
-                aria-label={t('translation.approveField', {
-                  field: t(fieldLabelKeys(owner, name), { ns: 'cms' }),
-                })}
-              >
-                {t('translation.approve')}
-              </button>
+      <div
+        key={name}
+        className="vs-approval gap-2 flex flex-col"
+        data-approval={state === 'reviewed' ? 'ok' : state === 'machine' ? 'warn' : undefined}
+      >
+        <div
+          className={touched.includes(name) ? 'invisible' : undefined}
+          inert={touched.includes(name)}
+        >
+          <div className="gap-2 flex items-center justify-between">
+            {state && !switchable ? (
+              <span className="vs-badge">{t(`translation.state.${state}`)}</span>
+            ) : (
+              <span />
             )}
+            <label className="vs-switchrow">
+              <span aria-hidden="true">{t('translation.reviewed')}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="vs-switch"
+                checked={state === 'reviewed'}
+                aria-disabled={busy || !switchable}
+                aria-label={t('translation.reviewedField', { field: label })}
+                onChange={(e) => {
+                  if (switchable) toggle(e.target.checked)
+                }}
+              />
+            </label>
           </div>
-        )}
+        </div>
         <FieldInput
           owner={owner}
           name={name}
@@ -340,7 +365,7 @@ function TranslationEditor({
           onChange={(value) => {
             setValues((v) => ({ ...v, [name]: value }))
             setTouched((list) => (list.includes(name) ? list : [...list, name]))
-            // Any change takes "Vistað" (or an approval's message) away. An error stays.
+            // Any change takes "Vistað" away. An error stays.
             setMessage((m) => (m?.tone === 'error' ? m : null))
           }}
         />
@@ -364,6 +389,13 @@ function TranslationEditor({
         <div className="vs-col">
           <div className="vs-card">
             <p className="vs-sub">{t('translation.help')}</p>
+            <p className="vs-help">
+              {t('translation.reviewedHelp')} <strong>{t('translation.reviewedSource')}</strong>{' '}
+              {t('translation.clearHint')}
+            </p>
+            <div aria-live="polite" className="sr-only">
+              {announcement}
+            </div>
             <div className="gap-2 flex flex-col">
               <SaveButton
                 state={saving ? 'saving' : message?.tone === 'saved' ? 'saved' : 'idle'}
@@ -373,13 +405,7 @@ function TranslationEditor({
               />
               <p
                 role="status"
-                className={
-                  message?.tone === 'error'
-                    ? 'vs-error'
-                    : message?.tone === 'ok'
-                      ? 'text-sm text-vs-ok'
-                      : 'sr-only'
-                }
+                className={message?.tone === 'error' ? 'vs-error' : 'sr-only'}
               >
                 {message?.text}
               </p>

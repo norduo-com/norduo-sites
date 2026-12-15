@@ -119,9 +119,15 @@
     "auto": "Enski textinn er vélþýddur eftir hverja vistun á íslensku.",
     "help": "Hér breytirðu bara textunum. Myndir og aðrar stillingar fylgja íslensku útgáfunni.",
     "saveSourceFirst": "Vistaðu íslenska textann fyrst. Þá verður til ensk vélþýðing.",
-    "approve": "Samþykkja",
-    "approveField": "Samþykkja þýðingu á „{{field}}“",
-    "approved": "Þýðing samþykkt",
+    "reviewed": "Yfirfarið",
+    "reviewedField": "{{field}}: Yfirfarið",
+    "reviewedHelp": "Gestir sjá enska textann strax, hvort sem hann er yfirfarinn eða ekki. Appelsínugul rönd þýðir að enginn hefur farið yfir hann, græn að hann er yfirfarinn. Merkið sést bara hér og að taka það af breytir engum texta.",
+    "reviewedSource": "Breytist íslenski textinn er sá enski þýddur upp á nýtt, líka þótt hann sé yfirfarinn.",
+    "clearHint": "Til að fá nýja vélþýðingu má tæma reitinn og vista.",
+    "announce": {
+      "approved": "Þýðing á „{{field}}“ yfirfarin",
+      "undone": "Merkið tekið af „{{field}}“. Textinn er óbreyttur."
+    },
     "changedMeanwhile": "Enska útgáfan breyttist á meðan, til dæmis við vélþýðingu. Þínar breytingar eru enn hér. Vistaðu aftur til að halda þeim.",
     "state": {
       "machine": "Óyfirfarið",

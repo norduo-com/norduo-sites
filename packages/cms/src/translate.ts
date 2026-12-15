@@ -248,7 +248,9 @@ export function planLocale(
 /**
  * A locale's row after an editor saved it. Only translatable texts are taken from `sent`;
  * everything else follows the source. A changed text counts as reviewed; one cleared is
- * translated again; `approve` marks machine translations as reviewed.
+ * translated again; `approve` marks machine translations as reviewed, and `unapprove` marks
+ * reviewed ones as machine again. Neither changes the text: a reviewed text could have been
+ * written by a person, and the machine draft it replaced isn't kept.
  */
 export function editLocale(
   fields: Fields,
@@ -256,6 +258,7 @@ export function editLocale(
   prev: LocaleRow,
   sent: Record<string, unknown>,
   approve: readonly string[] = [],
+  unapprove: readonly string[] = [],
 ): LocaleRow & { todo: string[] } {
   const plan = planLocale(fields, source, prev)
   for (const leaf of translatableLeaves(fields, source)) {
@@ -276,6 +279,8 @@ export function editLocale(
       }
     } else if (approve.includes(leaf.key) && entry.state === 'machine') {
       plan.translations[leaf.key] = { ...entry, state: 'reviewed' }
+    } else if (unapprove.includes(leaf.key) && entry.state === 'reviewed') {
+      plan.translations[leaf.key] = { ...entry, state: 'machine' }
     }
   }
   return plan

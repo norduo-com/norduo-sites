@@ -59,6 +59,8 @@ export function adminApi(base: string) {
         locale?: string
         /** Keys of machine translations to mark as reviewed. */
         approve?: string[]
+        /** Keys of reviewed texts to mark as machine translations again. */
+        unapprove?: string[]
         /**
          * The `updatedAt` of the row that was loaded (null if there was none). The save is
          * refused with a conflict if the row has changed since.

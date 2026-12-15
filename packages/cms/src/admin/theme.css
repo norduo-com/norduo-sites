@@ -524,6 +524,24 @@
   .vs-switch:checked::after {
     transform: translateX(18px);
   }
+  .vs-switch[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.4;
+  }
+  /*
+   * A translated text's approval, drawn as a coloured edge on its inputs: orange while a
+   * machine wrote it and nobody has checked, green once someone has. Texts waiting for a
+   * translation have none.
+   */
+  .vs-approval[data-approval] :is(.vs-input, .vs-rte) {
+    border-left-width: 5px;
+  }
+  .vs-approval[data-approval='ok'] :is(.vs-input, .vs-rte) {
+    border-left-color: var(--color-vs-ok);
+  }
+  .vs-approval[data-approval='warn'] :is(.vs-input, .vs-rte) {
+    border-left-color: var(--color-orange-500);
+  }
   /*
    * Checkboxes as pills (.vs-pill) and radios as a segmented control (.vs-seg). The real
    * input covers its label, unseen, so it keeps its role, name and keyboard behaviour.

@@ -136,6 +136,18 @@ describe('machine translation on save', () => {
     expect((await t.english(slug)).translations?.name?.state).toBe('reviewed')
   })
 
+  it('takes the approval off a translation without changing it', async () => {
+    const t = setup(dictionary({}).translate)
+    const slug = await t.create({ name: 'Kranabíll' })
+    const en = await t.english(slug)
+    await t.save(slug, en.data, { locale: 'en', approve: ['name'] })
+    const approved = await t.english(slug)
+    await t.save(slug, approved.data, { locale: 'en', unapprove: ['name'] })
+    const after = await t.english(slug)
+    expect(after.translations?.name?.state).toBe('machine')
+    expect(after.data).toEqual(approved.data)
+  })
+
   it('translates only texts whose Icelandic changed', async () => {
     const d = dictionary({})
     const t = setup(d.translate)

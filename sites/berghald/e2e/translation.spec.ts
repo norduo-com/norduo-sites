@@ -20,7 +20,7 @@ async function waitForTranslation(page: Page, name: string) {
 }
 
 // Local builds use the fake translator (TRANSLATOR=fake): "[en] <Icelandic>".
-test('saving Icelandic fills the English as Óyfirfarið; editing the English clears it', async ({
+test('saving Icelandic fills the English as unreviewed; editing the English reviews it', async ({
   page,
 }) => {
   const name = unique('Kranabíll')
@@ -43,24 +43,26 @@ test('saving Icelandic fills the English as Óyfirfarið; editing the English cl
       },
     )
   }).toPass()
-  await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(1)
+  const reviewed = english.getByRole('switch', { name: 'Heiti: Yfirfarið', exact: true })
+  await expect(reviewed).not.toBeChecked()
 
   await english.getByRole('textbox', { name: 'Heiti', exact: true }).fill('Crane truck')
-  await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(0)
+  // While it is being edited the switch hides: saving makes the text reviewed.
+  await expect(reviewed).toBeHidden()
   await english.getByRole('button', { name: 'Vista', exact: true }).click()
   await expect(english.getByRole('status')).toHaveText('Vistað')
   await expect(english.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(
     'Crane truck',
   )
-  await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(0)
+  await expect(reviewed).toBeChecked()
 
-  // Still clear after reopening: the server stored it as reviewed.
+  // Still reviewed after reopening: the server stored it so.
   await page.getByRole('tab', { name: 'Íslenska', exact: true }).click()
   await page.getByRole('tab', { name: 'Enska', exact: true }).click()
   await expect(english.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(
     'Crane truck',
   )
-  await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(0)
+  await expect(reviewed).toBeChecked()
 })
 
 test('the English form has the Icelandic columns, and unsaved work in either language survives a switch', async ({
@@ -180,7 +182,9 @@ test('the English form has the search engine texts, and they save', async ({ pag
   await expect(seo.getByLabel('Titill', { exact: true })).toHaveValue('Garden project')
 })
 
-test('approving a machine translation clears Óyfirfarið without changing it', async ({ page }) => {
+test('approving a machine translation, and undoing it, leaves the text as it is', async ({
+  page,
+}) => {
   const name = unique('Smágrafa')
   await page.goto('/vefstjorn/equipment')
   await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
@@ -189,15 +193,26 @@ test('approving a machine translation clears Óyfirfarið without changing it', 
   await expect(page.getByRole('status')).toHaveText('Vistað')
 
   const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
+  const reviewed = english.getByRole('switch', { name: 'Heiti: Yfirfarið', exact: true })
+  const heiti = english.getByRole('textbox', { name: 'Heiti', exact: true })
+  const live = english.locator('[aria-live="polite"]')
+  // Open until the machine translation has arrived: Óyfirfarið, so the switch is off.
   await expect(async () => {
     await page.getByRole('tab', { name: 'Íslenska', exact: true }).click()
     await page.getByRole('tab', { name: 'Enska', exact: true }).click()
-    await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(1, { timeout: 1000 })
+    await expect(reviewed).not.toBeChecked({ timeout: 1000 })
+    await expect(heiti).toHaveValue(`[en] ${name}`, { timeout: 1000 })
   }).toPass()
-  await english.getByRole('button', { name: 'Samþykkja þýðingu á „Heiti“', exact: true }).click()
-  await expect(english.getByRole('status')).toHaveText('Þýðing samþykkt')
   await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(0)
-  await expect(english.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(
-    `[en] ${name}`,
-  )
+
+  await reviewed.click()
+  await expect(live).toHaveText('Þýðing á „Heiti“ yfirfarin')
+  await expect(reviewed).toBeChecked()
+  await expect(heiti).toHaveValue(`[en] ${name}`)
+
+  // Undoing says nothing on the page, only to screen readers, and keeps the text.
+  await reviewed.click()
+  await expect(live).toHaveText('Merkið tekið af „Heiti“. Textinn er óbreyttur.')
+  await expect(reviewed).not.toBeChecked()
+  await expect(heiti).toHaveValue(`[en] ${name}`)
 })

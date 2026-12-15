@@ -29,6 +29,8 @@ export const saveInput = z.object({
   data: z.record(z.string(), z.unknown()),
   /** Translated locales only: keys of machine translations an editor approved. */
   approve: z.array(z.string().max(200)).max(500).optional(),
+  /** Translated locales only: keys of reviewed texts an editor took the approval off. */
+  unapprove: z.array(z.string().max(200)).max(500).optional(),
   /**
    * The `updatedAt` of the row the editor loaded. The save is refused with 409 `conflict` if
    * the row has changed since; null means the editor loaded none, so it must not exist yet.
@@ -313,7 +315,7 @@ async function planSave(
     const prev = own
       ? { data: own.data, translations: own.translations ?? {} }
       : planLocale(fields, source.data, null)
-    const edited = editLocale(fields, source.data, prev, input.data, input.approve)
+    const edited = editLocale(fields, source.data, prev, input.data, input.approve, input.unapprove)
     const data = schemaOf(fields).safeParse(edited.data)
     if (!data.success) return { error: 422, issues: z.treeifyError(data.error) }
     return {
