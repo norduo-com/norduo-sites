@@ -173,6 +173,7 @@ export default function Project({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation('site')
   const { workPeriod, services, items, prev, next } = loaderData
   const month = (n: number) => t(`projects.months.${String(n)}`)
+  const period = workPeriod && periodText(workPeriod, month)
   const facts: { label: string; value: ReactNode }[] = [
     ...(services.length === 0
       ? []
@@ -192,14 +193,7 @@ export default function Project({ loaderData }: Route.ComponentProps) {
             ),
           },
         ]),
-    ...(workPeriod
-      ? [
-          {
-            label: t('projects.period'),
-            value: periodText(workPeriod, month),
-          },
-        ]
-      : []),
+    ...(period ? [{ label: t('projects.period'), value: period }] : []),
   ]
 
   return (

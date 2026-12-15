@@ -34,6 +34,15 @@ describe('periodText', () => {
   })
 })
 
+describe('a period stored before the content script ran', () => {
+  const old = { from: 5, to: 8 } as unknown as { from: string; to: string }
+
+  it('is left out, not an error', () => {
+    expect(periodText(old, name)).toBeUndefined()
+    expect(periodYear(old)).toBeUndefined()
+  })
+})
+
 describe('periodYear', () => {
   it('is the year the work ended', () => {
     expect(periodYear({ from: '2024-11', to: '2025-02' })).toBe(2025)

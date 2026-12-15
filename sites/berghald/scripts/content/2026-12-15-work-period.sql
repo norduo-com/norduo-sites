@@ -33,7 +33,8 @@ SET data = json_remove(
         )
       )
     )
-    WHEN json_type(data, '$.workPeriod') IS NULL AND json_type(data, '$.year') = 'integer'
+    WHEN (json_type(data, '$.workPeriod') IS NULL OR json_type(data, '$.workPeriod') = 'null')
+      AND json_type(data, '$.year') = 'integer'
     THEN json_set(
       data,
       '$.workPeriod',

@@ -44,8 +44,22 @@ function MonthYearInput({
   const [cursor, setCursor] = useState({ year: fallbackYear, month: 1 })
   /** Move focus into the months after the next render (opening, or an arrow past the year). */
   const focusMonth = useRef(false)
+  const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const months = useRef<(HTMLButtonElement | null)[]>([])
+
+  // Close on a press outside (also a tap on a phone) or when Tab leaves, so a panel never stays
+  // open behind the next one. Pressing the toggle is left to the toggle.
+  useEffect(() => {
+    if (!open) return
+    const away = (e: Event) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', away)
+    return () => {
+      document.removeEventListener('pointerdown', away)
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open || !focusMonth.current) return
@@ -119,7 +133,14 @@ function MonthYearInput({
 
   const valueId = `${id}-value`
   return (
-    <div className="vs-monthpick">
+    <div
+      ref={root}
+      className="vs-monthpick"
+      onBlur={(e) => {
+        const next = e.relatedTarget
+        if (open && next instanceof Node && !e.currentTarget.contains(next)) setOpen(false)
+      }}
+    >
       <span id={`${id}-label`} className="vs-label">
         {label}
       </span>

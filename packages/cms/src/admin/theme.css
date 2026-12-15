@@ -617,7 +617,7 @@
   /* A month and year picker (monthYearRange): a button, and a panel of months under it. */
   .vs-monthpick-range {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
     align-items: start;
     gap: var(--spacing-grid);
   }
@@ -671,9 +671,9 @@
     border: 1px solid var(--color-vs-border);
     border-radius: 999px;
     background: var(--color-vs-surface);
-    padding: 0 6px;
+    padding: 0 4px;
     color: var(--color-vs-ink);
-    font-size: 15px;
+    font-size: 14px;
     cursor: pointer;
     transition:
       background-color var(--vs-fade),
