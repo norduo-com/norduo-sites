@@ -325,32 +325,35 @@ function TranslationEditor({
         className="vs-approval gap-2 flex flex-col"
         data-approval={state === 'reviewed' ? 'ok' : state === 'machine' ? 'warn' : undefined}
       >
-        <div
-          className={touched.includes(name) ? 'invisible' : undefined}
-          inert={touched.includes(name)}
-        >
-          <div className="gap-2 flex items-center justify-between">
-            {state && !switchable ? (
-              <span className="vs-badge">{t(`translation.state.${state}`)}</span>
-            ) : (
-              <span />
-            )}
-            <label className="vs-switchrow">
-              <span aria-hidden="true">{t('translation.reviewed')}</span>
-              <input
-                type="checkbox"
-                role="switch"
-                className="vs-switch"
-                checked={state === 'reviewed'}
-                aria-disabled={busy || !switchable}
-                aria-label={t('translation.reviewedField', { field: label })}
-                onChange={(e) => {
-                  if (switchable) toggle(e.target.checked)
-                }}
-              />
-            </label>
+        {/* A text without a translation entry (nothing to review yet) has no row at all. */}
+        {stateOf(translations, name) && (
+          <div
+            className={touched.includes(name) ? 'invisible' : undefined}
+            inert={touched.includes(name)}
+          >
+            <div className="gap-2 flex items-center justify-between">
+              {state && !switchable ? (
+                <span className="vs-badge">{t(`translation.state.${state}`)}</span>
+              ) : (
+                <span />
+              )}
+              <label className="vs-switchrow">
+                <span aria-hidden="true">{t('translation.reviewed')}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="vs-switch"
+                  checked={state === 'reviewed'}
+                  aria-disabled={busy || !switchable}
+                  aria-label={t('translation.reviewedField', { field: label })}
+                  onChange={(e) => {
+                    if (switchable) toggle(e.target.checked)
+                  }}
+                />
+              </label>
+            </div>
           </div>
-        </div>
+        )}
         <FieldInput
           owner={owner}
           name={name}
