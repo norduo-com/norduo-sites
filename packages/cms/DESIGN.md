@@ -147,7 +147,7 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 - Radios and checkboxes stay real inputs, restyled, so keyboards and screen readers work as before.
 - Icons are in `Icon.tsx` and are decoration: the control carries the name.
 - Deleting asks first, in place.
-- Loading always uses `Loading`, never bare text. `card` stands in for a screen's main card (24rem), `fill` for a list inside a box (12rem), `field` for one input (46px), so the content that arrives moves little. The spinner turns only when motion is not reduced; under reduced motion it stands still and "Hleður…" shows beside it (otherwise it is read out only).
+- Loading always uses `Loading`, never bare text. `card` stands in for a screen's main card (24rem), `fill` for a list inside a box (12rem), `field` for one input (46px, the least a many-choice list will take), so the content that arrives moves little. The spinner turns only when motion is not reduced; under reduced motion it stands still and "Hleður…" shows beside it (otherwise it is read out only).
 
 ## Áskrift
 

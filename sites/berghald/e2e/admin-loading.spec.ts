@@ -33,7 +33,7 @@ test('the spinner stands still and shows its text under reduced motion', async (
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/vefstjorn/projects')
 
-  const loading = page.getByRole('status')
+  const loading = page.getByRole('status').filter({ hasText: /^Hleður…$/ })
   await expect(loading).toBeVisible()
   await expect(loading.getByText('Hleður…', { exact: true })).toBeVisible()
   const animation = await loading
@@ -48,7 +48,10 @@ test('the spinner turns when motion is allowed', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.goto('/vefstjorn/projects')
 
-  const spinner = page.getByRole('status').locator('.vs-spinner')
+  const spinner = page
+    .getByRole('status')
+    .filter({ hasText: /^Hleður…$/ })
+    .locator('.vs-spinner')
   await expect(spinner).toBeVisible()
   const animation = await spinner.evaluate((el) => getComputedStyle(el).animationName)
   expect(animation).toBe('vs-spin')

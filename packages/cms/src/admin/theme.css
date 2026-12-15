@@ -1001,6 +1001,7 @@
 /* Loading: a spinner that keeps the room the content will take. */
 @layer components {
   .vs-loading {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1068,7 +1069,7 @@
 }
 @keyframes vs-spin {
   to {
-    rotate: 360deg;
+    transform: rotate(360deg);
   }
 }
 
