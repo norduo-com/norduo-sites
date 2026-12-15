@@ -1,7 +1,23 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 
 /** The local D1 persists between runs, so every item gets a name no other run uses. */
 const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
+
+/**
+ * Waits until the machine translation that follows a first save has landed, so a later English
+ * save isn't overwritten by it; ends on the English tab. Local builds use the fake translator.
+ */
+async function waitForTranslation(page: Page, name: string) {
+  const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
+  await expect(async () => {
+    await page.getByRole('tab', { name: 'Íslenska', exact: true }).click()
+    await page.getByRole('tab', { name: 'Enska', exact: true }).click()
+    await expect(english.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(
+      `[en] ${name}`,
+      { timeout: 1000 },
+    )
+  }).toPass()
+}
 
 // Local builds use the fake translator (TRANSLATOR=fake): "[en] <Icelandic>".
 test('saving Icelandic fills the English as Óyfirfarið; editing the English clears it', async ({
@@ -74,7 +90,7 @@ test('the English form has the Icelandic columns, and unsaved work in either lan
   }
 
   expect(await besideField(icelandic)).toBe(true)
-  await tab('Enska').click()
+  await waitForTranslation(page, name)
   await expect(heiti(english)).toBeVisible()
   expect(await besideField(english)).toBe(true)
 
@@ -137,6 +153,29 @@ test('English edits kept across a switch are not lost when saving Icelandic move
     await expect(english.getByRole('status')).toHaveText('Vistað', { timeout: 1500 })
   }).toPass()
   await expect(heiti).toHaveValue('Roller')
+})
+
+test('the English form has the search engine texts, and they save', async ({ page }) => {
+  const name = unique('Verkefni')
+  await page.setViewportSize({ width: 1800, height: 1000 })
+  await page.goto('/vefstjorn/projects/_new')
+  await page.getByLabel('Heiti').fill(name)
+  // A text with no Icelandic has no English either, so the Icelandic title comes first.
+  await page.getByLabel('Titill', { exact: true }).fill('Garðverkefni')
+  await page.getByRole('button', { name: 'Vista', exact: true }).click()
+  await expect(page.getByRole('status')).toHaveText('Vistað')
+
+  const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
+  await waitForTranslation(page, name)
+  const seo = english.getByRole('group', { name: 'Leitarvélar og deiling', exact: true })
+  await expect(seo).toBeVisible()
+  await seo.getByLabel('Titill', { exact: true }).fill('Garden project')
+  await english.getByRole('button', { name: 'Vista', exact: true }).click()
+  await expect(english.getByRole('status')).toHaveText('Vistað')
+
+  await page.getByRole('tab', { name: 'Íslenska', exact: true }).click()
+  await page.getByRole('tab', { name: 'Enska', exact: true }).click()
+  await expect(seo.getByLabel('Titill', { exact: true })).toHaveValue('Garden project')
 })
 
 test('approving a machine translation clears Óyfirfarið without changing it', async ({ page }) => {

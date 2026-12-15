@@ -361,6 +361,11 @@ function TranslationEditor({
               </p>
             </div>
           </div>
+          {layout.side.map((entry) => (
+            <div key={entry[0]} className="vs-card vs-section">
+              {input(entry)}
+            </div>
+          ))}
           {aside}
         </div>
       </div>
