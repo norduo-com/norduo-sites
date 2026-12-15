@@ -409,10 +409,11 @@ function MediaCard({
             setSaved(false)
           }}
           onKeyDown={(e) => {
-            // Enter saves, as it did when this was a single-line field.
+            // Enter saves, as it did when this was a single-line field. Not while a save is
+            // running or when the key is held down: requestSubmit() skips the disabled button.
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
-              e.currentTarget.form?.requestSubmit()
+              if (!busy && !e.repeat) e.currentTarget.form?.requestSubmit()
             }
           }}
           className={`${inputClass} vs-input-sm`}
