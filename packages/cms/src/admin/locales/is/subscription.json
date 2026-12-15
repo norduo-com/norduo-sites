@@ -3,6 +3,13 @@
   "intro": "Hýsing, viðhald og uppfærslur á vefnum.",
   "forbidden": "Aðeins stjórnendur sjá áskriftina.",
   "none": "Engin áskrift er skráð enn.",
+  "dev": {
+    "label": "Prufustaða",
+    "choose": "Veldu stöðu",
+    "busy": "Hleð prufugögnum…",
+    "failed": "Tókst ekki að hlaða prufugögnum. Sjá þróunarþjóninn.",
+    "note": "Aðeins í þróun. Staðbundin prufugögn."
+  },
   "months": {
     "1": "janúar",
     "2": "febrúar",

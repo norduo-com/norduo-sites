@@ -13,6 +13,8 @@
   ],
   "compilerOptions": {
     "types": ["vite/client", "node"],
+    // vite.config.ts names the file it imports, as Vite's native config loader requires.
+    "allowImportingTsExtensions": true,
     "rootDirs": [".", "./.react-router/types"],
     "paths": { "~/*": ["./app/*"] }
   }

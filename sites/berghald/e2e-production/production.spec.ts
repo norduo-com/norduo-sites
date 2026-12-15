@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { SEED_ADMIN, SEED_EDITOR } from '@norduo/billing/seed'
@@ -68,6 +68,36 @@ test.describe('Áskrift behind Access', () => {
     const editor = { ...(await accessHeaders()), 'x-dev-user': SEED_ADMIN }
     expect(await get('session', editor)).toEqual({ status: 200, body: { subscription: false } })
     expect((await get('subscription', editor)).status).toBe(403)
+  })
+})
+
+test.describe('the local state picker on Áskrift', () => {
+  const DEV_ROUTE = '/__dev/billing-seed'
+
+  test('is not in the build, and its route is not served', async ({ page, request }) => {
+    // The route is a Vite dev-server plugin, so a built Worker has nothing at it.
+    const get = await request.get(DEV_ROUTE)
+    expect(get.status()).toBe(404)
+    expect(await get.text()).not.toContain('"states"')
+    const post = await request.post(`${DEV_ROUTE}?state=failed3`, {
+      headers: { 'x-dev-billing': '1' },
+    })
+    expect(post.ok()).toBe(false)
+
+    // The screen an administrator opens has no picker...
+    await page.setExtraHTTPHeaders(await accessHeaders(SEED_ADMIN))
+    await page.goto('/vefstjorn/subscription')
+    await expect(page.getByRole('heading', { name: 'Áskrift', exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Greiðslukort' })).toBeVisible()
+    await expect(page.getByLabel('Prufustaða')).toHaveCount(0)
+
+    // ...and the code that would call the route is not shipped at all.
+    const assets = join(import.meta.dirname, '..', 'build/client/assets')
+    const scripts = (await readdir(assets)).filter((name) => name.endsWith('.js'))
+    expect(scripts.length).toBeGreaterThan(0)
+    for (const name of scripts) {
+      expect(await readFile(join(assets, name), 'utf8'), name).not.toContain('billing-seed')
+    }
   })
 })
 

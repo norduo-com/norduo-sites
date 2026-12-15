@@ -5,6 +5,7 @@ import type { SubscriptionView } from '../../subscription'
 import { type AdminApi, ApiError } from '../api'
 import { PageHead } from '../PageHead'
 import { Cards } from './Cards'
+import { DevStates } from './DevStates'
 import { History } from './History'
 import { NextPayment } from './NextPayment'
 import { Perks } from './Perks'
@@ -36,12 +37,16 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
   const { t } = useTranslation('vefstjorn')
   const [view, setView] = useState<SubscriptionView | null>(null)
   const [error, setError] = useState<'forbidden' | 'none' | 'failed' | null>(null)
+  // Bumped to load the screen again: the local state picker has changed the data under it.
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     let live = true
     api.subscription().then(
       (data) => {
-        if (live) setView(data)
+        if (!live) return
+        setError(null)
+        setView(data)
       },
       (err: unknown) => {
         const status = err instanceof ApiError ? err.status : 0
@@ -51,11 +56,20 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
     return () => {
       live = false
     }
-  }, [api])
+  }, [api, version])
 
   return (
     <div className="max-w-6xl @container flex flex-col gap-grid">
       <PageHead heading={t('subscription.title')} sub={t('subscription.intro')} />
+
+      {/* A build replaces the flag with `false`, so none of this ships. */}
+      {import.meta.env.DEV && (
+        <DevStates
+          onSeeded={() => {
+            setVersion((v) => v + 1)
+          }}
+        />
+      )}
 
       {error && (
         <p role="alert">

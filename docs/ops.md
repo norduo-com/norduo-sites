@@ -62,6 +62,8 @@ pnpm --filter berghald billing:seed active   # or noCard, failed1, failed3, lock
 
 The data is made up. The seed replaces everything, and only works on a local database. There is no Access locally, so Vefstjórn treats you as `admin@example.com`, an administrator; a request with the header `x-dev-user: editor@example.com` is an editor.
 
+**Switching state with `pnpm dev` running.** Reseeding works while the dev server runs, without a restart: billing's local D1 is read per request, so the next load of Áskrift shows the new data. `pnpm billing:seed <state>` does it from another terminal, and Áskrift has a bar with a dropdown (Prufustaða) that does the same and reloads the screen (about 3 seconds). The bar exists only under `vite dev` in a checkout with `.dev.vars`: the route behind it is a Vite plugin (`scripts/billing-dev.ts`), and the screen renders the bar only behind `import.meta.env.DEV`, which a build replaces with `false`. So no build, PR preview or deploy has either, and the production-mode smoke test checks that. The dropdown starts on the state this dev server last seeded, or blank. A reseed through `billing:seed` is not seen by the dropdown until the next switch.
+
 **Before billing goes live** (owner, in this order):
 
 1. Turn on Workers Paid ([#199](https://github.com/norduo-com/norduo-sites/issues/199)).
