@@ -419,7 +419,7 @@ function MediaCard({
           className={`${inputClass} vs-input-sm`}
         />
         <p id={countId} className="vs-help">
-          {t('media.altLeft', { left: ALT_MAX - alt.length })}
+          {t('media.altLeft', { count: ALT_MAX - alt.length })}
         </p>
         <div className="gap-2 flex flex-wrap items-center">
           <SaveButton
