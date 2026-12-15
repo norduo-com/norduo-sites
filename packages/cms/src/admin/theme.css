@@ -614,6 +614,91 @@
     outline: 2px solid var(--color-vs-ink);
     outline-offset: 2px;
   }
+  /* A month and year picker (monthYearRange): a button, and a panel of months under it. */
+  .vs-monthpick-range {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    align-items: start;
+    gap: var(--spacing-grid);
+  }
+  .vs-monthpick {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .vs-monthpick-btn {
+    display: flex;
+    align-items: center;
+    text-align: left;
+    cursor: pointer;
+  }
+  .vs-monthpick-btn[data-invalid] {
+    border-color: var(--color-vs-danger);
+  }
+  .vs-monthpick-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: 1px solid var(--color-vs-border);
+    border-radius: var(--radius-img);
+    background: var(--color-vs-surface);
+    padding: 10px;
+  }
+  .vs-monthpick-year {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .vs-monthpick-step {
+    width: 44px;
+    padding: 0;
+    font-size: 20px;
+  }
+  .vs-monthpick-title {
+    font-size: 16px;
+    font-weight: 500;
+  }
+  .vs-monthpick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .vs-monthpick-month {
+    min-height: 44px;
+    min-width: 0;
+    border: 1px solid var(--color-vs-border);
+    border-radius: 999px;
+    background: var(--color-vs-surface);
+    padding: 0 6px;
+    color: var(--color-vs-ink);
+    font-size: 15px;
+    cursor: pointer;
+    transition:
+      background-color var(--vs-fade),
+      border-color var(--vs-fade),
+      color var(--vs-fade);
+  }
+  .vs-monthpick-month[aria-pressed='true'] {
+    border-color: var(--color-vs-ink);
+    background: var(--color-vs-ink);
+    color: white;
+    font-weight: 500;
+  }
+  .vs-monthpick-month:focus-visible {
+    outline: 2px solid var(--color-vs-ink);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    .vs-monthpick-month:hover:not([aria-pressed='true']) {
+      border-color: var(--color-vs-ink);
+      background: var(--color-vs-chip);
+    }
+  }
+  .vs-monthpick-clear {
+    align-self: flex-start;
+  }
   /* Fields that sit side by side where there is room: a group's, and runs of photos or lines. */
   .vs-fieldgrid {
     display: grid;
@@ -1115,7 +1200,8 @@
     }
     .vs-nav a[aria-current='page'],
     .vs-item[aria-current='true'],
-    .vs-pill[aria-selected='true'] {
+    .vs-pill[aria-selected='true'],
+    .vs-monthpick-month[aria-pressed='true'] {
       border: 3px solid Highlight;
     }
   }

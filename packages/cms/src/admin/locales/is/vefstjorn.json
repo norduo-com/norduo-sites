@@ -105,6 +105,7 @@
     "deleteFailed": "Ekki tókst að eyða. Reyndu aftur.",
     "deleteConflict": "Skjali sem notar myndina var breytt rétt í þessu. Myndinni var ekki eytt. Reyndu aftur.",
     "unauthorized": "Innskráning rann út. Endurhlaðið síðunni til að skrá þig inn aftur.",
+    "range": "Lok mega ekki vera á undan upphafi.",
     "tooFew": "Veldu að minnsta kosti {{min}}.",
     "email": "Sláðu inn gilt netfang, t.d. nafn@fyrirtaeki.is.",
     "url": "Sláðu inn fulla slóð sem byrjar á https://.",
@@ -154,9 +155,15 @@
   "relation": {
     "empty": "Ekkert til að velja enn."
   },
-  "monthRange": {
+  "monthYearRange": {
     "from": "Frá",
-    "to": "Til"
+    "to": "Til",
+    "choose": "Veldu mánuð",
+    "year": "Ár",
+    "previousYear": "Fyrra ár",
+    "nextYear": "Næsta ár",
+    "months": "Mánuðir ársins {{year}}",
+    "clear": "Hreinsa"
   },
   "months": {
     "1": "janúar",

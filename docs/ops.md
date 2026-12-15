@@ -218,6 +218,7 @@ One-off rewrites of stored content live in `sites/berghald/scripts/content/*.sql
 | -------------------------------- | ------------------------------ | ------------------------------ |
 | `2026-11-30-content-model.sql`   | not recorded (before this log) | not recorded (before this log) |
 | `2026-11-30-service-seasons.sql` | not recorded (before this log) | not recorded (before this log) |
+| `2026-12-15-work-period.sql`     | not run                        | not run                        |
 
 Both are safe to run again if unsure; record the run when you do.
 

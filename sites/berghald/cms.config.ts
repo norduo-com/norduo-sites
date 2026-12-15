@@ -8,7 +8,7 @@ import {
   group,
   image,
   link,
-  monthRange,
+  monthYearRange,
   multiSelect,
   relation,
   repeater,
@@ -20,7 +20,6 @@ import {
   text,
   toggle,
   url,
-  year,
 } from '@norduo/cms'
 
 import { BLOCK_ICONS, homeProjectWarnings, QUESTION_SETS, WEEKDAYS } from './app/content'
@@ -161,8 +160,7 @@ export default defineCms({
         body: richText({ i18n: true }),
         services: relation('services', { many: true }),
         photos: gallery(),
-        workPeriod: monthRange(),
-        year: year(),
+        workPeriod: monthYearRange(),
         showOnHome: toggle(),
         slug: slug({ from: 'title' }),
         seo: seo({ titleFrom: 'title', descriptionFrom: 'summary' }),
