@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { SubscriptionView } from '../../subscription'
 import { type AdminApi, ApiError } from '../api'
+import { PageHead } from '../PageHead'
 import { Cards } from './Cards'
 import { History } from './History'
 import { NextPayment } from './NextPayment'
@@ -54,10 +55,7 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
 
   return (
     <div className="max-w-6xl @container flex flex-col gap-grid">
-      <header>
-        <h1 className="text-3xl">{t('subscription.title')}</h1>
-        <p className="mt-1 text-neutral-600">{t('subscription.intro')}</p>
-      </header>
+      <PageHead heading={t('subscription.title')} sub={t('subscription.intro')} />
 
       {error && (
         <p role="alert">
