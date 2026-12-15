@@ -9,6 +9,7 @@ import { type AdminApi, ApiError, isConflict } from './api'
 import { useAdmin } from './context'
 import { Editor, type EditorProps } from './Editor'
 import { FieldInput } from './inputs'
+import { Loading } from './Loading'
 
 type Nested = Field & { fields?: Fields }
 
@@ -217,7 +218,7 @@ function TranslationEditor({
   }
 
   if (loadError) return <p role="alert">{t(loadError)}</p>
-  if (!doc) return <p>{t('list.loading')}</p>
+  if (!doc) return <Loading />
   const translations = doc.translations ?? {}
 
   const submit = (e: SyntheticEvent) => {

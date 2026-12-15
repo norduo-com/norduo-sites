@@ -8,6 +8,7 @@ import type { AdminApi } from './api'
 import { formatDay } from './dates'
 import type { EditorDoc, SavedDoc } from './Editor'
 import { Icon } from './Icon'
+import { Loading } from './Loading'
 import { Badges, ListMessages, Note, StatusTag } from './Notices'
 import { PageHead } from './PageHead'
 import { LocalizedEditor } from './TranslationEditor'
@@ -148,7 +149,7 @@ function SplitScreen({ api, name, collection, sub }: Props) {
                 {t('errors.loadFailed')}
               </p>
             )}
-            {!items && !loadError && <p className="p-cp">{t('list.loading')}</p>}
+            {!items && !loadError && <Loading size="fill" />}
             {items?.length === 0 && <p className="vs-sub p-cp">{t('list.empty')}</p>}
             {items && items.length > 0 && (
               <ul className="gap-0.5 flex flex-col">
@@ -245,7 +246,7 @@ function TableScreen({ api, name, collection, base }: Props) {
       <ListMessages notice={list.notice} warnings={list.warnings} />
       {list.note && <Note text={list.note} />}
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
-      {!items && !loadError && <p>{t('list.loading')}</p>}
+      {!items && !loadError && <Loading />}
       {items?.length === 0 && <p className="vs-sub">{t('list.empty')}</p>}
       {items && items.length > 0 && (
         <div className="vs-panel">
@@ -327,7 +328,7 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
         back={{ href: listHref, label: heading }}
       />
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
-      {!items && !loadError && <p>{t('list.loading')}</p>}
+      {!items && !loadError && <Loading />}
       {slug !== null && items && !found && !created && <p role="alert">{t('editor.notFound')}</p>}
       {current ? (
         <LocalizedEditor

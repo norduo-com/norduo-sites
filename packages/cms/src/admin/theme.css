@@ -998,6 +998,81 @@
   }
 }
 
+/* Loading: a spinner that keeps the room the content will take. */
+@layer components {
+  .vs-loading {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: var(--color-vs-muted);
+    font-size: 14px;
+  }
+  /* A screen's main card. */
+  .vs-loading-card {
+    min-height: 24rem;
+    border-radius: var(--radius-card);
+    background: var(--color-vs-surface);
+  }
+  /* A list inside a box that has its own surface. */
+  .vs-loading-fill {
+    min-height: 12rem;
+  }
+  /* The height of an input. */
+  .vs-loading-field {
+    min-height: 46px;
+    justify-content: flex-start;
+  }
+  .vs-loading-field .vs-spinner {
+    width: 18px;
+    height: 18px;
+  }
+  .vs-spinner {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    border: 2px solid var(--color-vs-border);
+    border-top-color: var(--color-vs-ink);
+    border-radius: 50%;
+  }
+  /* Read out, and shown only where the spinner stands still. */
+  .vs-loading-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .vs-spinner {
+      animation: vs-spin 0.8s linear infinite;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vs-loading-text {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+    }
+  }
+  @media (forced-colors: active) {
+    .vs-spinner {
+      border-color: GrayText;
+      border-top-color: CanvasText;
+    }
+  }
+}
+@keyframes vs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* Last, so these win over the rules above. */
 @layer components {
   @media (prefers-reduced-motion: reduce) {
