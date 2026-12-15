@@ -91,7 +91,7 @@ The sidebar is 264px wide. A tag has a 6px radius.
 | Current     | Menu: `accent` fill. List item: `chip` fill, weight 600                                  |
 | Disabled    | Half opacity (links 0.4), `not-allowed` or default cursor                                |
 | Invalid     | `aria-invalid` gives a `danger` border; `vs-error` under the field                       |
-| Loading     | "Hleður…" where the content will be                                                      |
+| Loading     | `Loading`: a ring spinner in a `role="status"` box that keeps the content's room         |
 | Empty       | One sentence in `muted` where the list would be, saying what is missing                  |
 | Busy        | The button is disabled and says what it is doing ("Vistar…")                             |
 | Saved       | A `role="status"` line by the button, `ok`; errors there in `danger`                     |
@@ -118,34 +118,36 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 
 ## Components
 
-| Class                                                      | Use                                                  |
-| ---------------------------------------------------------- | ---------------------------------------------------- |
-| `vs-head`, `vs-crumb`, `vs-sub`                            | The top of a screen                                  |
-| `vs-card`                                                  | A section of a screen                                |
-| `vs-btn`, `-sec`, `-danger`, `-danger-solid`, `-lg`, `-sm` | Buttons. One solid button per screen or card         |
-| `vs-link`, `-danger`                                       | A quiet action: move, remove, cancel                 |
-| `vs-input` (`inputClass`)                                  | Text fields, selects, textareas                      |
-| `vs-label`, `vs-help`, `vs-error`                          | Around a field                                       |
-| `vs-fieldgrid`                                             | Fields side by side where there is room              |
-| `vs-search`                                                | A search field with its icon                         |
-| `vs-switchrow` + `vs-switch`                               | A yes/no field                                       |
-| `vs-seg`                                                   | One of two or three (radios)                         |
-| `vs-pill`                                                  | Any of several (checkboxes), language tabs           |
-| `vs-rte`, `vs-tool`                                        | The rich text editor                                 |
-| `vs-badge`, `-ok`, `-warn`, `-info`                        | Tags                                                 |
-| `vs-banner`, `-warn`, `-danger`                            | A notice above a screen's content                    |
-| `vs-box`                                                   | One item of a repeater, a confirmation inside a card |
-| `vs-panel` + `vs-table`                                    | A table                                              |
-| `vs-menu` + `vs-item`                                      | A card of items to pick from                         |
-| `vs-rows` + `vs-row`                                       | Rows divided by hairlines, inside a card             |
-| `vs-photos` + `vs-photo`                                   | A grid of photos (4:3)                               |
-| `vs-stats` + `vs-stat`, `vs-shortcut`                      | The overview's counts and shortcuts                  |
+| Class                                                      | Use                                                   |
+| ---------------------------------------------------------- | ----------------------------------------------------- |
+| `vs-head`, `vs-crumb`, `vs-sub`                            | The top of a screen                                   |
+| `vs-card`                                                  | A section of a screen                                 |
+| `vs-btn`, `-sec`, `-danger`, `-danger-solid`, `-lg`, `-sm` | Buttons. One solid button per screen or card          |
+| `vs-link`, `-danger`                                       | A quiet action: move, remove, cancel                  |
+| `vs-input` (`inputClass`)                                  | Text fields, selects, textareas                       |
+| `vs-label`, `vs-help`, `vs-error`                          | Around a field                                        |
+| `vs-fieldgrid`                                             | Fields side by side where there is room               |
+| `vs-search`                                                | A search field with its icon                          |
+| `vs-switchrow` + `vs-switch`                               | A yes/no field                                        |
+| `vs-seg`                                                   | One of two or three (radios)                          |
+| `vs-pill`                                                  | Any of several (checkboxes), language tabs            |
+| `vs-rte`, `vs-tool`                                        | The rich text editor                                  |
+| `vs-badge`, `-ok`, `-warn`, `-info`                        | Tags                                                  |
+| `vs-banner`, `-warn`, `-danger`                            | A notice above a screen's content                     |
+| `vs-box`                                                   | One item of a repeater, a confirmation inside a card  |
+| `vs-panel` + `vs-table`                                    | A table                                               |
+| `vs-menu` + `vs-item`                                      | A card of items to pick from                          |
+| `vs-rows` + `vs-row`                                       | Rows divided by hairlines, inside a card              |
+| `vs-photos` + `vs-photo`                                   | A grid of photos (4:3)                                |
+| `vs-stats` + `vs-stat`, `vs-shortcut`                      | The overview's counts and shortcuts                   |
+| `vs-loading` (`Loading`), `-card`, `-fill`, `-field`       | A spinner while data loads, sized to what replaces it |
 
 - Buttons are 44px tall (`-lg` 52, `-sm` 36) and lift 1px on hover.
 - Inputs are at least 46px tall.
 - Radios and checkboxes stay real inputs, restyled, so keyboards and screen readers work as before.
 - Icons are in `Icon.tsx` and are decoration: the control carries the name.
 - Deleting asks first, in place.
+- Loading always uses `Loading`, never bare text. `card` stands in for a screen's main card (24rem), `fill` for a list inside a box (12rem), `field` for one input (46px), so the content that arrives moves little. The spinner turns only when motion is not reduced; under reduced motion it stands still and "Hleður…" shows beside it (otherwise it is read out only).
 
 ## Áskrift
 

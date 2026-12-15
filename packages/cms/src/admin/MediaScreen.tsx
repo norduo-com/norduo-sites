@@ -8,6 +8,7 @@ import { imageUrl, videoUrl } from '../media'
 import type { AdminMedia, MediaUseRef, MediaUses } from '../server'
 import { type AdminApi, ApiError, isConflict } from './api'
 import { Icon } from './Icon'
+import { Loading } from './Loading'
 import { PageHead } from './PageHead'
 import { inputClass } from './styles'
 import { IMAGE_ACCEPT, UploadError, type UploadErrorCode, uploadImage } from './upload'
@@ -198,7 +199,7 @@ export function MediaScreen({
         </div>
 
         {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
-        {!items && !loadError && <p>{t('list.loading')}</p>}
+        {!items && !loadError && <Loading size="fill" />}
         {items && shown.length === 0 && <p className="vs-sub">{t('media.empty')}</p>}
         {shown.length > 0 && (
           <ul className="vs-photos">

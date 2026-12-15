@@ -7,6 +7,7 @@ import type { Overview } from '../server'
 import type { AdminApi } from './api'
 import { formatMoment } from './dates'
 import { Icon } from './Icon'
+import { Loading } from './Loading'
 import { StatusTag } from './Notices'
 import { PageHead } from './PageHead'
 import { screenIcon } from './screenIcon'
@@ -112,7 +113,7 @@ export function OverviewScreen({
       {overview?.locked && <LockedBanner />}
 
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
-      {!overview && !loadError && <p>{t('list.loading')}</p>}
+      {!overview && !loadError && <Loading />}
       {overview && (
         <section aria-labelledby="counts-heading">
           <h2 id="counts-heading" className="sr-only">
