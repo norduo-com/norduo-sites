@@ -7,6 +7,8 @@ import { collectionLabelKey, pageLabelKey, singletonLabelKey } from '../labels'
 import { imageUrl, videoUrl } from '../media'
 import type { AdminMedia, MediaUseRef, MediaUses } from '../server'
 import { type AdminApi, ApiError, isConflict } from './api'
+import { Icon } from './Icon'
+import { PageHead } from './PageHead'
 import { inputClass } from './styles'
 import { IMAGE_ACCEPT, UploadError, type UploadErrorCode, uploadImage } from './upload'
 
@@ -111,49 +113,69 @@ export function MediaScreen({
   }
 
   return (
-    <section aria-labelledby="media-heading" className="gap-4 flex flex-col">
-      <div className="gap-3 flex flex-wrap items-center justify-between">
-        <h1 id="media-heading" className="text-2xl">
-          {t('nav.media')}
-        </h1>
-        <input
-          ref={picker}
-          type="file"
-          multiple
-          accept={IMAGE_ACCEPT}
-          className="sr-only"
-          tabIndex={-1}
-          aria-label={t('media.upload')}
-          disabled={uploading}
-          onChange={(e) => {
-            const files = [...(e.target.files ?? [])]
-            e.target.value = ''
-            if (files.length) void upload(files)
-          }}
-        />
-        <button
-          type="button"
-          disabled={uploading}
-          onClick={() => picker.current?.click()}
-          className="rounded-lg bg-neutral-900 px-3 py-1.5 text-white disabled:opacity-60"
-        >
-          {uploading ? t('image.uploading') : t('media.upload')}
-        </button>
-      </div>
+    <section aria-labelledby="media-heading" className="flex flex-col gap-grid">
+      <PageHead
+        id="media-heading"
+        heading={t('nav.media')}
+        actions={
+          <>
+            <input
+              ref={picker}
+              type="file"
+              multiple
+              accept={IMAGE_ACCEPT}
+              className="sr-only"
+              tabIndex={-1}
+              aria-label={t('media.upload')}
+              disabled={uploading}
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])]
+                e.target.value = ''
+                if (files.length) void upload(files)
+              }}
+            />
+            <button
+              type="button"
+              disabled={uploading}
+              onClick={() => picker.current?.click()}
+              className="vs-btn"
+            >
+              <Icon name="upload" size={18} />
+              {uploading ? t('image.uploading') : t('media.upload')}
+            </button>
+          </>
+        }
+      />
       {uploadError && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="vs-error">
           {t(`image.errors.${uploadError.code}`)}
           {uploadError.detail && (
-            <span className="text-xs text-neutral-500 block">
+            <span className="vs-help block">
               {t('image.errorDetail', { detail: uploadError.detail })}
             </span>
           )}
         </p>
       )}
 
-      <div className="gap-3 flex flex-wrap items-end">
-        <div className="gap-1 flex flex-col">
-          <label htmlFor={filterId} className="text-sm text-neutral-600">
+      <div className="vs-card">
+        <div className="gap-3 flex flex-wrap items-center">
+          <div className="vs-search">
+            <Icon name="search" size={18} />
+            <label htmlFor={searchId} className="sr-only">
+              {t('media.search')}
+            </label>
+            <input
+              id={searchId}
+              type="search"
+              placeholder={t('media.search')}
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value)
+              }}
+              className={inputClass}
+            />
+          </div>
+          <label htmlFor={filterId} className="sr-only">
             {t('media.filter')}
           </label>
           <select
@@ -162,7 +184,7 @@ export function MediaScreen({
             onChange={(e) => {
               setFilter(e.target.value)
             }}
-            className={inputClass}
+            className={`${inputClass} sm:w-auto w-full`}
           >
             <option value={ALL}>{t('media.all')}</option>
             {owners.map(([key, label]) => (
@@ -174,44 +196,30 @@ export function MediaScreen({
             <option value={NO_ALT}>{t('media.noAlt')}</option>
           </select>
         </div>
-        <div className="gap-1 flex flex-col">
-          <label htmlFor={searchId} className="text-sm text-neutral-600">
-            {t('media.search')}
-          </label>
-          <input
-            id={searchId}
-            type="search"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value)
-            }}
-            className={inputClass}
-          />
-        </div>
-      </div>
 
-      {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
-      {!items && !loadError && <p>{t('list.loading')}</p>}
-      {items && shown.length === 0 && <p className="text-neutral-500">{t('media.empty')}</p>}
-      {shown.length > 0 && (
-        <ul className="gap-4 sm:grid-cols-2 xl:grid-cols-3 grid">
-          {shown.map((m) => (
-            <MediaCard
-              key={m.id}
-              api={api}
-              item={m}
-              labelOf={labelOf}
-              hrefOf={(ref) => `${base}/${ownerOf(config, ref).path}`}
-              onChanged={(alt) => {
-                setItems((list) => list?.map((i) => (i.id === m.id ? { ...i, alt } : i)) ?? null)
-              }}
-              onDeleted={() => {
-                setItems((list) => list?.filter((i) => i.id !== m.id) ?? null)
-              }}
-            />
-          ))}
-        </ul>
-      )}
+        {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
+        {!items && !loadError && <p>{t('list.loading')}</p>}
+        {items && shown.length === 0 && <p className="vs-sub">{t('media.empty')}</p>}
+        {shown.length > 0 && (
+          <ul className="vs-photos">
+            {shown.map((m) => (
+              <MediaCard
+                key={m.id}
+                api={api}
+                item={m}
+                labelOf={labelOf}
+                hrefOf={(ref) => `${base}/${ownerOf(config, ref).path}`}
+                onChanged={(alt) => {
+                  setItems((list) => list?.map((i) => (i.id === m.id ? { ...i, alt } : i)) ?? null)
+                }}
+                onDeleted={() => {
+                  setItems((list) => list?.filter((i) => i.id !== m.id) ?? null)
+                }}
+              />
+            ))}
+          </ul>
+        )}
+      </div>
     </section>
   )
 }
@@ -307,14 +315,14 @@ function MediaCard({
   )
 
   return (
-    <li aria-label={item.filename} className="gap-3 bg-white flex flex-col rounded-card p-tp">
+    <li aria-label={item.filename} className="gap-3 min-w-0 flex flex-col">
       {item.mime === VIDEO_TYPE ? (
         <video
           src={`${videoUrl(item.id)}#t=0.1`}
           preload="metadata"
           muted
           controls
-          className="bg-neutral-100 aspect-[4/3] w-full rounded-img object-cover"
+          className="vs-photo"
         />
       ) : (
         <img
@@ -324,17 +332,21 @@ function MediaCard({
           height={item.height ?? undefined}
           loading="lazy"
           style={item.lqip ? { backgroundImage: `url(${item.lqip})`, backgroundSize: 'cover' } : {}}
-          className="bg-neutral-100 aspect-[4/3] w-full rounded-img object-cover"
+          className="vs-photo"
         />
       )}
-      <p className="text-sm break-all">{item.filename}</p>
-      <p className="text-sm text-neutral-600">
-        {item.uses.length
-          ? t('media.usedIn', {
-              list: [...new Set(item.uses.map(labelOf))].join(', '),
-            })
-          : t('media.unused')}
-      </p>
+      <div>
+        <p className="text-sm font-medium truncate" title={item.filename}>
+          {item.filename}
+        </p>
+        <p className="vs-help">
+          {item.uses.length
+            ? t('media.usedIn', {
+                list: [...new Set(item.uses.map(labelOf))].join(', '),
+              })
+            : t('media.unused')}
+        </p>
+      </div>
 
       <form
         className="gap-2 flex flex-col"
@@ -343,7 +355,7 @@ function MediaCard({
           void saveAlt()
         }}
       >
-        <label htmlFor={altId} className="text-sm text-neutral-600">
+        <label htmlFor={altId} className="vs-help">
           {t('media.alt')}
         </label>
         <input
@@ -356,35 +368,31 @@ function MediaCard({
           }}
           className={inputClass}
         />
-        <div className="gap-3 flex flex-wrap items-center">
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-lg border-neutral-300 bg-white px-3 py-1.5 border disabled:opacity-60"
-          >
+        <div className="gap-2 flex flex-wrap items-center">
+          <button type="submit" disabled={busy} className="vs-btn vs-btn-sec vs-btn-sm">
             {t('media.saveAlt')}
           </button>
           <button
             type="button"
             disabled={busy}
             onClick={() => void askDelete()}
-            className="rounded-lg px-3 py-1.5 text-red-700 hover:bg-red-50"
+            className="vs-link vs-link-danger"
           >
             {t('actions.delete')}
           </button>
-          <span role="status" className="text-sm text-neutral-500">
+          <span role="status" className="vs-help">
             {saved ? t('editor.saved') : ''}
           </span>
         </div>
       </form>
       {error && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="vs-error">
           {error}
         </p>
       )}
 
       {asking?.kind === 'blocked' && (
-        <div role="alert" className="gap-2 rounded-lg bg-amber-50 p-3 text-sm flex flex-col">
+        <div role="alert" className="vs-box bg-vs-warn-bg text-sm border-transparent">
           <p>{t('media.blocked')}</p>
           {uses(asking.uses.image)}
           <button
@@ -392,14 +400,14 @@ function MediaCard({
             onClick={() => {
               setAsking(null)
             }}
-            className="rounded-lg px-3 py-1.5 self-start"
+            className="vs-link self-start"
           >
             {t('actions.close')}
           </button>
         </div>
       )}
       {asking && asking.kind !== 'blocked' && (
-        <div role="alert" className="gap-2 rounded-lg bg-red-50 p-3 text-sm flex flex-col">
+        <div role="alert" className="vs-box bg-vs-danger-bg text-sm border-transparent">
           {asking.kind === 'galleries' ? (
             <>
               <p>{t('media.confirmGalleries')}</p>
@@ -408,12 +416,12 @@ function MediaCard({
           ) : (
             <p>{t('media.confirmDelete')}</p>
           )}
-          <div className="gap-3 flex flex-wrap items-center">
+          <div className="gap-2 flex flex-wrap items-center">
             <button
               type="button"
               disabled={busy}
               onClick={() => void remove()}
-              className="rounded-lg bg-red-700 px-3 py-1.5 text-white"
+              className="vs-btn vs-btn-danger-solid vs-btn-sm"
             >
               {t('actions.confirmDelete')}
             </button>
@@ -422,7 +430,7 @@ function MediaCard({
               onClick={() => {
                 setAsking(null)
               }}
-              className="rounded-lg px-3 py-1.5"
+              className="vs-link"
             >
               {t('actions.cancel')}
             </button>

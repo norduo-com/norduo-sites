@@ -1,12 +1,23 @@
 import { useTranslation } from 'react-i18next'
 
 import type { Badge, BadgeTone } from '../define'
+import { Icon } from './Icon'
 
 const TONES: Record<BadgeTone, string> = {
-  neutral: 'bg-neutral-200 text-neutral-700',
-  info: 'bg-sky-100 text-sky-900',
-  success: 'bg-green-100 text-green-900',
-  warning: 'bg-amber-100 text-amber-900',
+  neutral: 'vs-badge',
+  info: 'vs-badge vs-badge-info',
+  success: 'vs-badge vs-badge-ok',
+  warning: 'vs-badge vs-badge-warn',
+}
+
+/** Drög or Birt. */
+export function StatusTag({ status }: { status: 'draft' | 'published' }) {
+  const { t } = useTranslation('vefstjorn')
+  return (
+    <span className={TONES[status === 'published' ? 'success' : 'warning']}>
+      {t(`status.${status}`)}
+    </span>
+  )
 }
 
 /** A list row's tags from the collection's `list.badge` hook. */
@@ -16,7 +27,7 @@ export function Badges({ badges }: { badges: readonly Badge[] }) {
   return (
     <span className="gap-1 flex flex-wrap">
       {badges.map((b) => (
-        <span key={b.label} className={`px-2 text-sm rounded-full ${TONES[b.tone ?? 'neutral']}`}>
+        <span key={b.label} className={TONES[b.tone ?? 'neutral']}>
           {t(b.label)}
         </span>
       ))}
@@ -35,11 +46,17 @@ export function ListMessages({
   const { t } = useTranslation(['cms', 'vefstjorn'])
   return (
     <>
-      {notice && <p className="rounded-lg bg-sky-50 px-3 py-2 text-sky-900">{t(notice)}</p>}
+      {notice && (
+        <p className="vs-banner">
+          <Icon name="info" />
+          {t(notice)}
+        </p>
+      )}
       {warnings.length > 0 && (
-        <ul aria-label={t('vefstjorn:warnings.label')} className="gap-1 flex flex-col">
+        <ul aria-label={t('vefstjorn:warnings.label')} className="gap-2 flex flex-col">
           {warnings.map((w) => (
-            <li key={w} className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">
+            <li key={w} className="vs-banner vs-banner-warn">
+              <Icon name="info" />
               {t(w)}
             </li>
           ))}
@@ -53,27 +70,16 @@ export function ListMessages({
 export function Note({ text }: { text: string }) {
   const { t } = useTranslation('vefstjorn')
   return (
-    <aside
-      aria-label={t('note.label')}
-      className="gap-3 bg-neutral-100 text-neutral-700 flex items-start rounded-card p-tp"
-    >
-      <svg
-        width={20}
-        height={20}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        focusable="false"
-        className="mt-0.5 shrink-0"
-      >
-        <rect x="5" y="11" width="14" height="10" rx="2" />
-        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-      </svg>
-      <p>{text}</p>
+    <aside aria-label={t('note.label')} className="vs-card">
+      <div className="gap-3 flex items-start">
+        <span className="vs-shortcut-icon bg-vs-bg">
+          <Icon name="lock" size={18} />
+        </span>
+        <div>
+          <h2 className="text-base">{t('note.label')}</h2>
+          <p className="vs-sub">{text}</p>
+        </div>
+      </div>
     </aside>
   )
 }

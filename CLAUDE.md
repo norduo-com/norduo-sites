@@ -13,6 +13,7 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 - **This is a public repo.** Never commit secrets, `.dev.vars`, client photos or personal data. Content lives in D1 and R2.
 - Spacing and radius come from the tokens in `docs/spacing-system.md`; `pnpm lint` flags arbitrary values in sites.
 - Before building or changing Berghald UI (colours, type, sections, buttons, motion), read `sites/berghald/DESIGN.md`.
+- Before building or changing Vefstjórn UI, read `packages/cms/DESIGN.md`.
 
 ## Commands
 

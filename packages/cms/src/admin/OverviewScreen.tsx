@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type CmsConfig, PAGES_SCREEN } from '../define'
+import { type CmsConfig, NEW_ITEM, PAGES_SCREEN } from '../define'
 import { collectionLabelKey, pageLabelKey, shortcutLabelKey, singletonLabelKey } from '../labels'
 import type { Overview } from '../server'
 import type { AdminApi } from './api'
+import { formatMoment } from './dates'
+import { Icon } from './Icon'
+import { StatusTag } from './Notices'
+import { PageHead } from './PageHead'
+import { screenIcon } from './screenIcon'
 
 type Edit = Overview['recent'][number]
+
+const TWO_COLUMNS = 'lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
 
 /** Greeting key for an hour of the day (0–23). */
 export function greetingFor(hour: number): 'morning' | 'day' | 'evening' {
@@ -15,34 +22,12 @@ export function greetingFor(hour: number): 'morning' | 'day' | 'evening' {
   return 'evening'
 }
 
-const editedAt = new Intl.DateTimeFormat('is-IS', {
-  day: 'numeric',
-  month: 'long',
-  hour: '2-digit',
-  minute: '2-digit',
-})
-
 /** The site lock is on: visitors see the site's closed page. */
 function LockedBanner() {
   const { t } = useTranslation('vefstjorn')
   return (
-    <div role="status" className="gap-3 bg-red-100 px-5 py-4 text-red-800 flex rounded-card">
-      <svg
-        width={22}
-        height={22}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        focusable="false"
-        className="mt-0.5 shrink-0"
-      >
-        <rect x="5" y="11" width="14" height="10" rx="2" />
-        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-      </svg>
+    <div role="status" className="vs-banner vs-banner-danger">
+      <Icon name="lock" />
       <p className="flex flex-col">
         <strong>{t('overview.locked.title')}</strong>
         <span>{t('overview.locked.text')}</span>
@@ -109,65 +94,69 @@ export function OverviewScreen({
             singletons[type]?.showUnder === PAGES_SCREEN ? t('nav.pages') : '',
           ]
 
-  return (
-    <div className="max-w-4xl gap-8 flex flex-col">
-      <header>
-        <h1 className="text-3xl">
-          {hour === null ? t('nav.overview') : t(`overview.greeting.${greetingFor(hour)}`)}
-        </h1>
-        <p className="mt-1 text-neutral-500">{config.site.name}</p>
-      </header>
+  // Beside each other only when there are both latest edits and shortcuts to show.
+  const twoColumns = !loadError && shortcuts.length > 0
 
-      {shortcuts.length > 0 && (
-        <nav aria-label={t('overview.shortcuts')}>
-          <ul className="gap-2 flex flex-wrap">
-            {shortcuts.map((s) => (
-              <li key={s.name}>
-                <a
-                  href={`${base}/${s.to}`}
-                  className="rounded-lg bg-neutral-900 px-3 py-1.5 text-white inline-block"
-                >
-                  {t(shortcutLabelKey(s.name), { ns: 'cms' })}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+  const shortcutIcon = (to: string) => {
+    const [screen = '', sub] = to.split('/')
+    return sub === NEW_ITEM ? 'plus' : screenIcon(config, screen)
+  }
+
+  return (
+    <div className="max-w-6xl flex flex-col gap-grid">
+      <PageHead
+        heading={hour === null ? t('nav.overview') : t(`overview.greeting.${greetingFor(hour)}`)}
+        sub={config.site.name}
+      />
 
       {overview?.locked && <LockedBanner />}
 
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
       {!overview && !loadError && <p>{t('list.loading')}</p>}
       {overview && (
-        <div className="gap-6 lg:grid-cols-[2fr_1fr] grid">
-          <section aria-labelledby="recent-heading" className="gap-3 flex flex-col">
-            <h2 id="recent-heading" className="text-xl">
-              {t('overview.recent')}
-            </h2>
+        <section aria-labelledby="counts-heading">
+          <h2 id="counts-heading" className="sr-only">
+            {t('overview.content')}
+          </h2>
+          <ul className="vs-stats">
+            {Object.entries(overview.counts).map(([type, n]) => (
+              <li key={type}>
+                <a href={`${base}/${type}`} className="vs-stat">
+                  <span aria-hidden="true" className="vs-stat-n" data-n={n.published} />
+                  <span className="font-medium">{t(collectionLabelKey(type), { ns: 'cms' })}</span>
+                  <span className="vs-help">
+                    {t('overview.published', { n: n.published })}
+                    {config.collections[type]?.drafts && (
+                      <> · {t('overview.drafts', { n: n.draft })}</>
+                    )}
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className={`grid items-start gap-grid ${twoColumns ? TWO_COLUMNS : ''}`}>
+        {overview && (
+          <section aria-labelledby="recent-heading" className="vs-card">
+            <h2 id="recent-heading">{t('overview.recent')}</h2>
             {overview.recent.length === 0 ? (
-              <p className="text-neutral-500">{t('overview.noEdits')}</p>
+              <p className="vs-sub">{t('overview.noEdits')}</p>
             ) : (
-              <ul className="gap-1 flex flex-col">
+              <ul className="vs-rows">
                 {overview.recent.map((edit) => {
                   const [name, where] = namesOf(edit)
                   return (
                     <li key={`${edit.type}/${edit.slug}`}>
-                      <a
-                        href={linkOf(edit)}
-                        className="gap-3 rounded-lg bg-white px-3 py-2 hover:bg-neutral-50 flex items-center justify-between"
-                      >
-                        <span className="flex flex-col">
-                          <span>{name}</span>
-                          <span className="text-sm text-neutral-500">
-                            {[where, editedAt.format(edit.updatedAt)].filter(Boolean).join(' · ')}
+                      <a href={linkOf(edit)} className="vs-row">
+                        <span className="min-w-0 flex flex-col">
+                          <span className="font-medium">{name}</span>
+                          <span className="vs-help">
+                            {[where, formatMoment(t, edit.updatedAt)].filter(Boolean).join(' · ')}
                           </span>
                         </span>
-                        {edit.status === 'draft' && (
-                          <span className="bg-neutral-200 px-2 text-sm text-neutral-700 rounded-full">
-                            {t('status.draft')}
-                          </span>
-                        )}
+                        <StatusTag status={edit.status} />
                       </a>
                     </li>
                   )
@@ -175,32 +164,29 @@ export function OverviewScreen({
               </ul>
             )}
           </section>
+        )}
 
-          <section aria-labelledby="counts-heading" className="gap-3 flex flex-col">
-            <h2 id="counts-heading" className="text-xl">
-              {t('overview.content')}
-            </h2>
-            <ul className="gap-1 flex flex-col">
-              {Object.entries(overview.counts).map(([type, n]) => (
-                <li key={type}>
-                  <a
-                    href={`${base}/${type}`}
-                    className="gap-3 rounded-lg bg-white px-3 py-2 hover:bg-neutral-50 flex items-center justify-between"
-                  >
-                    <span>{t(collectionLabelKey(type), { ns: 'cms' })}</span>
-                    <span className="text-sm text-neutral-600">
-                      {t('overview.published', { n: n.published })}
-                      {config.collections[type]?.drafts && (
-                        <> · {t('overview.drafts', { n: n.draft })}</>
-                      )}
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </div>
-      )}
+        {shortcuts.length > 0 && (
+          <div className={`vs-card ${twoColumns ? 'lg:col-start-2 lg:row-start-1' : ''}`}>
+            <h2>{t('overview.shortcuts')}</h2>
+            <nav aria-label={t('overview.shortcuts')}>
+              <ul className="gap-2 flex flex-col">
+                {shortcuts.map((s) => (
+                  <li key={s.name}>
+                    <a href={`${base}/${s.to}`} className="vs-shortcut">
+                      <span className="vs-shortcut-icon">
+                        <Icon name={shortcutIcon(s.to)} size={18} />
+                      </span>
+                      {t(shortcutLabelKey(s.name), { ns: 'cms' })}
+                      <Icon name="right" size={16} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

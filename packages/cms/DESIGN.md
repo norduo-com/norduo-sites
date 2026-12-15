@@ -3,7 +3,7 @@
 How the admin looks, and what a new screen should do to match. Written from the private prototype (a single-file HTML mock-up kept outside this repo) and reconciled with `packages/cms/src/admin`.
 
 - **The prototype is normative for the look, this package for names, and the [billing PRD](https://github.com/norduo-com/norduo-sites/issues/194) for how the subscription behaves.**
-- **in #171** = the code is in [PR #171](https://github.com/norduo-com/norduo-sites/pull/171), which hasn't merged; **not built** = no code anywhere. Unless marked otherwise, the look described here is #171's. Until it merges, `main` has the screens but not `theme.css`, the `vs-` classes, `Shell`, `PageHead`, `Icon`, `rows.ts`, `dates.ts`, `DateInput` or `admin.icons`: don't import or use them.
+- **built** = in `src/admin`; **not built** = specified here only. Unless marked otherwise, what is described here is built.
 - Generic: no site's wording, colours or content. Icelandic words are UI examples only.
 
 ## Visual theme
@@ -15,9 +15,9 @@ How the admin looks, and what a new screen should do to match. Written from the 
 
 ## Who owns what
 
-- **Shapes and layout** (**in #171**) are the CMS's: `vs-` classes in `src/admin/theme.css`. A site imports `@norduo/cms/admin/theme.css` after Tailwind and `@norduo/ui/tokens.css`.
+- **Shapes and layout** are the CMS's: `vs-` classes in `src/admin/theme.css`. A site imports `@norduo/cms/admin/theme.css` after Tailwind and `@norduo/ui/tokens.css`.
 - **Colours** are the site's. Each `--color-vs-*` variable has a neutral default; the site overrides them under `html:has([data-vefstjorn])`. No brand colour goes in this package.
-- **Logo, title and menu order** come from `admin` in `cms.config.ts`; menu icons too (`admin.icons`, **in #171**).
+- **Logo, title, menu order and menu icons** come from `admin` in `cms.config.ts`.
 - **The font** is the site's.
 
 Prefix every new class with `vs-`: the stylesheet shares a page with the site's own (`.btn`, `.prose` and the like belong to the site).
@@ -102,13 +102,11 @@ Under forced colours (Windows contrast themes) the real checkboxes and radios sh
 
 ## Dates
 
-**in #171**; `main` still formats with `Intl` and picks with `<input type="date">`.
-
 Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateInput`. Never `Intl` or `<input type="date">`: many browsers have no Icelandic date data, and the native input follows the browser's own language.
 
 ## Screens
 
-**in #171**
+**built**
 
 - A dark sidebar with an icon per item; the current one is filled with `accent`. Below it, at 900px and narrower, see [Responsive behaviour](#responsive-behaviour).
 - Every screen starts with `PageHead`: the way back, the title, and the screen's one main action on the right.
@@ -119,8 +117,6 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 - **Myndasafn**: upload as the main action, a filter and search, then a grid. Each photo or video has its description field, where it is used and Eyða.
 
 ## Components
-
-**in #171**
 
 | Class                                                      | Use                                                  |
 | ---------------------------------------------------------- | ---------------------------------------------------- |

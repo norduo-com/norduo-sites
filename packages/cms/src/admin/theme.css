@@ -1,0 +1,1047 @@
+/*
+ * Vefstjórn's look; the rules are in ../../DESIGN.md.
+ *
+ * A site imports this after Tailwind and @norduo/ui/tokens.css (spacing and radius come from
+ * there) and sets any of the colours below under `html:has([data-vefstjorn])`.
+ */
+@theme static {
+  --color-vs-ink: var(--color-neutral-900);
+  --color-vs-muted: var(--color-neutral-600);
+  --color-vs-bg: var(--color-neutral-100);
+  --color-vs-surface: var(--color-white);
+  --color-vs-subtle: var(--color-neutral-50);
+  --color-vs-chip: var(--color-neutral-200);
+  --color-vs-line: var(--color-neutral-200);
+  --color-vs-border: var(--color-neutral-300);
+  /* The current menu item, on the dark sidebar. */
+  --color-vs-accent: var(--color-neutral-200);
+  --color-vs-accent-ink: var(--color-neutral-900);
+  /* A switch that is on. */
+  --color-vs-on: var(--color-green-700);
+  --color-vs-ok-bg: var(--color-green-100);
+  --color-vs-ok: var(--color-green-900);
+  --color-vs-warn-bg: var(--color-orange-100);
+  --color-vs-warn: var(--color-orange-900);
+  --color-vs-info-bg: var(--color-blue-100);
+  --color-vs-info: var(--color-blue-900);
+  --color-vs-danger: var(--color-red-700);
+  --color-vs-danger-bg: var(--color-red-100);
+}
+
+/* Shell: a dark sidebar beside the screen; below 900px a top bar and a drawer. */
+@layer components {
+  .vs {
+    display: flex;
+    min-height: 100dvh;
+    background: var(--color-vs-bg);
+    color: var(--color-vs-ink);
+    font-weight: 400;
+    line-height: 1.45;
+    /* How long every hover takes to fade in. */
+    --vs-fade: 0.25s;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .vs {
+      --vs-fade: 0s;
+    }
+  }
+  .vs :focus-visible {
+    outline: 2px solid var(--color-vs-ink);
+    outline-offset: 2px;
+  }
+  .vs h1 {
+    font-size: 32px;
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .vs h2 {
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: normal;
+  }
+  .vs h3 {
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: normal;
+  }
+  .vs-side {
+    position: sticky;
+    top: 0;
+    display: flex;
+    width: 264px;
+    height: 100dvh;
+    flex: none;
+    flex-direction: column;
+    gap: var(--spacing-tp);
+    overflow-y: auto;
+    background: var(--color-vs-ink);
+    padding: var(--spacing-tp) var(--spacing-cp) var(--spacing-cp);
+    color: white;
+  }
+  .vs-side :focus-visible,
+  .vs-topbar :focus-visible {
+    outline-color: var(--color-vs-accent);
+  }
+  .vs-side-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .vs-brand {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .vs-brand img,
+  .vs-topbar img {
+    width: auto;
+    height: 20px;
+    align-self: flex-start;
+  }
+  .vs-kicker {
+    color: rgb(255 255 255 / 0.65);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+  .vs-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .vs-nav a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 12px;
+    border-radius: 999px;
+    padding: 0 14px;
+    color: rgb(255 255 255 / 0.9);
+    font-size: 15px;
+    transition:
+      background-color var(--vs-fade),
+      color var(--vs-fade);
+  }
+  .vs-nav a:hover {
+    background: rgb(255 255 255 / 0.08);
+  }
+  .vs-nav a[aria-current='page'] {
+    background: var(--color-vs-accent);
+    color: var(--color-vs-accent-ink);
+    font-weight: 500;
+  }
+  .vs-main {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--spacing-grid);
+    padding: var(--spacing-g) var(--spacing-g) var(--spacing-s);
+  }
+  .vs-topbar,
+  .vs-menu-btn {
+    display: none;
+  }
+  .vs-menu-btn {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color var(--vs-fade);
+  }
+  @media (hover: hover) {
+    .vs-menu-btn:hover {
+      background: rgb(255 255 255 / 0.12);
+    }
+  }
+  @media (max-width: 900px) {
+    .vs {
+      flex-direction: column;
+    }
+    /* The bar's box sits in the same gutter as the screen under it. */
+    .vs-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: block;
+      background: var(--color-vs-bg);
+      padding: var(--spacing-g) var(--spacing-g) 0;
+    }
+    .vs-topbar-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-radius: var(--radius-card);
+      background: var(--color-vs-ink);
+      padding: 10px var(--spacing-cp);
+      color: white;
+    }
+    .vs-menu-btn {
+      display: inline-flex;
+    }
+    /*
+     * The menu takes the whole screen, above it when closed: out of sight and out of the tab
+     * order. Its close button lands where the menu button was.
+     */
+    .vs-side {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 40;
+      width: 100%;
+      overscroll-behavior: contain;
+      padding: var(--spacing-g) var(--spacing-g) var(--spacing-cp);
+      transform: translateY(-100%);
+      visibility: hidden;
+    }
+    .vs-side[data-open] {
+      transform: none;
+      visibility: visible;
+    }
+    .vs-side-head {
+      align-items: center;
+      padding: 10px var(--spacing-cp);
+    }
+    .vs-brand {
+      padding: 0;
+    }
+    .vs-nav a {
+      min-height: 56px;
+      flex: none;
+      gap: 16px;
+      padding: 0 var(--spacing-cp);
+      font-size: 26px;
+      font-weight: 300;
+    }
+    .vs-nav a svg {
+      width: 24px;
+      height: 24px;
+    }
+    /* The page behind holds still. */
+    html:has(.vs-side[data-open]) {
+      overflow: hidden;
+    }
+  }
+  /* A phone on its side: two columns, so less of the menu is below the fold. */
+  @media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+    .vs-nav {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  /* Drops in from the top, the items following one by one; closing lifts it away. */
+  @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+    .vs-side {
+      transition:
+        transform 0.45s cubic-bezier(0.76, 0, 0.24, 1),
+        visibility 0.45s;
+    }
+    /* Visibility isn't eased on the way in, so focus can move into it at once. */
+    .vs-side[data-open] {
+      transition: transform 0.55s cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    .vs-nav a {
+      opacity: 0;
+      translate: 0 -20px;
+      transition:
+        opacity 0.2s,
+        translate 0.2s,
+        background-color var(--vs-fade),
+        color var(--vs-fade);
+    }
+    .vs-side[data-open] .vs-nav a {
+      opacity: 1;
+      translate: none;
+      transition:
+        opacity 0.4s ease calc(0.25s + var(--i) * 0.05s),
+        translate 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(0.25s + var(--i) * 0.05s),
+        background-color var(--vs-fade),
+        color var(--vs-fade);
+    }
+  }
+}
+
+/* Page head, cards and buttons. */
+@layer components {
+  .vs-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 24px;
+  }
+  .vs-sub {
+    margin-top: 4px;
+    color: var(--color-vs-muted);
+    font-size: 15px;
+  }
+  .vs-crumb {
+    display: inline-flex;
+    min-height: 28px;
+    align-items: center;
+    align-self: flex-start;
+    gap: 6px;
+    color: var(--color-vs-muted);
+    font-size: 14px;
+    transition: color var(--vs-fade);
+  }
+  .vs-crumb svg {
+    transition: translate var(--vs-fade);
+  }
+  .vs-crumb:hover {
+    color: var(--color-vs-ink);
+  }
+  .vs-crumb:hover svg {
+    translate: -3px;
+  }
+  .vs-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--spacing-grid);
+    border-radius: var(--radius-card);
+    background: var(--color-vs-surface);
+    padding: var(--spacing-tp);
+  }
+  /* A card inside a card (a block being translated) is drawn as a box, so its edge shows. */
+  .vs-card .vs-card {
+    border: 1px solid var(--color-vs-line);
+    border-radius: var(--radius-img);
+    background: var(--color-vs-subtle);
+    padding: var(--spacing-cp);
+  }
+  .vs-btn {
+    display: inline-flex;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border: 1px solid var(--color-vs-ink);
+    border-radius: 999px;
+    background: var(--color-vs-ink);
+    padding: 0 18px;
+    color: white;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform var(--vs-fade),
+      box-shadow var(--vs-fade),
+      background-color var(--vs-fade),
+      border-color var(--vs-fade);
+  }
+  .vs-btn:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-vs-ink) 85%, white);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgb(0 0 0 / 0.12);
+  }
+  .vs-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .vs-btn-sec {
+    border-color: var(--color-vs-border);
+    background: var(--color-vs-surface);
+    color: var(--color-vs-ink);
+  }
+  .vs-btn-danger {
+    border-color: color-mix(in srgb, var(--color-vs-danger) 30%, white);
+    background: var(--color-vs-surface);
+    color: var(--color-vs-danger);
+  }
+  .vs-btn-danger-solid {
+    border-color: var(--color-vs-danger);
+    background: var(--color-vs-danger);
+  }
+  .vs-btn-sec:hover:not(:disabled) {
+    border-color: var(--color-vs-ink);
+    background: var(--color-vs-chip);
+  }
+  .vs-btn-danger:hover:not(:disabled) {
+    border-color: var(--color-vs-danger);
+    background: var(--color-vs-danger-bg);
+  }
+  .vs-btn-danger-solid:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--color-vs-danger) 85%, black);
+  }
+  .vs-btn-lg {
+    height: 52px;
+    font-size: 16px;
+  }
+  .vs-btn-sm {
+    height: 36px;
+    padding: 0 14px;
+    font-size: 14px;
+  }
+  /* A quiet action: reordering, removing a part, closing a message. */
+  .vs-link {
+    display: inline-flex;
+    min-height: 32px;
+    min-width: 32px;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: 999px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--vs-fade);
+  }
+  .vs-link:hover:not(:disabled) {
+    background: var(--color-vs-chip);
+  }
+  .vs-link:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+  .vs-link-danger {
+    color: var(--color-vs-danger);
+  }
+  .vs-link-danger:hover:not(:disabled) {
+    background: var(--color-vs-danger-bg);
+  }
+}
+
+/* Form fields. */
+@layer components {
+  .vs-label {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .vs-help {
+    color: var(--color-vs-muted);
+    font-size: 13px;
+  }
+  .vs-error {
+    color: var(--color-vs-danger);
+    font-size: 13px;
+  }
+  .vs-input {
+    min-width: 0;
+    min-height: 46px;
+    border: 1px solid var(--color-vs-border);
+    border-radius: var(--radius-img);
+    background-color: var(--color-vs-surface);
+    padding: 0 14px;
+    color: var(--color-vs-ink);
+    font-size: 15px;
+    transition:
+      border-color var(--vs-fade),
+      box-shadow var(--vs-fade);
+  }
+  .vs-input:hover:not(:disabled, [aria-invalid='true']) {
+    border-color: var(--color-vs-muted);
+  }
+  textarea.vs-input {
+    padding: 12px 14px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+  select.vs-input {
+    appearance: none;
+    padding-right: 44px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='gray' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 16px center;
+    background-repeat: no-repeat;
+    cursor: pointer;
+  }
+  .vs-input:focus-visible {
+    border-color: var(--color-vs-ink);
+    /* Unseen, but forced colours draw it, where the border and shadow are lost. */
+    outline: 2px solid transparent;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-vs-ink) 10%, transparent);
+  }
+  .vs-input[aria-invalid='true'] {
+    border-color: var(--color-vs-danger);
+  }
+  /* A search field with its icon inside. */
+  .vs-search {
+    position: relative;
+    display: flex;
+    flex: 1 1 240px;
+  }
+  .vs-search svg {
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    color: var(--color-vs-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .vs-search input {
+    width: 100%;
+    padding-left: 42px;
+  }
+  /* A yes/no field: its label, then a checkbox drawn as a switch. */
+  .vs-switchrow {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .vs-switch {
+    position: relative;
+    width: 48px;
+    height: 30px;
+    flex: none;
+    margin: 0;
+    appearance: none;
+    border-radius: 999px;
+    background: var(--color-vs-border);
+    cursor: pointer;
+    transition: background-color 0.25s;
+  }
+  .vs-switch::after {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: white;
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+    content: '';
+    transition: transform 0.25s;
+  }
+  .vs-switch:checked {
+    background: var(--color-vs-on);
+  }
+  .vs-switch:checked::after {
+    transform: translateX(18px);
+  }
+  /*
+   * Checkboxes as pills (.vs-pill) and radios as a segmented control (.vs-seg). The real
+   * input covers its label, unseen, so it keeps its role, name and keyboard behaviour.
+   */
+  .vs-pill,
+  .vs-seg label {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .vs-pill input,
+  .vs-seg input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    appearance: none;
+    border-radius: inherit;
+    cursor: pointer;
+    opacity: 0;
+  }
+  .vs-pill,
+  .vs-seg label {
+    transition:
+      background-color var(--vs-fade),
+      border-color var(--vs-fade),
+      color var(--vs-fade);
+  }
+  .vs-pill {
+    min-height: 40px;
+    border: 1px solid var(--color-vs-border);
+    background: var(--color-vs-surface);
+    padding: 0 16px;
+  }
+  /* Only where there is a pointer to hover with, so a tap doesn't leave a pill looking held. */
+  @media (hover: hover) {
+    .vs-pill:hover:not(:disabled),
+    .vs-seg label:hover {
+      border-color: var(--color-vs-ink);
+      background: var(--color-vs-chip);
+      color: var(--color-vs-ink);
+    }
+  }
+  .vs-pill:has(input:checked),
+  .vs-pill[aria-selected='true'] {
+    border-color: var(--color-vs-ink);
+    background: var(--color-vs-ink);
+    color: white;
+  }
+  @media (hover: hover) {
+    .vs-pill:has(input:checked):hover,
+    .vs-pill[aria-selected='true']:hover:not(:disabled) {
+      background: color-mix(in srgb, var(--color-vs-ink) 85%, white);
+      color: white;
+    }
+  }
+  .vs-pill:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .vs-seg {
+    display: flex;
+    gap: 4px;
+    border: 1px solid var(--color-vs-border);
+    border-radius: 999px;
+    background: var(--color-vs-bg);
+    padding: 4px;
+  }
+  .vs-seg label {
+    min-height: 38px;
+    flex: 1;
+    border: 1px solid transparent;
+    padding: 0 14px;
+    color: var(--color-vs-ink);
+  }
+  /* The chosen one is filled like a pressed pill. */
+  .vs-seg label:has(input:checked) {
+    border-color: var(--color-vs-ink);
+    background: var(--color-vs-ink);
+    color: white;
+    font-weight: 500;
+  }
+  .vs-pill:has(input:focus-visible),
+  .vs-seg label:has(input:focus-visible) {
+    outline: 2px solid var(--color-vs-ink);
+    outline-offset: 2px;
+  }
+  /* Fields that sit side by side where there is room: a group's, and runs of photos or lines. */
+  .vs-fieldgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    align-items: start;
+    gap: var(--spacing-grid);
+  }
+  /* One item of a repeater or a gallery, inside a card. */
+  .vs-box {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 14px;
+    border: 1px solid var(--color-vs-line);
+    border-radius: var(--radius-img);
+    background: var(--color-vs-subtle);
+    padding: var(--spacing-cp);
+  }
+  .vs-photos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+    gap: var(--spacing-grid);
+  }
+  .vs-photo {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: var(--radius-img);
+    background: var(--color-vs-chip);
+    object-fit: cover;
+  }
+}
+
+/*
+ * A document's form: the fields, with saving and the side matters (search engines, relations)
+ * in a second column where the form itself is wide enough.
+ */
+@layer components {
+  .vs-editor {
+    container-type: inline-size;
+  }
+  .vs-editor-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--spacing-grid);
+  }
+  .vs-col {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--spacing-grid);
+  }
+  @container (min-width: 56rem) {
+    .vs-editor-cols {
+      grid-template-columns: minmax(0, 1fr) 340px;
+    }
+  }
+  /* A field with several parts that has a card to itself: its legend is the card's title. */
+  .vs-section > fieldset:only-child > legend {
+    font-size: 19px;
+  }
+  .vs-rte {
+    overflow: hidden;
+    border: 1px solid var(--color-vs-border);
+    border-radius: var(--radius-img);
+    background: var(--color-vs-surface);
+  }
+  .vs-rte:focus-within {
+    border-color: var(--color-vs-ink);
+  }
+  .vs-rte:has([aria-invalid='true']) {
+    border-color: var(--color-vs-danger);
+  }
+  .vs-rte-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    border-bottom: 1px solid var(--color-vs-line);
+    background: var(--color-vs-subtle);
+    padding: 4px 8px;
+  }
+  .vs-tool {
+    display: inline-flex;
+    min-width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    padding: 0 8px;
+    color: var(--color-vs-muted);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition:
+      background-color var(--vs-fade),
+      color var(--vs-fade);
+  }
+  .vs-tool:hover {
+    background: var(--color-vs-chip);
+    color: var(--color-vs-ink);
+  }
+  .vs-rte-body {
+    min-height: 128px;
+    padding: 14px 16px;
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+  /* The editor's border shows focus; the outline is for forced colours, inside the clip. */
+  .vs .vs-rte-body:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+  .vs-rte-body > * + * {
+    margin-top: 10px;
+  }
+  .vs .vs-rte-body h2 {
+    font-size: 20px;
+  }
+  .vs .vs-rte-body h3 {
+    font-size: 17px;
+  }
+  .vs-rte-body ul {
+    padding-left: 24px;
+    list-style: disc;
+  }
+  .vs-rte-body ol {
+    padding-left: 24px;
+    list-style: decimal;
+  }
+  .vs-rte-body a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Lists, tables, tags and messages. */
+@layer components {
+  /* A tag states something and does nothing: small and squared, unlike anything to press. */
+  .vs-badge {
+    display: inline-flex;
+    min-height: 20px;
+    align-items: center;
+    border-radius: 6px;
+    background: var(--color-vs-chip);
+    padding: 0 7px;
+    color: var(--color-vs-muted);
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .vs-badge-ok {
+    background: var(--color-vs-ok-bg);
+    color: var(--color-vs-ok);
+  }
+  .vs-badge-warn {
+    background: var(--color-vs-warn-bg);
+    color: var(--color-vs-warn);
+  }
+  .vs-badge-info {
+    background: var(--color-vs-info-bg);
+    color: var(--color-vs-info);
+  }
+  .vs-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    border-radius: var(--radius-img);
+    background: var(--color-vs-info-bg);
+    padding: 14px 20px;
+    color: var(--color-vs-info);
+    font-size: 15px;
+  }
+  .vs-banner svg {
+    flex: none;
+    margin-top: 1px;
+  }
+  .vs-banner-warn {
+    background: var(--color-vs-warn-bg);
+    color: var(--color-vs-warn);
+  }
+  .vs-banner-danger {
+    background: var(--color-vs-danger-bg);
+    color: var(--color-vs-ink);
+  }
+  /* A card holding a table or a list that runs to its edges. */
+  .vs-panel {
+    overflow-x: auto;
+    border-radius: var(--radius-card);
+    background: var(--color-vs-surface);
+  }
+  .vs-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .vs-table th,
+  .vs-table td {
+    padding: 14px 12px;
+    text-align: left;
+    vertical-align: middle;
+  }
+  .vs-table :is(th, td):first-child {
+    padding-left: var(--spacing-tp);
+  }
+  .vs-table :is(th, td):last-child {
+    padding-right: var(--spacing-tp);
+  }
+  .vs-table thead th {
+    padding-top: 18px;
+    color: var(--color-vs-muted);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .vs-table tbody :is(th, td) {
+    border-top: 1px solid var(--color-vs-line);
+    font-size: 14px;
+    font-weight: 400;
+  }
+  .vs-table tbody th {
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .vs-table tbody tr {
+    transition: background-color var(--vs-fade);
+  }
+  .vs-table tbody th a {
+    display: inline-block;
+    transition: translate var(--vs-fade);
+  }
+  @media (max-width: 600px) {
+    .vs-table th,
+    .vs-table td {
+      padding-inline: 6px;
+    }
+    .vs-table :is(th, td):first-child {
+      padding-left: var(--spacing-cp);
+    }
+    .vs-table :is(th, td):last-child {
+      padding-right: var(--spacing-cp);
+    }
+    .vs-table thead th {
+      letter-spacing: 0.02em;
+    }
+  }
+  /* Rows divided by hairlines, inside a card. */
+  .vs-rows > li {
+    border-top: 1px solid var(--color-vs-line);
+  }
+  .vs-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    border-radius: var(--radius-img);
+    padding: 12px 10px;
+    transition: background-color var(--vs-fade);
+  }
+  .vs-row > :first-child,
+  .vs-item > :first-child {
+    transition: translate var(--vs-fade);
+  }
+  /* A card of items to pick from. */
+  .vs-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: var(--radius-card);
+    background: var(--color-vs-surface);
+    padding: 12px;
+  }
+  .vs-item {
+    display: flex;
+    width: 100%;
+    min-height: 52px;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 12px;
+    border-radius: var(--radius-img);
+    padding: 10px 14px;
+    font-size: 15px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--vs-fade);
+  }
+  .vs-item[aria-current='true'] {
+    background: var(--color-vs-chip);
+    font-weight: 600;
+  }
+  /* Every list and table answers a pointer the same way: a tint, and the name steps in. */
+  @media (hover: hover) {
+    .vs-row:hover,
+    .vs-item:hover:not([aria-current='true']),
+    .vs-table tbody tr:hover {
+      background: var(--color-vs-bg);
+    }
+    .vs-row:hover > :first-child,
+    .vs-item:hover > :first-child,
+    .vs-table tbody tr:hover th a {
+      translate: 4px;
+    }
+  }
+  /* Grey tags would sink into a tinted row. */
+  .vs-item[aria-current='true'] .vs-badge:not(.vs-badge-ok, .vs-badge-warn, .vs-badge-info),
+  .vs-item:hover .vs-badge:not(.vs-badge-ok, .vs-badge-warn, .vs-badge-info),
+  .vs-table tbody tr:hover .vs-badge:not(.vs-badge-ok, .vs-badge-warn, .vs-badge-info) {
+    background: var(--color-vs-surface);
+  }
+}
+
+/* The overview: counts, then shortcuts. */
+@layer components {
+  .vs-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: var(--spacing-grid);
+  }
+  .vs-stat {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    gap: 6px;
+    border-radius: var(--radius-card);
+    background: var(--color-vs-surface);
+    padding: var(--spacing-tp);
+    transition:
+      transform 0.25s,
+      box-shadow 0.25s;
+  }
+  .vs-stat:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 24px rgb(0 0 0 / 0.08);
+  }
+  /* The big number repeats the text under it, so it is drawn rather than written. */
+  .vs-stat-n::before {
+    display: block;
+    content: attr(data-n);
+    font-size: 36px;
+    font-weight: 300;
+    line-height: 1;
+  }
+  .vs-shortcut {
+    display: flex;
+    min-height: 56px;
+    align-items: center;
+    gap: 12px;
+    border-radius: var(--radius-img);
+    background: var(--color-vs-bg);
+    padding: 8px 16px 8px 12px;
+    font-size: 15px;
+    font-weight: 500;
+    transition: background-color var(--vs-fade);
+  }
+  .vs-shortcut:hover {
+    background: var(--color-vs-chip);
+  }
+  .vs-shortcut > svg {
+    transition: translate var(--vs-fade);
+  }
+  .vs-shortcut:hover > svg {
+    translate: 3px;
+  }
+  .vs-shortcut-icon {
+    display: flex;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: var(--color-vs-surface);
+  }
+  .vs-shortcut > svg {
+    margin-left: auto;
+    flex: none;
+    color: var(--color-vs-muted);
+  }
+}
+
+/* Last, so these win over the rules above. */
+@layer components {
+  @media (prefers-reduced-motion: reduce) {
+    .vs-btn,
+    .vs-stat,
+    .vs-switch,
+    .vs-switch::after {
+      transition: none;
+    }
+    .vs-btn:hover:not(:disabled),
+    .vs-stat:hover {
+      transform: none;
+    }
+  }
+  /*
+   * Windows contrast themes drop backgrounds, which is how state is drawn here: show the
+   * real inputs again, and outline what is current.
+   */
+  @media (forced-colors: active) {
+    .vs-switch {
+      width: 20px;
+      height: 20px;
+      appearance: auto;
+    }
+    .vs-switch::after {
+      content: none;
+    }
+    /* The logo is drawn for the dark sidebar, which a light theme takes away. */
+    .vs-brand img,
+    .vs-topbar img {
+      forced-color-adjust: none;
+      background: black;
+    }
+    .vs-pill input,
+    .vs-seg input {
+      position: static;
+      margin-right: 8px;
+      appearance: auto;
+      opacity: 1;
+    }
+    .vs-nav a[aria-current='page'],
+    .vs-item[aria-current='true'],
+    .vs-pill[aria-selected='true'] {
+      border: 3px solid Highlight;
+    }
+  }
+}
