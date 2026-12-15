@@ -13,6 +13,9 @@ export type ImageWidth = (typeof IMAGE_WIDTHS)[number]
 /** Long edge of a master image. */
 export const MASTER_MAX_EDGE = 2560
 
+/** Longest alt text, in characters; the Myndasafn field and the server agree on it. */
+export const ALT_MAX = 300
+
 /** The Images binding fails on anything larger, so the Worker never takes more. */
 export const MAX_BINDING_BYTES = 20 * 1024 * 1024
 

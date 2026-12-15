@@ -3,6 +3,7 @@ import { type Context, Hono, type MiddlewareHandler } from 'hono'
 import { z } from 'zod'
 
 import type { CmsConfig } from '../define'
+import { ALT_MAX } from '../media'
 import { verifyAccessJwt } from './access'
 import type { CmsBindings } from './bindings'
 import { bumpContentVersion } from './content-version'
@@ -466,7 +467,7 @@ export function createCmsApi(config: CmsConfig, hooks: CmsHooks = {}) {
 
   app.get('/admin/media', async (c) => c.json(await listMedia(drizzle(c.env.DB))))
 
-  const altInput = z.object({ alt: z.string().trim().max(300) })
+  const altInput = z.object({ alt: z.string().trim().max(ALT_MAX) })
 
   app.patch('/admin/media/:id', async (c) => {
     const body = altInput.safeParse(await c.req.json().catch(() => null))

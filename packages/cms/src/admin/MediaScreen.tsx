@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { type CmsConfig, PAGES_SCREEN } from '../define'
 import { VIDEO_TYPE } from '../gallery'
 import { collectionLabelKey, pageLabelKey, singletonLabelKey } from '../labels'
-import { imageUrl, videoUrl } from '../media'
+import { ALT_MAX, imageUrl, videoUrl } from '../media'
 import type { AdminMedia, MediaUseRef, MediaUses } from '../server'
 import { type AdminApi, ApiError, isConflict } from './api'
 import { Icon } from './Icon'
@@ -273,6 +273,7 @@ function MediaCard({
 }) {
   const { t } = useTranslation('vefstjorn')
   const altId = useId()
+  const countId = useId()
   const [alt, setAlt] = useState(item.alt ?? '')
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -395,17 +396,30 @@ function MediaCard({
         <label htmlFor={altId} className="vs-help">
           {t('media.alt')}
         </label>
-        <input
+        <textarea
           id={altId}
           value={alt}
-          maxLength={300}
+          rows={2}
+          maxLength={ALT_MAX}
+          aria-describedby={countId}
           onChange={(e) => {
-            setAlt(e.target.value)
+            // One line of text: pasted line breaks become spaces.
+            setAlt(e.target.value.replace(/\s*\n\s*/g, ' '))
             edits.current += 1
             setSaved(false)
           }}
-          className={inputClass}
+          onKeyDown={(e) => {
+            // Enter saves, as it did when this was a single-line field.
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              e.currentTarget.form?.requestSubmit()
+            }
+          }}
+          className={`${inputClass} vs-input-sm`}
         />
+        <p id={countId} className="vs-help">
+          {t('media.altLeft', { left: ALT_MAX - alt.length })}
+        </p>
         <div className="gap-2 flex flex-wrap items-center">
           <SaveButton
             state={saving ? 'saving' : saved ? 'saved' : 'idle'}

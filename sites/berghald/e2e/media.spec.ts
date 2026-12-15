@@ -104,7 +104,9 @@ test('alt text is saved once and the Án lýsingar filter follows it', async ({ 
   const photo = card(page, filename)
   await expect(photo).toBeVisible()
   await expect(photo).toContainText('Ónotaðar')
+  await expect(photo.getByText('Eftir: 300 stafir', { exact: true })).toBeVisible()
   await photo.getByLabel('Lýsing').fill('Hlaðinn steinveggur')
+  await expect(photo.getByText('Eftir: 281 stafir', { exact: true })).toBeVisible()
   await photo.getByRole('button', { name: 'Vista lýsingu', exact: true }).click()
   // It has a description now, so it leaves this filter.
   await expect(card(page, filename)).toHaveCount(0)
