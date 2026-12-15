@@ -18,6 +18,7 @@ import { useAdmin } from './context'
 import { Editor, type EditorProps, layoutOf } from './Editor'
 import { FieldRows } from './FieldRows'
 import { FieldInput } from './inputs'
+import { Loading } from './Loading'
 
 type Nested = Field & { fields?: Fields }
 
@@ -273,14 +274,14 @@ function TranslationEditor({
   }
 
   // The screen's cards stay in view while the form isn't there yet.
-  const waiting = (text: ReactNode, role?: 'alert') => (
+  const waiting = (content: ReactNode) => (
     <div className="vs-col">
-      <p role={role}>{text}</p>
+      {content}
       {aside}
     </div>
   )
-  if (loadError) return waiting(t(loadError), 'alert')
-  if (!doc) return waiting(t('list.loading'))
+  if (loadError) return waiting(<p role="alert">{t(loadError)}</p>)
+  if (!doc) return waiting(<Loading />)
   const translations = doc.translations ?? {}
 
   const submit = (e: SyntheticEvent) => {

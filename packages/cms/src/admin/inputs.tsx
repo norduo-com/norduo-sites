@@ -10,6 +10,7 @@ import { useAdmin } from './context'
 import { DateInput } from './DateInput'
 import { GalleryInput } from './GalleryInput'
 import { ImageInput } from './ImageInput'
+import { Loading } from './Loading'
 import { RepeaterInput } from './RepeaterInput'
 import { RichTextInput } from './RichTextInput'
 import { SeoInput } from './SeoInput'
@@ -527,7 +528,7 @@ function RelationOptions({
   }, [api, to])
 
   if (failed) return <p role="alert">{t('errors.loadFailed')}</p>
-  if (!items) return <p className="vs-help">{t('list.loading')}</p>
+  if (!items) return <Loading size="field" />
   if (items.length === 0) return <p className="vs-help">{t('relation.empty')}</p>
   const titleField = Object.hasOwn(config.collections, to)
     ? config.collections[to]?.titleField

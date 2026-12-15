@@ -8,6 +8,7 @@ import { type AdminApi, adminApi, ApiError } from './api'
 import { CollectionScreen } from './CollectionScreen'
 import { AdminContext } from './context'
 import type { EditorDoc } from './Editor'
+import { Loading } from './Loading'
 import { MediaScreen } from './MediaScreen'
 import { Note } from './Notices'
 import { OverviewScreen } from './OverviewScreen'
@@ -252,7 +253,7 @@ function DocumentScreen({
     <section className="max-w-6xl flex flex-col gap-grid">
       <PageHead heading={heading} back={back} />
       {loadError && <p role="alert">{t('errors.loadFailed')}</p>}
-      {!doc && !loadError && <p>{t('list.loading')}</p>}
+      {!doc && !loadError && <Loading />}
       {doc ? (
         <LocalizedEditor
           api={api}
