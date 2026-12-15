@@ -100,6 +100,45 @@ test('the English form has the Icelandic columns, and unsaved work in either lan
   await expect(heiti(english)).toHaveValue('Belt excavator')
 })
 
+test('English edits kept across a switch are not lost when saving Icelandic moved the English on', async ({
+  page,
+}) => {
+  const name = unique('Valtari')
+  await page.goto('/vefstjorn/equipment')
+  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByLabel('Heiti').fill(name)
+  await page.getByRole('button', { name: 'Vista', exact: true }).click()
+  await expect(page.getByRole('status')).toHaveText('Vistað')
+
+  const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
+  const heiti = english.getByRole('textbox', { name: 'Heiti', exact: true })
+  await page.getByRole('tab', { name: 'Enska', exact: true }).click()
+  await expect(heiti).toBeVisible()
+  await heiti.fill('Roller')
+
+  // Icelandic is saved from elsewhere, which translates the English again.
+  const list = (await (await page.request.get('/api/cms/admin/content/equipment')).json()) as {
+    slug: string
+    data: { name?: string }
+  }[]
+  const slug = list.find((item) => item.data.name === name)?.slug
+  expect(slug).toBeTruthy()
+  const res = await page.request.put(`/api/cms/admin/content/equipment/${slug}`, {
+    data: { locale: 'is', data: { name: `${name} breytt` } },
+  })
+  expect(res.ok()).toBe(true)
+
+  // The save is refused once, keeps the typed text and says why; the next one goes through.
+  await english.getByRole('button', { name: 'Vista', exact: true }).click()
+  await expect(english.getByRole('status')).toContainText('Enska útgáfan breyttist á meðan')
+  await expect(heiti).toHaveValue('Roller')
+  await expect(async () => {
+    await english.getByRole('button', { name: 'Vista', exact: true }).click()
+    await expect(english.getByRole('status')).toHaveText('Vistað', { timeout: 1500 })
+  }).toPass()
+  await expect(heiti).toHaveValue('Roller')
+})
+
 test('approving a machine translation clears Óyfirfarið without changing it', async ({ page }) => {
   const name = unique('Smágrafa')
   await page.goto('/vefstjorn/equipment')

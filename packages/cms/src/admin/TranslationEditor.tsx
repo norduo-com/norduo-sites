@@ -99,11 +99,12 @@ export function LocalizedEditor(props: EditorProps) {
       role="tab"
       id={`${tabsId}-${l}`}
       aria-selected={locale === l}
-      aria-controls={`${tabsId}-${l}-panel`}
+      aria-controls={l === defaultLocale || l in loaded ? `${tabsId}-${l}-panel` : undefined}
       disabled={l !== defaultLocale && slug === null}
       onClick={() => {
         setLocale(l)
-        if (l !== defaultLocale && !unsaved.current.has(l))
+        // Opening a tab again reloads it, unless it is the open one or holds unsaved edits.
+        if (l !== defaultLocale && l !== locale && !unsaved.current.has(l))
           setLoaded((all) => ({ ...all, [l]: (all[l] ?? 0) + 1 }))
       }}
       className="vs-pill"
@@ -248,14 +249,38 @@ function TranslationEditor({
       }
       setMessage({ tone: 'ok', text: t(approve.length ? 'translation.approved' : 'editor.saved') })
     } catch (err) {
+      if (isConflict(err)) {
+        // The row moved on since it was loaded, most often because saving the default locale
+        // machine translated it again. Take the stored version as the base and keep what was
+        // edited here; saving again then writes only those texts over it.
+        try {
+          const fresh = await api.get(type, slug, locale)
+          setDoc(fresh)
+          setValues((v) => ({
+            ...fresh.data,
+            ...Object.fromEntries(touched.map((name) => [name, v[name]])),
+          }))
+          setMessage({ tone: 'error', text: t('translation.changedMeanwhile') })
+          return
+        } catch {
+          // Falls through to the plain conflict message.
+        }
+      }
       setMessage({ tone: 'error', text: failure(err) })
     } finally {
       setBusy(false)
     }
   }
 
-  if (loadError) return <p role="alert">{t(loadError)}</p>
-  if (!doc) return <p>{t('list.loading')}</p>
+  // The screen's cards stay in view while the form isn't there yet.
+  const waiting = (text: ReactNode, role?: 'alert') => (
+    <div className="vs-col">
+      <p role={role}>{text}</p>
+      {aside}
+    </div>
+  )
+  if (loadError) return waiting(t(loadError), 'alert')
+  if (!doc) return waiting(t('list.loading'))
   const translations = doc.translations ?? {}
 
   const submit = (e: SyntheticEvent) => {
