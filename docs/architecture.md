@@ -126,7 +126,7 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 - **react-i18next**: Icelandic first, English machine translated on save. Content translations are stored in D1, per locale.
 - **Editing other locales:** the Íslenska / Enska switch in each Vefstjórn editor (§6); the site has no `/en` routes until #32.
 - **Namespaces:**
-  - `vefstjorn`: Vefstjórn's own generic strings, in `packages/cms/src/admin/locales/<lng>/vefstjorn.json`. Sites can't override them in v1.
+  - `vefstjorn`: Vefstjórn's own generic strings, in `packages/cms/src/admin/locales/<lng>/vefstjorn.json`. Sites can't override them in v1. Language names are here as `locales.<code>`: a site adding a language adds its Icelandic name (a unit test checks it), since Chrome's `Intl` has no Icelandic.
   - `cms`: the site's content-model labels (collections, fields, blocks, choices, help), in `sites/<name>/locales/<lng>/cms.json`. `cms.config.ts` holds no labels; keys follow config paths (`collections.equipment.label`, `collections.equipment.fields.name.label` → site-wide `fields.name.label`).
   - `site`: the public site's fixed strings, in `sites/<name>/locales/<lng>/site.json`, `is` and `en`, written by hand.
   - The admin loads `vefstjorn` + `cms`, Icelandic only in v1.
