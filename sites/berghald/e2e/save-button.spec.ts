@@ -39,7 +39,19 @@ test('the save button says Vistað itself, moves nothing, and returns to Vista o
   await expect(page.getByRole('status')).toHaveText('')
 
   const eyda = page.getByRole('button', { name: 'Eyða', exact: true })
-  const before = [await button.boundingBox(), await eyda.boundingBox()]
+  // Layout positions, so scrolling to the button and its hover lift don't count as movement.
+  const layout = () =>
+    Promise.all(
+      [button, eyda].map((locator) =>
+        locator.evaluate((el: HTMLElement) => [
+          el.offsetTop,
+          el.offsetLeft,
+          el.offsetWidth,
+          el.offsetHeight,
+        ]),
+      ),
+    )
+  const before = await layout()
 
   const release = await holdSaves(page)
   await button.click()
@@ -48,16 +60,12 @@ test('the save button says Vistað itself, moves nothing, and returns to Vista o
   // Not `disabled`: it keeps focus, and a second press does nothing.
   await expect(button).toBeFocused()
   await expect(button).toHaveAttribute('aria-disabled', 'true')
-  expect((await eyda.boundingBox())?.y).toBe(before[1]?.y)
+  expect(await layout()).toEqual(before)
 
   release()
   await expect(button).toHaveAttribute('data-state', 'saved')
   await expect(page.getByRole('status')).toHaveText('Vistað')
-  // Polled: the button lifts by a pixel while the pointer is on it.
-  await page.mouse.move(0, 0)
-  await expect
-    .poll(async () => [await button.boundingBox(), await eyda.boundingBox()])
-    .toEqual(before)
+  expect(await layout()).toEqual(before)
 })
 
 test('a failed save goes back to Vista and shows why', async ({ page }) => {

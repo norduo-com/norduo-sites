@@ -80,7 +80,8 @@ test('the English form has the Icelandic columns, and unsaved work in either lan
   const tab = (label: string) => page.getByRole('tab', { name: label, exact: true })
   const heiti = (panel: typeof english) =>
     panel.getByRole('textbox', { name: 'Heiti', exact: true })
-  const save = (panel: typeof english) => panel.getByRole('button', { name: 'Vista', exact: true })
+  // The save button says Vistað from a save until the next edit.
+  const save = (panel: typeof english) => panel.getByRole('button', { name: /^Vistað?$/ })
   /** Whether saving sits beside the first field (two columns) rather than below it. */
   const besideField = async (panel: typeof english) => {
     const field = await heiti(panel).boundingBox()
