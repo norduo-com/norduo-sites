@@ -8,6 +8,7 @@ import { type AdminApi, ApiError, isConflict, type Status } from './api'
 import { FieldRows } from './FieldRows'
 import { Icon } from './Icon'
 import { type FieldErrors, FieldInput } from './inputs'
+import { SaveButton } from './SaveButton'
 
 export interface EditorDoc {
   slug: string | null
@@ -133,6 +134,7 @@ export function Editor({
   const [errors, setErrors] = useState<FieldErrors>({})
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   // The version this editor last loaded or saved; each save sends it so another tab's save
   // is refused instead of overwritten.
@@ -156,6 +158,7 @@ export function Editor({
     }
     setErrors({})
     setBusy(true)
+    setSaving(true)
     try {
       const input = { status: next, data: values } as const
       const stored = doc.slug
@@ -177,7 +180,13 @@ export function Editor({
       return null
     } finally {
       setBusy(false)
+      setSaving(false)
     }
+  }
+
+  /** Any change to the form takes "Vistað" off the save button. An error stays. */
+  const edited = () => {
+    setMessage((m) => (m?.tone === 'ok' ? null : m))
   }
 
   async function save(e: SyntheticEvent) {
@@ -237,6 +246,7 @@ export function Editor({
       errors={errors}
       onChange={(value) => {
         setValues((v) => ({ ...v, [name]: value }))
+        edited()
       }}
     />
   )
@@ -268,6 +278,7 @@ export function Editor({
                         checked={status === s}
                         onChange={() => {
                           setStatus(s)
+                          edited()
                         }}
                       />
                       {t(`status.${s}`)}
@@ -279,9 +290,12 @@ export function Editor({
             {layout.publishing.map(input)}
 
             <div className="gap-2 flex flex-col">
-              <button type="submit" disabled={busy} className="vs-btn vs-btn-lg">
-                {busy ? t('actions.saving') : t('actions.save')}
-              </button>
+              <SaveButton
+                state={saving ? 'saving' : message?.tone === 'ok' ? 'saved' : 'idle'}
+                label={t('actions.save')}
+                disabled={busy}
+                className="vs-btn-lg"
+              />
               {preview && drafts && status === 'draft' && (
                 <button
                   type="button"
@@ -293,10 +307,8 @@ export function Editor({
                   {t('actions.preview')}
                 </button>
               )}
-              <p
-                role="status"
-                className={message?.tone === 'error' ? 'vs-error' : 'text-sm text-vs-ok'}
-              >
+              {/* "Vistað" shows in the button, so here it is only read out. */}
+              <p role="status" className={message?.tone === 'error' ? 'vs-error' : 'sr-only'}>
                 {message?.text}
               </p>
               {doc.slug && onDeleted && !confirmingDelete && (

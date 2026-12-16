@@ -149,7 +149,8 @@ test('English edits kept across a switch are not lost when saving Icelandic move
   await expect(english.getByRole('status')).toContainText('Enska útgáfan breyttist á meðan')
   await expect(heiti).toHaveValue('Roller')
   await expect(async () => {
-    await english.getByRole('button', { name: 'Vista', exact: true }).click()
+    // "Vistað" once a try has gone through, should the check below have timed out first.
+    await english.getByRole('button', { name: /^Vistað?$/ }).click()
     await expect(english.getByRole('status')).toHaveText('Vistað', { timeout: 1500 })
   }).toPass()
   await expect(heiti).toHaveValue('Roller')

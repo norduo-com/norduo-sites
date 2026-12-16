@@ -19,6 +19,7 @@ import { Editor, type EditorProps, layoutOf } from './Editor'
 import { FieldRows } from './FieldRows'
 import { FieldInput } from './inputs'
 import { Loading } from './Loading'
+import { SaveButton } from './SaveButton'
 
 type Nested = Field & { fields?: Fields }
 
@@ -190,8 +191,13 @@ function TranslationEditor({
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [touched, setTouched] = useState<string[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+  // `saved` shows in the save button; an approval's message shows as text under it.
+  const [message, setMessage] = useState<{
+    tone: 'ok' | 'saved' | 'error'
+    text: string
+  } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
 
   const load = () =>
     api.get(type, slug, locale).then(
@@ -232,6 +238,7 @@ function TranslationEditor({
     if (!doc) return
     setMessage(null)
     setBusy(true)
+    setSaving(approve.length === 0)
     try {
       // Approving alone sends the stored texts, so unsaved edits elsewhere aren't saved by it.
       const data = approve.length ? doc.data : values
@@ -248,7 +255,11 @@ function TranslationEditor({
         setValues(fresh.data)
         setTouched([])
       }
-      setMessage({ tone: 'ok', text: t(approve.length ? 'translation.approved' : 'editor.saved') })
+      setMessage(
+        approve.length
+          ? { tone: 'ok', text: t('translation.approved') }
+          : { tone: 'saved', text: t('editor.saved') },
+      )
     } catch (err) {
       if (isConflict(err)) {
         // The row moved on since it was loaded, most often because saving the default locale
@@ -270,6 +281,7 @@ function TranslationEditor({
       setMessage({ tone: 'error', text: failure(err) })
     } finally {
       setBusy(false)
+      setSaving(false)
     }
   }
 
@@ -328,6 +340,8 @@ function TranslationEditor({
           onChange={(value) => {
             setValues((v) => ({ ...v, [name]: value }))
             setTouched((list) => (list.includes(name) ? list : [...list, name]))
+            // Any change takes "Vistað" (or an approval's message) away. An error stays.
+            setMessage((m) => (m?.tone === 'error' ? m : null))
           }}
         />
       </div>
@@ -351,12 +365,21 @@ function TranslationEditor({
           <div className="vs-card">
             <p className="vs-sub">{t('translation.help')}</p>
             <div className="gap-2 flex flex-col">
-              <button type="submit" disabled={busy} className="vs-btn vs-btn-lg">
-                {busy ? t('actions.saving') : t('actions.save')}
-              </button>
+              <SaveButton
+                state={saving ? 'saving' : message?.tone === 'saved' ? 'saved' : 'idle'}
+                label={t('actions.save')}
+                disabled={busy}
+                className="vs-btn-lg"
+              />
               <p
                 role="status"
-                className={message?.tone === 'error' ? 'vs-error' : 'text-sm text-vs-ok'}
+                className={
+                  message?.tone === 'error'
+                    ? 'vs-error'
+                    : message?.tone === 'ok'
+                      ? 'text-sm text-vs-ok'
+                      : 'sr-only'
+                }
               >
                 {message?.text}
               </p>
