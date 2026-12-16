@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- PROTOTYPE, throwaway (#192): variants of the saved state inside Vefstjórn's save buttons.
+     Never merge. Double-click to open. -->
+<style>
+:root{--ink:#14181a;--mut:#4f5652;--bg:#eceee8;--chip:#e2e5de;--bd:#c9cec8;--on:#3f6b3a;--okbg:#dde8d2;--ok:#2c5129;--red:#a1332a;--fade:.25s}
+*{box-sizing:border-box}
+body{font:400 15px/1.45 var(--font-sans,system-ui)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.bar button,.bar select{font:inherit;font-size:13px;padding:6px 11px;border-radius:999px;border:1px solid var(--border-strong,#bbb);background:var(--card,#fff);color:var(--foreground,#111);cursor:pointer}
+.bar button[aria-pressed=true]{background:var(--primary,#111);color:var(--primary-foreground,#fff);border-color:var(--primary,#111)}
+.bar label{font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.note{font-size:13px;color:var(--muted-foreground,#666);margin:0 0 12px;min-height:38px}
+.stage{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;background:var(--bg);color:var(--ink);padding:12px;border-radius:24px;align-items:start}
+.host h4{margin:0 0 6px 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);font-weight:500}
+.card{background:#fff;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.card h2{font-size:19px;font-weight:500;margin:0}
+.col{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.help{font-size:13px;color:var(--mut)}
+.msg{font-size:13px;color:var(--ok);margin:0;min-height:0}
+.msg.err{color:var(--red)}
+.inp{font:inherit;min-height:46px;width:100%;border:1px solid var(--bd);border-radius:18px;padding:0 14px;background:#fff;color:var(--ink)}
+.seg{display:flex;background:var(--bg);border-radius:999px;padding:4px;font-size:14px}
+.seg span{flex:1;text-align:center;padding:7px;border-radius:999px}
+.seg span:last-child{background:var(--ink);color:#fff}
+.photo{aspect-ratio:4/3;border-radius:18px;background:linear-gradient(150deg,#b9c9ae,#6f8a68)}
+.btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;height:44px;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:#fff;padding:0 18px;font:500 15px/1 var(--font-sans,system-ui);white-space:nowrap;cursor:pointer;transition:transform var(--fade),box-shadow var(--fade),background-color var(--fade),border-color var(--fade),color var(--fade),opacity var(--fade)}
+.btn:hover:not(:disabled){background:color-mix(in srgb,var(--ink) 85%,white);transform:translateY(-1px);box-shadow:0 6px 16px rgb(0 0 0/.12)}
+.btn:disabled{cursor:not-allowed;opacity:.5}
+.lg{height:52px;font-size:16px}
+.sm{height:36px;padding:0 14px;font-size:14px}
+.sec{border-color:var(--bd);background:#fff;color:var(--ink)}
+.sec:hover:not(:disabled){border-color:var(--ink);background:var(--chip)}
+.danger{border-color:#e3c2bf;background:#fff;color:var(--red)}
+.danger:hover:not(:disabled){background:#f7e1de;border-color:var(--red)}
+.link{border:0;background:none;font:500 14px var(--font-sans,system-ui);padding:8px 8px;border-radius:999px;color:var(--red);cursor:pointer}
+.link.plain{color:var(--ink);text-decoration:underline;align-self:flex-start}
+.labels{display:grid;position:relative;z-index:1}
+.l{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:8px;opacity:0;transition:opacity var(--fade),transform var(--fade)}
+.btn[data-s=idle] .idle,.btn[data-s=saving] .saving,.btn[data-s=saved] .saved{opacity:1}
+.spin{width:15px;height:15px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:none}
+.ck{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sm .ck{width:18px;height:18px}
+.ck circle,.ck path{stroke-dasharray:1;stroke-dashoffset:0}
+.fill{position:absolute;inset:-1px;z-index:0;background:var(--on);transform:scaleX(0);transform-origin:left;display:none}
+/* A: solid green, circle draws, then the check */
+.vA .btn[data-s=saved],.vA .btn[data-s=saved]:hover{background:var(--on);border-color:var(--on);color:#fff}
+.vA .ck circle,.vA .ck path{stroke-dashoffset:1}
+.vA [data-s=saved] .ck circle{stroke-dashoffset:0;transition:stroke-dashoffset .5s ease .05s}
+.vA [data-s=saved] .ck path{stroke-dashoffset:0;transition:stroke-dashoffset .28s ease .45s}
+/* B: soft green tint, spinner becomes a filled dot that pops */
+.vB .spin{display:block}
+.vB .btn[data-s=saved],.vB .btn[data-s=saved]:hover{background:var(--okbg);border-color:color-mix(in srgb,var(--on) 35%,white);color:var(--ok)}
+.vB .ck circle{fill:var(--on);stroke:var(--on)}
+.vB .ck path{stroke:#fff}
+.vB .ck{transform:scale(.2)}
+.vB [data-s=saved] .ck{transform:none;transition:transform .5s cubic-bezier(.3,1.7,.5,1)}
+/* C: green wipes across, label rolls up, check lands after the word */
+.vC .fill{display:block}
+.vC [data-s=saved] .fill{transform:none;transition:transform .5s cubic-bezier(.65,0,.25,1)}
+.vC .btn[data-s=saved],.vC .btn[data-s=saved]:hover{border-color:var(--on);color:#fff}
+.vC .labels{align-self:stretch;align-items:center}
+.vC .l{transform:translateY(130%);transition:opacity .35s,transform .45s cubic-bezier(.65,0,.25,1)}
+.vC .btn[data-s=idle] .idle,.vC .btn[data-s=saving] .saving,.vC .btn[data-s=saved] .saved{transform:none}
+.vC [data-s=saving] .idle,.vC [data-s=saved] .idle,.vC [data-s=saved] .saving{transform:translateY(-130%)}
+.vC .saved{flex-direction:row-reverse}
+.vC .ck{transform:scale(0) rotate(-90deg)}
+.vC [data-s=saved] .ck{transform:none;transition:transform .45s cubic-bezier(.3,1.6,.5,1) .35s}
+@keyframes sp{to{transform:rotate(360deg)}}
+.vB:not(.rm) .spin{animation:sp .8s linear infinite}
+.rm{--fade:0s}
+.rm *,.rm *::before{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:reduce){.stage{--fade:0s}.stage *{transition:none!important;animation:none!important}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+</style>
+</head>
+<body>
+<div class="bar" id="vars">
+  <button data-v="A" aria-pressed="true">A · Draw</button>
+  <button data-v="B" aria-pressed="false">B · Soft pop</button>
+  <button data-v="C" aria-pressed="false">C · Wipe + roll</button>
+  <button data-v="N" aria-pressed="false">Today</button>
+  <button id="play">▶ Save all</button>
+</div>
+<div class="bar">
+  <label>“Vistað” stays
+    <select id="stay"><option value="2500">2.5 s</option><option value="0">until next edit</option></select></label>
+  <label><input type="checkbox" id="fail"> save fails</label>
+  <label><input type="checkbox" id="rm"> reduced motion</label>
+</div>
+<p class="note" id="note"></p>
+<div class="stage vA" id="stage">
+  <div class="host"><h4>Editor</h4><div class="card">
+    <h2>Birting</h2>
+    <div class="seg"><span>Drög</span><span>Birt</span></div>
+    <input class="inp" value="Hellulögn í garði">
+    <div class="col">
+      <button class="btn lg save" data-label="Vista"></button>
+      <button class="btn sec">Forskoða</button>
+      <p class="msg"></p>
+      <button class="btn danger">Eyða</button>
+    </div>
+  </div></div>
+  <div class="host"><h4>English</h4><div class="card">
+    <div class="help">Breyttu enska textanum eða samþykktu vélþýðinguna.</div>
+    <input class="inp" value="Garden paving">
+    <button class="link plain" id="approve">Samþykkja</button>
+    <div class="col">
+      <button class="btn lg save" data-label="Vista"></button>
+      <p class="msg"></p>
+      <div class="help">Content below the button. Watch whether it moves.</div>
+    </div>
+  </div></div>
+  <div class="host"><h4>Media library</h4><div class="card">
+    <div class="photo"></div>
+    <div class="col">
+      <label class="help">Lýsing á myndinni</label>
+      <input class="inp" value="Hlaðinn steinveggur">
+      <div class="row">
+        <button class="btn sec sm save" data-label="Vista lýsingu"></button>
+        <button class="link">Eyða</button>
+        <span class="msg"></span>
+      </div>
+    </div>
+  </div></div>
+</div>
+<span class="sr" role="status" id="live"></span>
+<script>
+const notes={A:'Button fades to solid green. The circle draws itself, then the check.',
+B:'Spinner while saving. Button turns a soft green and a filled check pops in. Quietest.',
+C:'Green wipes across from the left, the word rolls up, the check lands last. Most playful.',
+N:'How it works now: “Vistað” appears under the button and pushes content down (media: beside it).'};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let v='A';
+const ck='<svg class="ck" viewBox="0 0 24 24"><circle pathLength="1" cx="12" cy="12" r="10" transform="rotate(-90 12 12)"/><path pathLength="1" d="M7.5 12.5l3 3 6-6.5"/></svg>';
+$$('.save').forEach(b=>{b.dataset.s='idle';
+  b.innerHTML='<span class="fill"></span><span class="labels"><span class="l idle"></span><span class="l saving"><i class="spin"></i>Vistar…</span><span class="l saved">'+ck+'<span class="w"></span></span></span>';
+  b.querySelector('.idle').textContent=b.dataset.label;b.querySelector('.w').textContent='Vistað';
+  b.onclick=()=>save(b)});
+function set(b,s,label){b.dataset.s=(v==='N'&&s==='saved')?'idle':s;b.disabled=s==='saving';if(label)b.querySelector('.w').textContent=label}
+function reset(b){clearTimeout(b.t);clearTimeout(b.u);set(b,'idle');const m=b.closest('.card').querySelector('.msg');m.textContent='';m.classList.remove('err');$('#live').textContent=''}
+function save(b,label='Vistað'){if(b.dataset.s==='saving')return;reset(b);set(b,'saving',label);
+  b.u=setTimeout(()=>{const m=b.closest('.card').querySelector('.msg');
+    if($('#fail').checked){set(b,'idle');m.classList.add('err');m.textContent='Ekki tókst að vista. Reyndu aftur.';return}
+    set(b,'saved');$('#live').textContent=label;
+    if(v==='N'){m.textContent=label;return}
+    const d=+$('#stay').value;if(d)b.t=setTimeout(()=>set(b,'idle'),d)},900)}
+$$('.inp').forEach(i=>i.oninput=()=>reset(i.closest('.card').querySelector('.save')));
+$('#approve').onclick=e=>save(e.target.closest('.card').querySelector('.save'),'Samþykkt');
+$('#play').onclick=()=>$$('.save').forEach(b=>save(b));
+function paint(){$('#stage').className='stage v'+v+($('#rm').checked?' rm':'');$('#note').textContent=notes[v]}
+$$('[data-v]').forEach(t=>t.onclick=()=>{v=t.dataset.v;$$('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===t));$$('.save').forEach(reset);paint()});
+$('#rm').onchange=paint;paint();
+</script>
+</body>
+</html>
