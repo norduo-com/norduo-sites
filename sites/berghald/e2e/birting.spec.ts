@@ -240,6 +240,29 @@ test('opening another item while Eytt shows still takes the deleted one off the 
   await item(second).click()
   await expect(item(first)).toHaveCount(0)
   await expect(item(second)).toBeVisible()
+  // The second item stays open: its editor is not replaced by the "pick an item" text.
+  await expect(page.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(second)
+})
+
+test('a link clicked while Eytt shows is not overridden by a jump to the list', async ({
+  page,
+}) => {
+  await page.setViewportSize(LAPTOP)
+  await savedProject(page)
+  await deleteButton(birting(page)).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Já, eyða fyrir fullt og allt', exact: true })
+    .click()
+  await expect(deleteButton(birting(page))).toHaveAttribute('data-state', 'saved')
+  await page
+    .getByRole('navigation', { name: 'Vefstjórn', exact: true })
+    .getByRole('link', { name: 'Myndasafn', exact: true })
+    .click()
+  await expect(page).toHaveURL(/\/vefstjorn\/media$/)
+  // Past the time the jump would have come.
+  await page.waitForTimeout(1600)
+  await expect(page).toHaveURL(/\/vefstjorn\/media$/)
 })
 
 test('Vista on the English tab is in the same card, and the tab stays after saving', async ({
