@@ -193,6 +193,7 @@ function SplitScreen({ api, name, collection, sub }: Props) {
                 fields={collection.fields}
                 drafts={drafts}
                 preview={collection.preview}
+                title={current.slug ? list.titleOf(current) : undefined}
                 doc={current}
                 onSaved={(saved) => {
                   list.saved(saved, current.slug)
@@ -338,6 +339,7 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
           fields={collection.fields}
           drafts={collection.drafts === true}
           preview={collection.preview}
+          title={current.slug ? list.titleOf(current) : undefined}
           doc={current}
           onSaved={(saved) => {
             list.saved(saved, current.slug)

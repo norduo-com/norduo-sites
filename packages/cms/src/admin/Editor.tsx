@@ -1,14 +1,17 @@
-import { type ReactNode, type SyntheticEvent, useId, useRef, useState } from 'react'
+import { type ReactNode, type SyntheticEvent, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { z } from 'zod'
 
 import type { ListedDoc } from '../define'
 import { type Field, type Fields, schemaOf } from '../fields'
 import { type AdminApi, ApiError, isConflict, type Status } from './api'
+import { BirtingCard, EditorColumns } from './BirtingCard'
+import { useAdmin } from './context'
+import { DeleteDialog } from './DeleteDialog'
 import { FieldRows } from './FieldRows'
 import { Icon } from './Icon'
 import { type FieldErrors, FieldInput } from './inputs'
-import { SaveButton } from './SaveButton'
+import { DeleteButton, SaveButton } from './SaveButton'
 
 export interface EditorDoc {
   slug: string | null
@@ -36,10 +39,28 @@ export interface EditorProps {
   previewPath?: string
   /** The collection's `preview`: the item's public path, for the Forskoða button. */
   preview?: (doc: ListedDoc) => string | null
+  /** The item's name as the list shows it, for the question before it is deleted. */
+  title?: string
   onSaved: (doc: SavedDoc) => void
   onDeleted?: () => void
   /** The screen's own cards, at the foot of the side column. */
   aside?: ReactNode
+}
+
+/** How long Eyða shows "Eytt" before the screen moves on: the check takes about 1.2s to draw. */
+const DELETED_MS = 1300
+
+type Nested = Field & { fields?: Fields; blocks?: Record<string, { fields: Fields }> }
+
+/** Has a photo field somewhere inside, which a delete leaves in the library. */
+function hasPhotos(fields: Fields): boolean {
+  return Object.values(fields).some((field) => {
+    if (field.kind === 'image' || field.kind === 'gallery') return true
+    const nested = field as Nested
+    if (nested.fields) return hasPhotos(nested.fields)
+    if (nested.blocks) return Object.values(nested.blocks).some((b) => hasPhotos(b.fields))
+    return false
+  })
 }
 
 /** The value at a Zod issue's path, to tell a missing value from a wrong one. */
@@ -123,11 +144,13 @@ export function Editor({
   doc,
   previewPath,
   preview,
+  title,
   onSaved,
   onDeleted,
   aside,
 }: EditorProps) {
   const { t } = useTranslation(['vefstjorn', 'cms'])
+  const { config } = useAdmin()
   const formId = useId()
   const [values, setValues] = useState(doc.data)
   const [status, setStatus] = useState<Status>(doc.status)
@@ -135,12 +158,24 @@ export function Editor({
   const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const [saving, setSaving] = useState(false)
+  // Edits since the form was opened or last saved.
+  const [dirty, setDirty] = useState(false)
+  // Eyða: asking first, then `saving` while the server deletes and `saved` once it has.
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [deleting, setDeleting] = useState<'idle' | 'saving' | 'saved'>('idle')
+  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
   // The version this editor last loaded or saved; each save sends it so another tab's save
   // is refused instead of overwritten.
   const version = useRef(doc.updatedAt)
   // Counts changes to the form, so a save can tell whether any came while it ran.
   const edits = useRef(0)
+
+  useEffect(
+    () => () => {
+      clearTimeout(leaving.current)
+    },
+    [],
+  )
 
   const hasServerValues = Object.values(fields).some((f) => f.kind === 'slug')
 
@@ -178,8 +213,11 @@ export function Editor({
         ...data,
         ...Object.fromEntries(Object.entries(now).filter(([name, v]) => v !== values[name])),
       }))
-      // "Vistað" would be wrong with those changes still to save.
-      if (edits.current === sentAt) setMessage({ tone: 'ok', text: t('editor.saved') })
+      // "Vistað" would be wrong with those changes still to save, and they stay unsaved.
+      if (edits.current === sentAt) {
+        setDirty(false)
+        setMessage({ tone: 'ok', text: t('editor.saved') })
+      }
       const saved = { slug: stored.slug, status: input.status, data, updatedAt: stored.updatedAt }
       onSaved(saved)
       return saved
@@ -195,6 +233,7 @@ export function Editor({
   /** Any change to the form takes "Vistað" off the save button. An error stays. */
   const edited = () => {
     edits.current += 1
+    setDirty(true)
     setMessage((m) => (m?.tone === 'ok' ? null : m))
   }
 
@@ -228,16 +267,38 @@ export function Editor({
     }
   }
 
+  /** After the question has been answered yes. Eyða runs, and the screen moves on once it is done. */
   async function remove() {
     if (!doc.slug) return
+    setConfirmingDelete(false)
+    setMessage(null)
     setBusy(true)
+    setDeleting('saving')
     try {
       await api.remove(type, doc.slug)
-      onDeleted?.()
+      setDeleting('saved')
+      // Without motion there is no check to wait for.
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      leaving.current = setTimeout(() => onDeleted?.(), still ? 0 : DELETED_MS)
     } catch (err) {
       setMessage({ tone: 'error', text: failure(err, 'errors.deleteFailed') })
+      setDeleting('idle')
       setBusy(false)
     }
+  }
+
+  /** What else goes with the item, or stays, for the question before it is deleted. */
+  const deleteDetails = () => {
+    const { defaultLocale, locales } = config.site
+    const others = locales.filter((l) => l !== defaultLocale)
+    return [
+      others.length > 0
+        ? t('editor.deleteTranslations', {
+            languages: others.map((l) => t(`locales.${l}`, { defaultValue: l })).join(', '),
+          })
+        : null,
+      hasPhotos(fields) ? t('editor.deletePhotos') : null,
+    ].filter((line) => line !== null)
   }
 
   const layout = layoutOf(fields)
@@ -261,111 +322,110 @@ export function Editor({
   )
 
   return (
-    <form onSubmit={(e) => void save(e)} noValidate className="vs-editor">
-      <div className="vs-editor-cols">
-        <div className="vs-col">
-          {layout.main.map(({ key, bare, entries }) => (
-            <div key={key} className={bare ? 'vs-col' : 'vs-card vs-section'}>
-              <FieldRows entries={entries} render={input} />
-            </div>
-          ))}
-        </div>
-
-        <div className="vs-col">
-          <div className="vs-card">
-            <h2>{t('editor.publishing')}</h2>
-            {drafts && (
-              <fieldset>
-                <legend className="vs-label mb-1.5">{t('status.label')}</legend>
-                <div className="vs-seg">
-                  {(['draft', 'published'] as const).map((s) => (
-                    <label key={s}>
-                      <input
-                        type="radio"
-                        name={`${formId}-status`}
-                        value={s}
-                        checked={status === s}
-                        onChange={() => {
-                          setStatus(s)
-                          edited()
-                        }}
-                      />
-                      {t(`status.${s}`)}
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-            {layout.publishing.map(input)}
-
-            <div className="gap-2 flex flex-col">
-              <SaveButton
-                state={saving ? 'saving' : message?.tone === 'ok' ? 'saved' : 'idle'}
-                label={t('actions.save')}
-                disabled={busy}
-                className="vs-btn-lg"
-              />
-              {preview && drafts && status === 'draft' && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void openPreview()}
-                  className="vs-btn vs-btn-sec"
-                >
-                  <Icon name="eye" size={18} />
-                  {t('actions.preview')}
-                </button>
-              )}
-              {/* "Vistað" shows in the button, so here it is only read out. */}
-              <p role="status" className={message?.tone === 'error' ? 'vs-error' : 'sr-only'}>
-                {message?.text}
-              </p>
-              {doc.slug && onDeleted && !confirmingDelete && (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setConfirmingDelete(true)
-                  }}
-                  className="vs-btn vs-btn-danger"
-                >
-                  {t('actions.delete')}
-                </button>
-              )}
-              {confirmingDelete && (
-                <div role="alert" className="vs-box bg-vs-danger-bg text-sm border-transparent">
-                  <p>{t('editor.confirmDelete')}</p>
-                  <div className="gap-2 flex flex-wrap items-center">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void remove()}
-                      className="vs-btn vs-btn-danger-solid vs-btn-sm"
-                    >
-                      {t('actions.confirmDelete')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setConfirmingDelete(false)
-                      }}
-                      className="vs-link"
-                    >
-                      {t('actions.cancel')}
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+    // Once an item is being deleted the form is inert, so nothing is typed or saved meanwhile.
+    <form
+      onSubmit={(e) => void save(e)}
+      noValidate
+      inert={deleting !== 'idle'}
+      className="vs-editor"
+    >
+      <EditorColumns
+        main={layout.main.map(({ key, bare, entries }) => (
+          <div key={key} className={bare ? 'vs-col' : 'vs-card vs-section'}>
+            <FieldRows entries={entries} render={input} />
           </div>
-          {layout.side.map((entry) => (
-            <div key={entry[0]} className="vs-card vs-section">
-              {input(entry)}
-            </div>
-          ))}
-          {aside}
-        </div>
-      </div>
+        ))}
+        birting={
+          <BirtingCard
+            dirty={dirty}
+            before={
+              drafts && (
+                <fieldset>
+                  <legend className="vs-label mb-1.5">{t('status.label')}</legend>
+                  <div className="vs-seg">
+                    {(['draft', 'published'] as const).map((s) => (
+                      <label key={s}>
+                        <input
+                          type="radio"
+                          name={`${formId}-status`}
+                          value={s}
+                          checked={status === s}
+                          onChange={() => {
+                            setStatus(s)
+                            edited()
+                          }}
+                        />
+                        {t(`status.${s}`)}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )
+            }
+            actions={
+              <>
+                {preview && drafts && status === 'draft' && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void openPreview()}
+                    className="vs-btn vs-btn-sec vs-btn-lg"
+                  >
+                    <Icon name="eye" size={18} />
+                    {t('actions.preview')}
+                  </button>
+                )}
+                <SaveButton
+                  state={saving ? 'saving' : message?.tone === 'ok' ? 'saved' : 'idle'}
+                  label={t('actions.save')}
+                  disabled={busy}
+                  className="vs-btn-lg"
+                />
+                {doc.slug && onDeleted && (
+                  <DeleteButton
+                    state={deleting}
+                    disabled={busy}
+                    onClick={() => {
+                      setConfirmingDelete(true)
+                    }}
+                    className="vs-btn-lg"
+                  />
+                )}
+                {/* "Vistað" shows in the button, so here it is only read out. */}
+                <p role="status" className={message?.tone === 'error' ? 'vs-error' : 'sr-only'}>
+                  {message?.text}
+                </p>
+              </>
+            }
+          />
+        }
+        side={
+          <>
+            {layout.publishing.length > 0 && (
+              <div className="vs-card">
+                <h2>{t('editor.settings')}</h2>
+                {layout.publishing.map(input)}
+              </div>
+            )}
+            {layout.side.map((entry) => (
+              <div key={entry[0]} className="vs-card vs-section">
+                {input(entry)}
+              </div>
+            ))}
+            {aside}
+          </>
+        }
+      />
+      {confirmingDelete && (
+        <DeleteDialog
+          title={title ?? t('list.untitled')}
+          details={deleteDetails()}
+          onConfirm={() => void remove()}
+          onCancel={() => {
+            setConfirmingDelete(false)
+          }}
+        />
+      )}
     </form>
   )
 }

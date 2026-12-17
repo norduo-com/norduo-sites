@@ -91,19 +91,20 @@ The sidebar is 264px wide. A tag has a 6px radius.
 - A chosen pill or segment is filled with `ink`.
 - A tag (`vs-badge`) does nothing, so it looks like nothing to press: small, squared, no hover.
 
-| State       | How it looks                                                                             |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| Focus       | 2px `ink` ring, offset 2px (`accent` on the sidebar). Inputs: `ink` border and soft glow |
-| Current     | Menu: `accent` fill. List item: `chip` fill, weight 600                                  |
-| Disabled    | Half opacity (links 0.4), `not-allowed` or default cursor                                |
-| Invalid     | `aria-invalid` gives a `danger` border; `vs-error` under the field                       |
-| Loading     | `Loading`: a ring spinner in a `role="status"` box that keeps the content's room         |
-| Empty       | One sentence in `muted` where the list would be, saying what is missing                  |
-| Busy        | The button is disabled and says what it is doing. A save button shows a spinner instead  |
-| Saved       | In the save button (`SaveButton`): `on` fill and "Vistað" with a check, until an edit    |
-| Save failed | A `role="status"` line by the button, `danger`. "Vistað" is read out from the same line  |
-| Load failed | A `role="alert"` sentence that says to try again                                         |
-| Confirm     | A `vs-box` in `danger-bg` or `warn-bg` in place, with the confirm and cancel buttons     |
+| State       | How it looks                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| Focus       | 2px `ink` ring, offset 2px (`accent` on the sidebar). Inputs: `ink` border and soft glow    |
+| Current     | Menu: `accent` fill. List item: `chip` fill, weight 600                                     |
+| Disabled    | Half opacity (links 0.4), `not-allowed` or default cursor                                   |
+| Invalid     | `aria-invalid` gives a `danger` border; `vs-error` under the field                          |
+| Loading     | `Loading`: a ring spinner in a `role="status"` box that keeps the content's room            |
+| Empty       | One sentence in `muted` where the list would be, saying what is missing                     |
+| Busy        | The button is disabled and says what it is doing. A save button shows a spinner instead     |
+| Saved       | In the save button (`SaveButton`): `on` fill and "Vistað" with a check, until an edit       |
+| Save failed | A `role="status"` line by the button, `danger`. "Vistað" is read out from the same line     |
+| Load failed | A `role="alert"` sentence that says to try again                                            |
+| Confirm     | A `vs-box` in `danger-bg` or `warn-bg` in place, with the confirm and cancel buttons        |
+| Deleting    | Eyða (a red outline `DeleteButton`) asks in a dialog, then runs: spinner, red sweep, "Eytt" |
 
 Under forced colours (Windows contrast themes) the real checkboxes and radios show again and the current item gets a `Highlight` border.
 
@@ -119,7 +120,8 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 - Every screen starts with `PageHead`: the way back, the title, and the screen's one main action on the right.
 - **Yfirlit**: a banner while the site is locked, a count card per collection, then the latest edits beside the shortcuts.
 - **A collection**: a table in a card (`table` layout), or a list card beside the editor (`split`).
-- **Editor**: the main column holds cards of fields; a gallery, group or repeater has its own, and each block is a card. Neighbouring photo fields, or neighbouring one-line inputs, share the width where it fits (`rows.ts`), in config order. The side column starts with Birting (Drög/Birt, yes/no fields, the address, Vista, Forskoða, Eyða), then relations and search engines.
+- **Editor**: the main column holds cards of fields; a gallery, group or repeater has its own, and each block is a card. Neighbouring photo fields, or neighbouring one-line inputs, share the width where it fits (`rows.ts`), in config order. The side column starts with **Birting**: the status (Drög/Birt, where the collection has drafts), then Forskoða (a draft that has a preview), Vista and Eyða, always in that order. The heading has "Óvistaðar breytingar" beside it from the first edit to the next save; its room is always kept. A page or settings screen has Vista only. Under Birting come **Stillingar** (the yes/no fields and the address, when there are any), then relations and search engines. The English tab has the same card with Vista only.
+- **Birting's place**: in two columns it is the top of the side column, 340px wide, and stays in view while the fields scroll (`vs-birting`, sticky, with the page colour around it so cards scrolling under it don't show). In one column it is above the fields, at most 340px wide and the full width on a phone. It is one element: `EditorColumns` puts it first with `order`, so the keyboard reaches it after the fields in one column.
 - **Translation**: language pills over the editor; only texts can be edited. A machine translation says whether it is unchecked, waiting or failed, and can be approved.
 - **Myndasafn**: upload as the main action, a filter and search, then a grid. Each photo or video has its description field, where it is used and Eyða.
 
@@ -154,7 +156,7 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 - Inputs are at least 46px tall.
 - Radios and checkboxes stay real inputs, restyled, so keyboards and screen readers work as before.
 - Icons are in `Icon.tsx` and are decoration: the control carries the name.
-- Deleting asks first, in place.
+- Deleting a document asks first, in a dialog (`DeleteDialog`, `vs-dialog`): the question, what goes with it and what stays, "Hætta við" focused, then "Já, eyða fyrir fullt og allt". Eyða then runs the save button's animation in red (`DeleteButton`) and the screen moves on when "Eytt" has shown; the form is inert meanwhile. Other deletes (a photo) ask in place.
 - Loading always uses `Loading`, never bare text. `card` stands in for a screen's main card (24rem), `fill` for a list inside a box (12rem), `field` for one input (46px, the least a many-choice list will take), so the content that arrives moves little. The spinner turns only when motion is not reduced; under reduced motion it stands still and "Hleður…" shows beside it (otherwise it is read out only).
 
 ## Áskrift
@@ -234,7 +236,8 @@ Administrators (Stjórnandi) manage cards, frequency and cancelling. Editors (Ri
 
 | Width                       | What changes                                                                                                                             |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Editor narrower than 56rem  | The editor is one column (a container query, not the window)                                                                             |
+| Editor narrower than 56rem  | The editor is one column (a container query, not the window), with Birting first, at most 340px wide                                     |
+| Editor narrower than 36rem  | Birting is as wide as the cards of fields                                                                                                |
 | ≤ 900px                     | The sidebar becomes a top bar (a box in the screen's gutter) and a full-screen menu that drops from the top; the items follow one by one |
 | ≤ 900px, landscape, ≤ 520px | The menu's items are in two columns                                                                                                      |
 | ≤ 767px                     | `tp` is 22px and `rounded-card` 24px (the shared tokens)                                                                                 |
@@ -265,7 +268,7 @@ Deliberate; don't "fix" them on the way past.
 - The background is the site's own, not the prototype's lighter one.
 - In one column, Vista comes before relations and search engines, as it does in the prototype.
 - No login screen, password, "forgot password", user block or log-out: sign-in is Cloudflare Access.
-- No dialogs or toasts: confirming and saying "saved" happen in place. The prototype's subscription dialogs become in-place confirmations.
+- No dialogs or toasts: confirming and saying "saved" happen in place. The prototype's subscription dialogs become in-place confirmations. The one dialog is the question before a document is deleted (the owner's choice, #230).
 - The prototype's history lists neither number nor reference; the PRD has both, so the screen does too.
 - The prototype's receipt preview dialog is left out: the row downloads the PDF.
 - The prototype's state switcher on Áskrift is a demo tool, not part of the screen.
