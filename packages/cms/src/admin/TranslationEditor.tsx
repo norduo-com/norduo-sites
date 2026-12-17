@@ -14,6 +14,7 @@ import { fieldLabelKeys } from '../labels'
 import type { AdminDocument } from '../server'
 import type { Translations, TranslationState } from '../translate'
 import { type AdminApi, ApiError, isConflict } from './api'
+import { BirtingCard, EditorColumns } from './BirtingCard'
 import { useAdmin } from './context'
 import { Editor, type EditorProps, layoutOf } from './Editor'
 import { FieldRows } from './FieldRows'
@@ -352,47 +353,51 @@ function TranslationEditor({
   const layout = layoutOf(fields)
   return (
     <form onSubmit={submit} noValidate className="vs-editor">
-      <div className="vs-editor-cols">
-        <div className="vs-col">
-          {layout.main.map(({ key, bare, entries }) => (
-            <div key={key} className={bare ? 'vs-col' : 'vs-card vs-section'}>
-              <FieldRows entries={entries} render={input} />
-            </div>
-          ))}
-        </div>
-
-        <div className="vs-col">
-          <div className="vs-card">
-            <p className="vs-sub">{t('translation.help')}</p>
-            <div className="gap-2 flex flex-col">
-              <SaveButton
-                state={saving ? 'saving' : message?.tone === 'saved' ? 'saved' : 'idle'}
-                label={t('actions.save')}
-                disabled={busy}
-                className="vs-btn-lg"
-              />
-              <p
-                role="status"
-                className={
-                  message?.tone === 'error'
-                    ? 'vs-error'
-                    : message?.tone === 'ok'
-                      ? 'text-sm text-vs-ok'
-                      : 'sr-only'
-                }
-              >
-                {message?.text}
-              </p>
-            </div>
+      <EditorColumns
+        main={layout.main.map(({ key, bare, entries }) => (
+          <div key={key} className={bare ? 'vs-col' : 'vs-card vs-section'}>
+            <FieldRows entries={entries} render={input} />
           </div>
-          {layout.side.map((entry) => (
-            <div key={entry[0]} className="vs-card vs-section">
-              {input(entry)}
-            </div>
-          ))}
-          {aside}
-        </div>
-      </div>
+        ))}
+        birting={
+          <BirtingCard
+            dirty={hasEdits}
+            before={<p className="vs-sub">{t('translation.help')}</p>}
+            actions={
+              <>
+                <SaveButton
+                  state={saving ? 'saving' : message?.tone === 'saved' ? 'saved' : 'idle'}
+                  label={t('actions.save')}
+                  disabled={busy}
+                  className="vs-btn-lg"
+                />
+                <p
+                  role="status"
+                  className={
+                    message?.tone === 'error'
+                      ? 'vs-error'
+                      : message?.tone === 'ok'
+                        ? 'text-sm text-vs-ok'
+                        : 'sr-only'
+                  }
+                >
+                  {message?.text}
+                </p>
+              </>
+            }
+          />
+        }
+        side={
+          <>
+            {layout.side.map((entry) => (
+              <div key={entry[0]} className="vs-card vs-section">
+                {input(entry)}
+              </div>
+            ))}
+            {aside}
+          </>
+        }
+      />
     </form>
   )
 }
