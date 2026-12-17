@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /**
@@ -46,17 +46,17 @@ export function BirtingCard({
   actions: ReactNode
 }) {
   const { t } = useTranslation('vefstjorn')
-  const headingId = useId()
+  // Not a labelled region: its name "Birting" would also answer a label search for "Birt".
   return (
-    <section aria-labelledby={headingId} className="vs-card vs-birting">
+    <div className="vs-card vs-birting">
       <div className="vs-birting-head">
-        <h2 id={headingId}>{t('editor.publishing')}</h2>
+        <h2>{t('editor.publishing')}</h2>
         <span className="vs-dirty" data-dirty={dirty}>
           {t('editor.unsaved')}
         </span>
       </div>
       {before}
       <div className="gap-2 flex flex-col">{actions}</div>
-    </section>
+    </div>
   )
 }
