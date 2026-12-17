@@ -201,7 +201,8 @@ function SplitScreen({ api, name, collection, sub }: Props) {
                 }}
                 onDeleted={() => {
                   list.setItems((all) => all?.filter((i) => i.slug !== current.slug) ?? null)
-                  setSelected(null)
+                  // Not if another item was opened meanwhile: this runs when the editor goes.
+                  setSelected((now) => (now === current.slug ? null : now))
                 }}
               />
             </>
@@ -348,7 +349,13 @@ function ItemScreen({ api, name, collection, base, sub, replace }: Props) {
             setSlug(saved.slug)
           }}
           onDeleted={() => {
-            window.location.assign(listHref)
+            // Not if the editor was left meanwhile (a link clicked while "Eytt" showed): this
+            // runs when it goes, and the list is loaded afresh wherever it is opened.
+            const here = decodeURIComponent(window.location.pathname)
+            if (
+              here === decodeURIComponent(`${listHref}/${encodeURIComponent(current.slug ?? '')}`)
+            )
+              window.location.assign(listHref)
           }}
           aside={aside}
         />
