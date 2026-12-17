@@ -10,7 +10,8 @@ const LAPTOP = { width: 1440, height: 900 }
 const TABLET = { width: 820, height: 1000 }
 const PHONE = { width: 390, height: 780 }
 
-const birting = (page: Page) => page.getByRole('region', { name: 'Birting', exact: true })
+/** The card on show: the English tab has its own, which is hidden while Íslenska is open. */
+const birting = (page: Page) => page.locator('.vs-birting:visible')
 /** The Icelandic name field, the first of the fields. */
 const heiti = (page: Page) =>
   page
@@ -215,6 +216,32 @@ test('a delete that fails says why and leaves the item', async ({ page }) => {
   await expect(page.locator('form.vs-editor')).toHaveJSProperty('inert', false)
 })
 
+test('opening another item while Eytt shows still takes the deleted one off the list', async ({
+  page,
+}) => {
+  // Equipment lists its items beside the editor, so the list lives on after the editor goes.
+  await page.setViewportSize(LAPTOP)
+  const [first, second] = [unique('Hjólaskófla'), unique('Smágrafa')]
+  await page.goto('/vefstjorn/equipment')
+  for (const name of [first, second]) {
+    await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+    await page.getByRole('textbox', { name: 'Heiti', exact: true }).fill(name)
+    await saveButton(birting(page)).click()
+    await expect(page.getByRole('status')).toHaveText('Vistað')
+  }
+  const item = (name: string) => page.getByRole('button', { name: new RegExp(name) })
+  await item(first).click()
+  await deleteButton(birting(page)).click()
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Já, eyða fyrir fullt og allt', exact: true })
+    .click()
+  await expect(deleteButton(birting(page))).toHaveAttribute('data-state', 'saved')
+  await item(second).click()
+  await expect(item(first)).toHaveCount(0)
+  await expect(item(second)).toBeVisible()
+})
+
 test('Vista on the English tab is in the same card, and the tab stays after saving', async ({
   page,
 }) => {
@@ -229,7 +256,7 @@ test('Vista on the English tab is in the same card, and the tab stays after savi
     await expect(heiti).toHaveValue(/^\[en] /, { timeout: 1000 })
   }).toPass()
 
-  const card = english.getByRole('region', { name: 'Birting', exact: true })
+  const card = english.locator('.vs-birting')
   await expect(card.getByRole('button', { name: 'Vista', exact: true })).toBeVisible()
   await expect(card.getByRole('button', { name: 'Eyða', exact: true })).toHaveCount(0)
   // At the top of the right column, like the Icelandic one.

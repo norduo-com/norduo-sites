@@ -1331,6 +1331,7 @@
     stroke: none;
     transform-origin: center;
   }
+  /* Editor.tsx waits for the check to be drawn (DELETED_MS) before it leaves a deleted item. */
   .vs-save .vs-save-check {
     stroke: var(--vs-save-fill);
     stroke-width: 2.8;

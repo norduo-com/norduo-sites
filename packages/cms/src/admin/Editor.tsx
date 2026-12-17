@@ -47,21 +47,31 @@ export interface EditorProps {
   aside?: ReactNode
 }
 
-/** How long Eyða shows "Eytt" before the screen moves on: the check takes about 1.2s to draw. */
+/**
+ * How long Eyða shows "Eytt" before the screen moves on: the check takes about 1.2s to draw
+ * (`vs-save-draw` in theme.css, which starts at 0.75s and lasts 0.45s).
+ */
 const DELETED_MS = 1300
 
 type Nested = Field & { fields?: Fields; blocks?: Record<string, { fields: Fields }> }
 
-/** Has a photo field somewhere inside, which a delete leaves in the library. */
-function hasPhotos(fields: Fields): boolean {
+/** Some field, at any depth (in groups, repeaters and blocks), satisfies `test`. */
+function anyField(fields: Fields, test: (field: Field) => boolean): boolean {
   return Object.values(fields).some((field) => {
-    if (field.kind === 'image' || field.kind === 'gallery') return true
+    if (test(field)) return true
     const nested = field as Nested
-    if (nested.fields) return hasPhotos(nested.fields)
-    if (nested.blocks) return Object.values(nested.blocks).some((b) => hasPhotos(b.fields))
+    if (nested.fields) return anyField(nested.fields, test)
+    if (nested.blocks)
+      return Object.values(nested.blocks).some((block) => anyField(block.fields, test))
     return false
   })
 }
+
+/** A photo field: a delete leaves its photos in the library. */
+const isPhoto = (field: Field) => field.kind === 'image' || field.kind === 'gallery'
+/** A text that has a translation, which a delete takes with it. */
+const isTranslated = (field: Field) =>
+  (field.kind === 'text' || field.kind === 'richText') && field.i18n
 
 /** The value at a Zod issue's path, to tell a missing value from a wrong one. */
 function valueAt(data: unknown, path: PropertyKey[]): unknown {
@@ -163,16 +173,21 @@ export function Editor({
   // Eyða: asking first, then `saving` while the server deletes and `saved` once it has.
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleting, setDeleting] = useState<'idle' | 'saving' | 'saved'>('idle')
-  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined)
+  // The move on to the list, while "Eytt" is showing.
+  const leaving = useRef<{ timer: ReturnType<typeof setTimeout>; done: () => void } | null>(null)
   // The version this editor last loaded or saved; each save sends it so another tab's save
   // is refused instead of overwritten.
   const version = useRef(doc.updatedAt)
   // Counts changes to the form, so a save can tell whether any came while it ran.
   const edits = useRef(0)
 
+  // Leaving the screen early still tells it the item is gone, so a list doesn't keep it.
   useEffect(
     () => () => {
-      clearTimeout(leaving.current)
+      if (leaving.current) {
+        clearTimeout(leaving.current.timer)
+        leaving.current.done()
+      }
     },
     [],
   )
@@ -279,7 +294,11 @@ export function Editor({
       setDeleting('saved')
       // Without motion there is no check to wait for.
       const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      leaving.current = setTimeout(() => onDeleted?.(), still ? 0 : DELETED_MS)
+      const done = () => {
+        leaving.current = null
+        onDeleted?.()
+      }
+      leaving.current = { timer: setTimeout(done, still ? 0 : DELETED_MS), done }
     } catch (err) {
       setMessage({ tone: 'error', text: failure(err, 'errors.deleteFailed') })
       setDeleting('idle')
@@ -292,12 +311,12 @@ export function Editor({
     const { defaultLocale, locales } = config.site
     const others = locales.filter((l) => l !== defaultLocale)
     return [
-      others.length > 0
+      others.length > 0 && anyField(fields, isTranslated)
         ? t('editor.deleteTranslations', {
             languages: others.map((l) => t(`locales.${l}`, { defaultValue: l })).join(', '),
           })
         : null,
-      hasPhotos(fields) ? t('editor.deletePhotos') : null,
+      anyField(fields, isPhoto) ? t('editor.deletePhotos') : null,
     ].filter((line) => line !== null)
   }
 

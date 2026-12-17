@@ -3,7 +3,8 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 /** The local D1 persists between runs, so every item gets a name no other run uses. */
 const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
 
-const save = (page: Page | Locator) => page.locator('button.vs-save:visible')
+// Eyða has the same animation, so it has the class too.
+const save = (page: Page | Locator) => page.locator('button.vs-save:not(.vs-save-delete):visible')
 
 /** Holds the next save until the returned function is called, so saving can be looked at. */
 async function holdSaves(page: Page) {
