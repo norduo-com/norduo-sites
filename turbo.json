@@ -33,11 +33,17 @@
       "outputs": [],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
     },
-    // Its tests also compile a site's stylesheet, without depending on the site.
+    // Its tests also compile a site's stylesheet, resolving the fonts through the site's
+    // package.json, without depending on the site.
     "@norduo/mockup-kit#test": {
       "dependsOn": ["transit"],
       "outputs": [],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/sites/berghald/app/app.css", "!**/*.md"]
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/sites/berghald/app/app.css",
+        "$TURBO_ROOT$/sites/berghald/package.json",
+        "!**/*.md"
+      ]
     },
     "test:e2e": {
       "dependsOn": ["build"],
