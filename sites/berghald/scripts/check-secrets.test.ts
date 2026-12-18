@@ -28,7 +28,7 @@ const NAMES = [
  */
 const fakeWrangler = `#!/bin/sh
 echo "$*" >> "$FAKE_DIR/calls.log"
-if [ -n "\${FAKE_HANG:-}" ]; then sleep 30; fi
+if [ -n "\${FAKE_HANG:-}" ]; then exec sleep 30; fi
 cat "$FAKE_DIR/$1-$2.json"
 echo "invented account detail" >&2
 exit "\${FAKE_EXIT:-0}"
@@ -166,10 +166,10 @@ describe('check-secrets.ts', () => {
     expect(result.calls).toEqual([])
   })
 
-  it('cannot change the outcome of either deploy script', () => {
-    expect(pkg.scripts.deploy).toContain('(tsx scripts/check-secrets.ts production || true) && ')
-    expect(pkg.scripts['deploy:preview']).toContain(
-      '(tsx scripts/check-secrets.ts preview || true) && ',
-    )
+  it('cannot change the outcome of either deploy script, and warns if it crashes', () => {
+    const chained = (target: string) =>
+      `(tsx scripts/check-secrets.ts ${target} || echo '::warning::Secrets not checked: the check crashed.') && `
+    expect(pkg.scripts.deploy).toContain(chained('production'))
+    expect(pkg.scripts['deploy:preview']).toContain(chained('preview'))
   })
 })
