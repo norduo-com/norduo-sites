@@ -1,6 +1,8 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
+  // Outside every package, so without this `--affected` would run no tests when it changes.
+  "globalDependencies": [".husky/commit-msg"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -24,11 +26,7 @@
       "outputs": [],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
     },
-    // These two also test files outside their package.
-    "@norduo/config#test": {
-      "outputs": [],
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.husky/commit-msg", "!**/*.md"]
-    },
+    // Its tests also read the hook script in packages/config.
     "@norduo/mockup-kit#test": {
       "outputs": [],
       "inputs": [
