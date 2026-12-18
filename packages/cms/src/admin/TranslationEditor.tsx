@@ -10,7 +10,6 @@ import {
 import { useTranslation } from 'react-i18next'
 
 import type { Field, Fields } from '../fields'
-import { fieldLabelKeys } from '../labels'
 import type { AdminDocument } from '../server'
 import type { Translations, TranslationState } from '../translate'
 import { type AdminApi, ApiError, isConflict } from './api'
@@ -49,18 +48,14 @@ export function translatableFields(fields: Fields): Fields {
   )
 }
 
-/** States of the texts under one top-level field, most urgent first. */
-const ORDER: TranslationState[] = ['machine', 'failed', 'pending', 'reviewed']
+/** The states a field says it is in, most urgent first. A translated text says nothing. */
+const SHOWN: TranslationState[] = ['failed', 'pending']
 function stateOf(translations: Translations, name: string) {
   const states = Object.entries(translations)
     .filter(([key]) => key === name || key.startsWith(`${name}.`))
     .map(([, e]) => e.state)
-  return ORDER.find((s) => states.includes(s))
+  return SHOWN.find((s) => states.includes(s))
 }
-const machineKeys = (translations: Translations, name: string) =>
-  Object.entries(translations)
-    .filter(([key, e]) => (key === name || key.startsWith(`${name}.`)) && e.state === 'machine')
-    .map(([key]) => key)
 
 /** For a locale without a `locales.<code>` label: its name in Icelandic, as the admin is. */
 const languageName = (locale: string, display: string) => {
@@ -161,7 +156,7 @@ export function LocalizedEditor(props: EditorProps) {
   )
 }
 
-/** One locale's translatable texts, each flagged Óyfirfarið until edited or approved. */
+/** One locale's translatable texts, saying which still wait for translation or failed. */
 function TranslationEditor({
   api,
   type,
@@ -191,14 +186,10 @@ function TranslationEditor({
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [touched, setTouched] = useState<string[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
-  // `saved` shows in the save button; an approval's message shows as text under it.
-  const [message, setMessage] = useState<{
-    tone: 'ok' | 'saved' | 'error'
-    text: string
-  } | null>(null)
-  const [busy, setBusy] = useState(false)
+  // `saved` shows in the save button; an error shows as text under it.
+  const [message, setMessage] = useState<{ tone: 'saved' | 'error'; text: string } | null>(null)
   const [saving, setSaving] = useState(false)
-  // Fields edited since the last save or approval was sent: newer than what comes back.
+  // Fields edited since the last save was sent: newer than what comes back.
   const editedSinceSend = useRef(new Set<string>())
 
   /** `data` from the server, with the named fields as they are in the form. */
@@ -243,32 +234,25 @@ function TranslationEditor({
     return isConflict(err) ? t('errors.conflict') : t('errors.saveFailed')
   }
 
-  async function send(approve: string[] = []) {
+  async function send() {
     if (!doc) return
     setMessage(null)
-    setBusy(true)
-    setSaving(approve.length === 0)
+    setSaving(true)
     editedSinceSend.current = new Set()
     try {
-      // Approving alone sends the stored texts, so unsaved edits elsewhere aren't saved by it.
-      const data = approve.length ? doc.data : values
       await api.update(type, slug, {
         status: doc.status,
         locale,
-        data,
-        approve,
+        data: values,
         updatedAt: doc.updatedAt,
       })
       const fresh = await api.get(type, slug, locale)
       setDoc(fresh)
-      if (approve.length) setMessage({ tone: 'ok', text: t('translation.approved') })
-      else {
-        const newer = [...editedSinceSend.current]
-        setValues(keeping(fresh.data, newer))
-        setTouched(newer)
-        // "Vistað" would be wrong with those edits still to save.
-        if (newer.length === 0) setMessage({ tone: 'saved', text: t('editor.saved') })
-      }
+      const newer = [...editedSinceSend.current]
+      setValues(keeping(fresh.data, newer))
+      setTouched(newer)
+      // "Vistað" would be wrong with those edits still to save.
+      if (newer.length === 0) setMessage({ tone: 'saved', text: t('editor.saved') })
     } catch (err) {
       if (isConflict(err)) {
         // The row moved on since it was loaded, most often because saving the default locale
@@ -286,7 +270,6 @@ function TranslationEditor({
       }
       setMessage({ tone: 'error', text: failure(err) })
     } finally {
-      setBusy(false)
       setSaving(false)
     }
   }
@@ -309,27 +292,11 @@ function TranslationEditor({
 
   const input = ([name, field]: [string, Field]) => {
     const state = touched.includes(name) ? undefined : stateOf(translations, name)
-    const machine = machineKeys(translations, name)
     return (
       <div key={name} className="gap-2 flex flex-col">
-        {state && state !== 'reviewed' && (
-          <div className="gap-2 flex flex-wrap items-center">
-            <span className={state === 'machine' ? 'vs-badge vs-badge-warn' : 'vs-badge'}>
-              {t(`translation.state.${state}`)}
-            </span>
-            {state === 'machine' && (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void send(machine)}
-                className="vs-link underline"
-                aria-label={t('translation.approveField', {
-                  field: t(fieldLabelKeys(owner, name), { ns: 'cms' }),
-                })}
-              >
-                {t('translation.approve')}
-              </button>
-            )}
+        {state && (
+          <div className="flex">
+            <span className="vs-badge">{t(`translation.state.${state}`)}</span>
           </div>
         )}
         <FieldInput
@@ -347,7 +314,7 @@ function TranslationEditor({
             setValues((v) => ({ ...v, [name]: value }))
             editedSinceSend.current.add(name)
             setTouched((list) => (list.includes(name) ? list : [...list, name]))
-            // Any change takes "Vistað" (or an approval's message) away. An error stays.
+            // Any change takes "Vistað" away. An error stays.
             setMessage((m) => (m?.tone === 'error' ? m : null))
           }}
         />
@@ -375,19 +342,10 @@ function TranslationEditor({
               <SaveButton
                 state={saving ? 'saving' : message?.tone === 'saved' ? 'saved' : 'idle'}
                 label={t('actions.save')}
-                disabled={busy}
+                disabled={saving}
                 className="vs-btn-lg"
               />
-              <p
-                role="status"
-                className={
-                  message?.tone === 'error'
-                    ? 'vs-error'
-                    : message?.tone === 'ok'
-                      ? 'text-sm text-vs-ok'
-                      : 'sr-only'
-                }
-              >
+              <p role="status" className={message?.tone === 'error' ? 'vs-error' : 'sr-only'}>
                 {message?.text}
               </p>
             </div>
