@@ -78,7 +78,7 @@ export function LocalizedEditor(props: EditorProps) {
   // A translation editor is mounted from its first opening and then stays, so edits that
   // aren't saved yet survive a switch to another language. Its number counts the times it was
   // loaded afresh: opening a tab that has no unsaved edits reloads it to show the latest
-  // machine draft.
+  // machine translation.
   const [loaded, setLoaded] = useState<Record<string, number>>({})
   const unsaved = useRef(new Set<string>())
   const markUnsaved = useCallback((l: string, dirty: boolean) => {
