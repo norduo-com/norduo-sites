@@ -10,7 +10,7 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 - **Sites never share data.** Each site has its own Worker, D1 database and R2 bucket.
 - **Everything runs on Cloudflare's free tier, with no paid server.** Mind the 10 ms CPU limit per request on Workers Free.
 - **Wording is Icelandic.** Use Icelandic for all user-facing text in the site and the admin. Code, comments and commit messages are in English.
-- **This is a public repo.** Never commit secrets, `.dev.vars`, client photos or personal data. Content lives in D1 and R2.
+- **This is a public repo.** Never commit secrets, `.dev.vars`, client photos or personal data. Content lives in D1 and R2. Pre-commit refuses strings on a private list kept outside the repo (`packages/config/check-private-strings.sh`); don't bypass it.
 - Spacing and radius come from the tokens in `docs/spacing-system.md`; `pnpm lint` flags arbitrary values in sites.
 - Before building or changing Berghald UI (colours, type, sections, buttons, motion), read `sites/berghald/DESIGN.md`.
 - Before building or changing Vefstjórn UI, read `packages/cms/DESIGN.md`.

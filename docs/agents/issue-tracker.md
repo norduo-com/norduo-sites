@@ -20,8 +20,11 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 1. Rebase on `origin/main` first (`git fetch && git rebase origin/main`), then push.
 2. After `gh pr create`, check `gh pr view <n> --json mergeable`. GitHub runs no `pull_request` workflow on a `CONFLICTING` PR: no checks, no preview, and nothing says why. Right after a push the answer can be stale: if it says `CONFLICTING` but `git merge-base --is-ancestor origin/main HEAD` succeeds, check again once `gh run list --branch <branch>` shows a run.
-3. Wait with `gh pr checks <n> --watch`. The preview link is the bot's comment on the PR (`gh pr view <n> --comments`).
-4. After the merge, watch the main run quietly: `gh run list --branch main --limit 1`, then `gh run watch <id> --exit-status > /dev/null; gh run view <id> --json conclusion,jobs --jq '.conclusion, (.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .name)'` (a bare `gh run watch` reprints every job each refresh). The change is live only once "Deploy sites" is green; a red main run deploys nothing.
+3. Write `Closes #<issue>` only if merging meets the ticket's "Done when"; while any of it is unmet, write `Refs #<issue>`.
+4. Steps only the owner can do (secrets, dashboard settings, DNS, a check on the live site) go as a checklist in an open `ready-for-human` issue before the merge, new or existing. A PR body or a closed ticket is not enough: nobody reads them again.
+5. After pushing commits that change what ships, update the PR's title and body to match (`gh pr edit <n>`).
+6. Wait with `gh pr checks <n> --watch`. The preview link is the bot's comment on the PR (`gh pr view <n> --comments`).
+7. After the merge, watch the main run quietly: `gh run list --branch main --limit 1`, then `gh run watch <id> --exit-status > /dev/null; gh run view <id> --json conclusion,jobs --jq '.conclusion, (.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .name)'` (a bare `gh run watch` reprints every job each refresh). The change is live only once "Deploy sites" is green; a red main run deploys nothing.
 
 ## Pull requests as a triage surface
 
