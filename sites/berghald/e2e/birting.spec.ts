@@ -125,14 +125,14 @@ test('Óvistaðar breytingar shows from the first edit until the save, and moves
   page,
 }) => {
   await page.setViewportSize(LAPTOP)
-  await savedProject(page)
+  const name = await savedProject(page)
   const card = birting(page)
   const marker = card.getByText('Óvistaðar breytingar', { exact: true })
   await expect(marker).toBeHidden()
   const before = await box(card)
 
-  await heiti(page).press('End')
-  await heiti(page).pressSequentially(' 2')
+  // Not the End key: on macOS it scrolls the page, and the sticky card with it.
+  await heiti(page).fill(`${name} 2`)
   await expect(marker).toBeVisible()
   expect(await box(card)).toEqual(before)
 
