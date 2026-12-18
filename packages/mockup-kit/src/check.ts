@@ -16,7 +16,7 @@ const SETTLE =
   '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important}'
 
 /** The same list as the pre-commit check: one string per line, outside the repo. */
-function defaultList(): string {
+export function defaultList(): string {
   const set = process.env.NORDUO_PRIVATE_STRINGS
   // An empty variable falls back too, as `:-` does in the shell check.
   return set === undefined || set === ''

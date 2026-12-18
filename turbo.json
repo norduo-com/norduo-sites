@@ -24,6 +24,19 @@
       "outputs": [],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
     },
+    // These two also test files outside their package.
+    "@norduo/config#test": {
+      "outputs": [],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/.husky/commit-msg", "!**/*.md"]
+    },
+    "@norduo/mockup-kit#test": {
+      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/config/check-private-strings.sh",
+        "!**/*.md"
+      ]
+    },
     "test:e2e": {
       "dependsOn": ["build"],
       "outputs": ["playwright-report/**", "test-results/**"],
