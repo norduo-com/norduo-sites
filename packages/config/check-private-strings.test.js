@@ -1,5 +1,13 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -27,14 +35,16 @@ function stage(name, text) {
 
 const commit = () => git('commit', '-q', '-m', 'test')
 
-/** Runs the check as the hook does, with a list of these lines unless `list` is null. */
-function check(list = ['Zyxa Invented', '000111-2222']) {
-  const vars = { ...env }
-  if (list) {
-    write(root, 'list.txt', `${list.join('\n')}\n`)
-    vars.NORDUO_PRIVATE_STRINGS = join(root, 'list.txt')
-  }
-  return spawnSync('sh', [script], { cwd: repo, env: vars, encoding: 'utf8' })
+/** Writes the list and returns the variables that point the check at it. */
+function listed(list) {
+  write(root, 'list.txt', `${list.join('\n')}\n`)
+  return { NORDUO_PRIVATE_STRINGS: join(root, 'list.txt') }
+}
+
+/** Runs the check as a hook does, with a list of these lines unless `list` is null. */
+function check(list = ['Zyxa Invented', '000111-2222'], ...args) {
+  const vars = { ...env, ...(list && listed(list)) }
+  return spawnSync('sh', [script, ...args], { cwd: repo, env: vars, encoding: 'utf8' })
 }
 
 beforeEach(() => {
@@ -146,5 +156,85 @@ describe('check-private-strings.sh', () => {
     stage('a.txt', 'clean\n')
     write(repo, 'a.txt', 'Zyxa Invented\n')
     expect(check().status).toBe(0)
+  })
+})
+
+describe('check-private-strings.sh <file>', () => {
+  it('does nothing without a list', () => {
+    write(repo, 'body.md', 'Zyxa Invented\n')
+    expect(check(null, 'body.md').status).toBe(0)
+  })
+
+  it('passes a clean file', () => {
+    write(repo, 'body.md', 'nothing to see\n')
+    expect(check(undefined, 'body.md').status).toBe(0)
+  })
+
+  it('stops a listed string in any of the files, and says where but not what', () => {
+    write(repo, 'title.txt', 'clean\n')
+    write(repo, 'body.md', '# Heading\n\nby ZYXA invented\n')
+
+    const result = check(undefined, 'title.txt', 'body.md')
+    expect(result.status).toBe(1)
+    expect(result.stderr).toContain('body.md:3\n')
+    expect(result.stderr).not.toMatch(/zyxa/i)
+  })
+
+  it('fails on a file it cannot read', () => {
+    expect(check(undefined, 'absent.md').status).toBe(1)
+  })
+})
+
+describe('.husky/commit-msg', () => {
+  const hook = join(import.meta.dirname, '../../.husky/commit-msg')
+
+  // The hook as husky runs it: by `sh`, from the root of a repo that has the script.
+  beforeEach(() => {
+    mkdirSync(join(repo, 'packages/config'), { recursive: true })
+    symlinkSync(script, join(repo, 'packages/config/check-private-strings.sh'))
+    write(repo, 'hooks/commit-msg', `#!/bin/sh\n${readFileSync(hook, 'utf8')}`)
+    chmodSync(join(repo, 'hooks/commit-msg'), 0o755)
+    git('config', 'core.hooksPath', 'hooks')
+    Object.assign(env, listed(['Zyxa Invented']))
+  })
+
+  /** A real commit, so git sets the hook's arguments and environment. */
+  const tryCommit = (...args) =>
+    spawnSync('git', ['commit', '-q', '--allow-empty', ...args], {
+      cwd: repo,
+      env,
+      encoding: 'utf8',
+    })
+
+  it('does nothing without a list', () => {
+    env.NORDUO_PRIVATE_STRINGS = join(root, 'absent.txt')
+    expect(tryCommit('-m', 'Zyxa Invented').status).toBe(0)
+  })
+
+  it('stops a message with a listed string, and says where but not what', () => {
+    const result = tryCommit('-m', 'fix: typo', '-m', 'For zyxa invented')
+    expect(result.status).not.toBe(0)
+    expect(result.stderr).toContain('commit message:3\n')
+    expect(result.stderr).not.toMatch(/zyxa/i)
+
+    expect(tryCommit('-m', 'fix: typo').status).toBe(0)
+  })
+
+  it('checks a "#" line, which git may keep', () => {
+    expect(tryCommit('-m', '# Zyxa Invented').status).not.toBe(0)
+
+    env.GIT_EDITOR = 'true'
+    expect(tryCommit('--cleanup=whitespace', '-e', '-m', '# Zyxa Invented').status).not.toBe(0)
+  })
+
+  it('leaves out the diff of `commit -v`, which holds removed lines', () => {
+    env.GIT_EDITOR = 'true'
+    stage('a.txt', 'Zyxa Invented\n')
+    // Committed with the hook off, so that there is a listed line to remove.
+    git('commit', '-q', '--no-verify', '-m', 'add')
+    stage('a.txt', 'gone\n')
+
+    expect(tryCommit('-v', '-e', '-m', 'For Zyxa Invented').status).not.toBe(0)
+    expect(tryCommit('-v', '-e', '-m', 'fix').status).toBe(0)
   })
 })

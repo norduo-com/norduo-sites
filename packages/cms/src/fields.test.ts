@@ -23,8 +23,8 @@ const valid = (fields: Fields, data: Record<string, unknown>) =>
 describe('email', () => {
   it('accepts an address and rejects anything else', () => {
     const fields = { email: email() }
-    expect(valid(fields, { email: 'berghald@berghald.is' })).toBe(true)
-    expect(valid(fields, { email: 'berghald.is' })).toBe(false)
+    expect(valid(fields, { email: 'netfang@example.com' })).toBe(true)
+    expect(valid(fields, { email: 'example.com' })).toBe(false)
   })
 })
 
@@ -47,8 +47,8 @@ describe('link', () => {
       '/verkefni/gardur?x=1#top',
       'https://berghald.is/um-okkur',
       'HTTPS://berghald.is',
-      'mailto:berghald@berghald.is',
-      'tel:+3546918944',
+      'mailto:netfang@example.com',
+      'tel:+3545550100',
       '  /um-okkur  ',
     ])
       expect(valid(fields, { link: value }), value).toBe(true)
@@ -92,8 +92,8 @@ describe('link', () => {
 describe('tel', () => {
   it('accepts Icelandic and international numbers with spaces or dashes', () => {
     const fields = { phone: tel() }
-    expect(valid(fields, { phone: '691 8944' })).toBe(true)
-    expect(valid(fields, { phone: '+354 691-8944' })).toBe(true)
+    expect(valid(fields, { phone: '555 0100' })).toBe(true)
+    expect(valid(fields, { phone: '+354 555-0100' })).toBe(true)
     expect(valid(fields, { phone: 'hringdu' })).toBe(false)
     expect(valid(fields, { phone: '12' })).toBe(false)
   })
@@ -178,8 +178,8 @@ describe('group', () => {
   }
 
   it('validates its fields as one value', () => {
-    expect(valid(fields, { cta: { heading: 'Fáðu tilboð', phone: '691 8944' } })).toBe(true)
-    expect(valid(fields, { cta: { phone: '691 8944' } })).toBe(false)
+    expect(valid(fields, { cta: { heading: 'Fáðu tilboð', phone: '555 0100' } })).toBe(true)
+    expect(valid(fields, { cta: { phone: '555 0100' } })).toBe(false)
   })
 
   it('is optional as a whole unless required', () => {
