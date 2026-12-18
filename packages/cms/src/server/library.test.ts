@@ -109,6 +109,15 @@ describe('PATCH /admin/media/:id', () => {
     expect((await mediaByIds(db.d1, [a.id])).get(a.id)?.alt).toBeNull()
   })
 
+  it('takes 125 characters and refuses more', async () => {
+    const a = await uploaded()
+    const set = async (alt: string) => (await call('PATCH', `/admin/media/${a.id}`, { alt })).status
+
+    expect(await set('a'.repeat(125))).toBe(200)
+    expect(await set('b'.repeat(126))).toBe(400)
+    expect((await mediaByIds(db.d1, [a.id])).get(a.id)?.alt).toBe('a'.repeat(125))
+  })
+
   it('is a 404 for an unknown photo', async () => {
     expect((await call('PATCH', '/admin/media/nope', { alt: 'x' })).status).toBe(404)
   })

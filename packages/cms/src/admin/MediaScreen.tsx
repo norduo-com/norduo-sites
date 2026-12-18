@@ -274,7 +274,11 @@ function MediaCard({
   const { t } = useTranslation('vefstjorn')
   const altId = useId()
   const countId = useId()
+  const tooLongId = useId()
   const [alt, setAlt] = useState(item.alt ?? '')
+  // Only a text saved under an older, longer limit can be over: it is shown whole and can't be
+  // saved until it is shortened.
+  const tooLong = alt.length > ALT_MAX
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   // Counts changes to the description, so one typed during a save isn't called saved.
@@ -401,7 +405,8 @@ function MediaCard({
           value={alt}
           rows={2}
           maxLength={ALT_MAX}
-          aria-describedby={countId}
+          aria-describedby={tooLong ? `${countId} ${tooLongId}` : countId}
+          aria-invalid={tooLong || undefined}
           onChange={(e) => {
             // One line of text: pasted line breaks become spaces.
             setAlt(e.target.value.replace(/\s*\n\s*/g, ' '))
@@ -413,19 +418,25 @@ function MediaCard({
             // running or when the key is held down: requestSubmit() skips the disabled button.
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault()
-              if (!busy && !e.repeat) e.currentTarget.form?.requestSubmit()
+              if (!busy && !e.repeat && !tooLong) e.currentTarget.form?.requestSubmit()
             }
           }}
           className={`${inputClass} vs-input-sm`}
         />
-        <p id={countId} className="vs-help">
-          {t('media.altLeft', { count: ALT_MAX - alt.length })}
+        <p id={countId} className={tooLong ? 'vs-error' : 'vs-help'}>
+          <span aria-hidden="true">{`${String(alt.length)}/${String(ALT_MAX)}`}</span>
+          <span className="sr-only">{t('media.altCount', { used: alt.length, max: ALT_MAX })}</span>
         </p>
+        {tooLong && (
+          <p id={tooLongId} className="vs-error">
+            {t('media.altTooLong', { max: ALT_MAX })}
+          </p>
+        )}
         <div className="gap-2 flex flex-wrap items-center">
           <SaveButton
             state={saving ? 'saving' : saved ? 'saved' : 'idle'}
             label={t('media.saveAlt')}
-            disabled={busy}
+            disabled={busy || tooLong}
             className="vs-btn-sec vs-btn-sm"
           />
           <button
