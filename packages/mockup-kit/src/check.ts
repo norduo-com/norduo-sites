@@ -332,6 +332,7 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
     (list === null ? line : redact(list, line))
       .replace(/"([^"\n]{40})[^"\n]+"/g, '"$1…"')
       .replace(/(requests \S{100})\S+/, '$1…')
+      .replace(/(image: .{80}).+( did not load)/, '$1…$2')
 
   return {
     errors: lines(errors).map(tidy),

@@ -234,6 +234,27 @@ test('private strings are reported by place, never quoted', async () => {
   expect(problems.join('\n')).not.toMatch(/invented|123456/i)
 })
 
+test('a listed name in a URL or a long image path is not printed', async () => {
+  // Put together by the script, so only the findings could print it.
+  const { check } = folder({
+    'a.html': `<meta charset="utf-8"><p>Hæ</p><img id="long" alt=""><script>
+      const name = ['Invented', 'Þing'].join(' ')
+      new Image().src = 'https://example.com/?who=' + encodeURIComponent(name)
+      new WebSocket('wss://example.com/' + name)
+      new Image().src = name + '.png'
+      document.getElementById('long').src = 'x'.repeat(70) + name + '.png'
+    </script>`,
+  })
+  const list = inTest('list.txt')
+  writeFileSync(list, 'invented þing\n')
+  const printed = (await check({ privateList: list })).problems.join('\n')
+  expect(printed).toContain('network: the page requests https://example.com/?who=[private]')
+  expect(printed).toContain('network: the page requests wss://example.com/[private]')
+  expect(printed).toContain('file: [private].png did not load')
+  expect(printed).toMatch(/image: x{70}\[private\]\S* did not load/)
+  expect(printed).not.toMatch(/invent|%C3%9E|þing/i)
+})
+
 test('findings and differences that quote the page are redacted', async () => {
   const card = (text: string) =>
     `<meta charset="utf-8"><div style="height:5px;overflow:hidden"><p>${text}</p></div>`

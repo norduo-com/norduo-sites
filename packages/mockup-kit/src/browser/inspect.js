@@ -136,7 +136,7 @@
   }
   for (const image of document.images) {
     if (image.complete && image.naturalWidth === 0) {
-      problems.add(`image: ${image.getAttribute('src')?.slice(0, 80) ?? ''} did not load`)
+      problems.add(`image: ${image.getAttribute('src') ?? ''} did not load`)
     }
   }
   if (root.scrollWidth > width + 1) {

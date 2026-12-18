@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { diffLines, findPrivate } from './text'
+import { diffLines, findPrivate, redact } from './text'
 
 describe('diffLines', () => {
   it('lists lost and gained lines, ignoring spacing', () => {
@@ -17,6 +17,17 @@ describe('findPrivate', () => {
       { line: 2, entry: 1 },
       { line: 3, entry: 3 },
     ])
+  })
+
+  it.each([
+    ['https://example.com/Invented%20Client.png', 'https://example.com/[private].png'],
+    ['https://example.com/?who=invented+client', 'https://example.com/?who=[private]'],
+    ['/%C3%9Eing%20ehf/100%', '/[private]/100%'],
+    ['wss://xn--ing-ooa.example/', 'wss://[private].example/'],
+  ])('finds and redacts a string written as in a URL: %s', (url, printed) => {
+    const names = 'Invented Client\nÞing ehf\nþing\n'
+    expect(findPrivate(names, url)).not.toEqual([])
+    expect(redact(names, url)).toBe(printed)
   })
 
   it('skips inlined files, where letters match by chance', () => {

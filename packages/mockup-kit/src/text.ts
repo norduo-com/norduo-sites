@@ -1,3 +1,5 @@
+import { domainToASCII } from 'node:url'
+
 /** The lines a state lost and gained, as "- line" and "+ line", in reading order. */
 export function diffLines(before: string, after: string): string[] {
   const lines = (text: string) =>
@@ -38,15 +40,35 @@ const listed = (list: string) =>
     .map((value, index) => ({ value: value.trim().toLowerCase(), entry: index + 1 }))
     .filter(({ value }) => value)
 
+/** URLs percent-encode spaces and letters like Þ, and a listed string must be found in them. */
+const decoded = (text: string) =>
+  text.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
+    try {
+      return decodeURIComponent(run)
+    } catch {
+      // Not UTF-8, so not an encoded string from the list: left as it is.
+      return run
+    }
+  })
+
+/** The ways a listed string is written: itself and, as a host name, in punycode. */
+function pattern(value: string): RegExp {
+  const host = domainToASCII(value)
+  const forms = host.includes('xn--') ? [value, host] : [value]
+  return new RegExp(
+    forms
+      // A query string may write a space as "+".
+      .map((form) => form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '[ +]'))
+      .join('|'),
+    'gi',
+  )
+}
+
 /** `text` with every listed string replaced, the longest first so no part of one is left. */
 export function redact(list: string, text: string): string {
   return listed(list)
     .sort((a, b) => b.value.length - a.value.length)
-    .reduce(
-      (result, { value }) =>
-        result.replace(new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[private]'),
-      text,
-    )
+    .reduce((result, { value }) => result.replace(pattern(value), '[private]'), decoded(text))
 }
 
 /**
@@ -58,9 +80,10 @@ export function findPrivate(list: string, text: string): { line: number; entry: 
   return text
     .replace(/data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+/g, 'data:')
     .split('\n')
-    .flatMap((content, index) =>
-      entries
-        .filter(({ value }) => content.toLowerCase().includes(value))
-        .map(({ entry }) => ({ line: index + 1, entry })),
-    )
+    .flatMap((content, index) => {
+      const shown = decoded(content)
+      return entries
+        .filter(({ value }) => shown.search(pattern(value)) >= 0)
+        .map(({ entry }) => ({ line: index + 1, entry }))
+    })
 }
