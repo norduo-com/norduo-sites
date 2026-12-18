@@ -406,10 +406,7 @@ function TranslationEditor({
                 disabled={busy}
                 className="vs-btn-lg"
               />
-              <p
-                role="status"
-                className={message?.tone === 'error' ? 'vs-error' : 'sr-only'}
-              >
+              <p role="status" className={message?.tone === 'error' ? 'vs-error' : 'sr-only'}>
                 {message?.text}
               </p>
             </div>
