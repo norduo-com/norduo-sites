@@ -13,6 +13,8 @@ The PR preview Worker only ever gets version uploads, never a deploy, so its sec
 
 Without `--env preview`, wrangler warns about multiple environments and saves nothing. Check with `npx wrangler secret list` (production) or `npx wrangler versions view <id> --env preview`, with the id from `npx wrangler versions list --env preview`; `versions view` sometimes hangs, so run it in the background.
 
+Every deploy and PR preview compares these names with the secrets the site needs (`scripts/check-secrets.ts`; add a new secret to its list) and puts a warning on the CI run for each one missing, or when it can't list them. It never fails the run. By hand: `npx tsx scripts/check-secrets.ts production` (or `preview`).
+
 **`PREVIEW_SECRET`** signs the Forskoða links (a long random string, e.g. `openssl rand -base64 32`). Set it on both Workers; without it the button answers "Ekki tókst að opna forskoðun" and no draft opens.
 
 ## PR preview
