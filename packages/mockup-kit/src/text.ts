@@ -39,6 +39,7 @@ const listed = (list: string) =>
     .split('\n')
     .map((value, index) => ({ value: value.trim().toLowerCase(), entry: index + 1 }))
     .filter(({ value }) => value)
+    .map((item) => ({ ...item, pattern: pattern(item.value) }))
 
 /** URLs percent-encode spaces and letters like Þ, and a listed string must be found in them. */
 const decoded = (text: string) =>
@@ -66,9 +67,11 @@ function pattern(value: string): RegExp {
 
 /** `text` with every listed string replaced, the longest first so no part of one is left. */
 export function redact(list: string, text: string): string {
-  return listed(list)
-    .sort((a, b) => b.value.length - a.value.length)
-    .reduce((result, { value }) => result.replace(pattern(value), '[private]'), decoded(text))
+  const entries = listed(list).sort((a, b) => b.value.length - a.value.length)
+  const replace = (from: string) =>
+    entries.reduce((result, { pattern }) => result.replace(pattern, '[private]'), from)
+  // As written first: a listed string may itself hold a "%20".
+  return replace(decoded(replace(text)))
 }
 
 /**
@@ -83,7 +86,7 @@ export function findPrivate(list: string, text: string): { line: number; entry: 
     .flatMap((content, index) => {
       const shown = decoded(content)
       return entries
-        .filter(({ value }) => shown.search(pattern(value)) >= 0)
+        .filter(({ pattern }) => content.search(pattern) >= 0 || shown.search(pattern) >= 0)
         .map(({ entry }) => ({ line: index + 1, entry }))
     })
 }

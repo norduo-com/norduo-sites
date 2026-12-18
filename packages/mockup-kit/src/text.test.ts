@@ -30,6 +30,11 @@ describe('findPrivate', () => {
     expect(redact(names, url)).toBe(printed)
   })
 
+  it('finds a listed string that itself holds a percent escape', () => {
+    expect(findPrivate('a%20b', 'see a%20b')).toEqual([{ line: 1, entry: 1 }])
+    expect(redact('a%20b', 'see a%20b')).toBe('see [private]')
+  })
+
   it('skips inlined files, where letters match by chance', () => {
     expect(findPrivate('abcd', 'url(data:font/woff2;base64,xxabcdxx)')).toEqual([])
   })
