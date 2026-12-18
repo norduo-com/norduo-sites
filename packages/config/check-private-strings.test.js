@@ -220,21 +220,21 @@ describe('.husky/commit-msg', () => {
     expect(tryCommit('-m', 'fix: typo').status).toBe(0)
   })
 
-  it('checks a "#" line that git keeps, without an editor', () => {
+  it('checks a "#" line, which git may keep', () => {
     expect(tryCommit('-m', '# Zyxa Invented').status).not.toBe(0)
+
+    env.GIT_EDITOR = 'true'
+    expect(tryCommit('--cleanup=whitespace', '-e', '-m', '# Zyxa Invented').status).not.toBe(0)
   })
 
-  it('ignores what git drops after an editor: comments and the diff of `commit -v`', () => {
+  it('leaves out the diff of `commit -v`, which holds removed lines', () => {
     env.GIT_EDITOR = 'true'
     stage('a.txt', 'Zyxa Invented\n')
-    expect(tryCommit('-m', 'add').status).toBe(0)
+    // Committed with the hook off, so that there is a listed line to remove.
+    git('commit', '-q', '--no-verify', '-m', 'add')
     stage('a.txt', 'gone\n')
 
-    expect(tryCommit('-v', '-e', '-m', 'fix\n# Zyxa Invented').status).toBe(0)
-  })
-
-  it('checks the message written in an editor', () => {
-    env.GIT_EDITOR = 'true'
-    expect(tryCommit('-e', '-m', 'For Zyxa Invented').status).not.toBe(0)
+    expect(tryCommit('-v', '-e', '-m', 'For Zyxa Invented').status).not.toBe(0)
+    expect(tryCommit('-v', '-e', '-m', 'fix').status).toBe(0)
   })
 })

@@ -34,10 +34,11 @@ stop() {
 }
 
 if [ "${1-}" = --message ]; then
-  # After an editor, git drops comment lines and `commit -v`'s diff below the scissors, so blank
-  # them. GIT_EDITOR is ":" when there is no editor, and git then keeps "#" lines.
+  # After an editor, leave out `commit -v`'s diff below the scissors line: it holds removed lines,
+  # and git drops it. GIT_EDITOR is ":" when there is no editor. "#" lines are checked, as some
+  # cleanup settings keep them.
   drop=
-  [ "${GIT_EDITOR-}" = : ] || drop='/^# -\{24\} >8 -\{24\}$/,$d; s/^#.*//'
+  [ "${GIT_EDITOR-}" = : ] || drop='/^# -\{24\} >8 -\{24\}$/,$d'
   LC_ALL=C sed -e "$drop" "$2" >"$tmp/commit message" || exit 1
   cd "$tmp" || exit 1
   set -- 'commit message'
