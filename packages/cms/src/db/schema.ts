@@ -21,7 +21,7 @@ export const documents = sqliteTable(
     status: text('status', { enum: ['draft', 'published'] })
       .notNull()
       .default('draft'),
-    /** Set when some translated text is a machine draft nobody has checked ("Óyfirfarið"). */
+    /** Unused since #251. Kept because migrations only add; see docs/architecture.md. */
     needsReview: integer('needs_review', { mode: 'boolean' }).notNull().default(false),
     data: text('data', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
     /**

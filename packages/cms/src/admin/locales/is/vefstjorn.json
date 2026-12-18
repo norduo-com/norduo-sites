@@ -119,12 +119,8 @@
     "auto": "Enski textinn er vélþýddur eftir hverja vistun á íslensku.",
     "help": "Hér breytirðu bara textunum. Myndir og aðrar stillingar fylgja íslensku útgáfunni.",
     "saveSourceFirst": "Vistaðu íslenska textann fyrst. Þá verður til ensk vélþýðing.",
-    "approve": "Samþykkja",
-    "approveField": "Samþykkja þýðingu á „{{field}}“",
-    "approved": "Þýðing samþykkt",
     "changedMeanwhile": "Enska útgáfan breyttist á meðan, til dæmis við vélþýðingu. Þínar breytingar eru enn hér. Vistaðu aftur til að halda þeim.",
     "state": {
-      "machine": "Óyfirfarið",
       "pending": "Bíður þýðingar",
       "failed": "Þýðing tókst ekki"
     }

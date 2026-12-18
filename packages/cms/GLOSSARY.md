@@ -64,6 +64,6 @@ _Avoid_: Lead, message, submission, ticket
 An enquiry the site owner has marked as having led to work. Marking it lengthens how long it is kept.
 _Avoid_: Order, conversion, won
 
-**Machine translation** (UI: _Óyfirfarið_ until reviewed):
-An English text the CMS wrote from the Icelandic after a save. It is flagged Óyfirfarið in Vefstjórn until someone edits or approves it (_Samþykkja_), and shown on the public site meanwhile.
-_Avoid_: Auto-translate, draft translation
+**Machine translation** (UI: _Vélþýðing_):
+An English text the CMS wrote from the Icelandic after a save. It is shown on the public site as it is; nobody approves it. An editor may type over it, and the hand-written text stays until its Icelandic changes. One not yet written is waiting (_Bíður þýðingar_) or failed (_Þýðing tókst ekki_).
+_Avoid_: Auto-translate, draft translation, unreviewed, approved
