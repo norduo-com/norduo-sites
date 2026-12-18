@@ -17,7 +17,7 @@ const SOURCE = `<title>Prufa</title>
   <div class="vs"><main class="vs-main">
     <h1>Verkefni</h1>
     <section class="vs-card">
-      <p>Steinveggur við <b>Birkilund</b> 2</p>
+      <p>Prufuverkefni <b>eitt</b> af tveimur</p>
       <p class="pulse">Hleður…</p>
       <button type="button" class="vs-btn vs-save">Vista</button>
     </section>
@@ -79,8 +79,8 @@ const BROKEN: [string, string, RegExp][] = [
   ['undefined', '<p>Verð: undefined kr.</p>', /text: "undefined"/],
   ['nan', '<p>NaN kr.</p>', /text: "NaN"/],
   ['nan-value', '<input value="NaN">', /text: "NaN"/],
-  ['before', '<p>kostar<b>600</b> kr.</p>', /touching: no space before <b> "600"/],
-  ['after', '<p><b>600</b>krónur</p>', /touching: no space after <b> "600"/],
+  ['before', '<p>talan er<b>42</b> í dag</p>', /touching: no space before <b> "42"/],
+  ['after', '<p><b>42</b>stykki</p>', /touching: no space after <b> "42"/],
   [
     'clipped',
     '<div style="height:20px;overflow:hidden;background:#eee"><p>Ein</p><p>Tvær</p></div>',
@@ -120,7 +120,7 @@ test('each defect is found', async () => {
 })
 
 test('what only looks like a defect passes', async () => {
-  const body = `<p>(<b>600</b>), <b>VSK</b>-númer og norduo<span>.com</span><br><b>2</b></p>
+  const body = `<p>(<b>42</b>), <b>PDF</b>-skjal og example<span>.com</span><br><b>2</b></p>
     <p style="display:flex"><span>Frá</span><span>Norduo</span></p>
     <div style="position:relative;overflow:hidden;height:40px;background:#eee">
       <div aria-hidden="true" style="position:absolute;right:-99px;width:300px;height:300px;background:#ccc"></div>
@@ -128,7 +128,7 @@ test('what only looks like a defect passes', async () => {
     </div>
     <div style="overflow-x:auto;width:100px;white-space:nowrap">Löng tafla sem má skruna til hliðar</div>
     <p style="width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Langur titill hér</p>
-    <h1 style="font-size:44px;line-height:1;background:#eee">Áskriftinni<br>lýkur þá.</h1>`
+    <h1 style="font-size:44px;line-height:1;background:#eee">Þetta er stór<br>fyrirsögn þá.</h1>`
   const { check } = folder({ 'ok.html': `<meta charset="utf-8"><body>${body}</body>` })
   const report = await check({ widths: [390] })
   expect(report.problems).toEqual([])
@@ -200,6 +200,9 @@ test('script errors are listed, for every state a page declares', async () => {
   expect(report.errors.join('\n')).toContain('states.html#two: nothing is not defined')
   expect(report.errors.join('\n')).not.toContain('states.html#one')
   expect(report.states).toBe(3)
+  expect(report.notes).toContain(
+    'Pages without window.mockupStates: 1. Only their opening view was checked.',
+  )
 })
 
 test('wording is compared with the saved round only', async () => {

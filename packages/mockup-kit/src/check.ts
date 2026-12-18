@@ -16,9 +16,13 @@ const SETTLE =
   '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important}'
 
 /** The same list as the pre-commit check: one string per line, outside the repo. */
-const defaultList = () =>
-  process.env.NORDUO_PRIVATE_STRINGS ??
-  join(homedir(), 'repos/norduo-content/norduo/private-strings.txt')
+function defaultList(): string {
+  const set = process.env.NORDUO_PRIVATE_STRINGS
+  // An empty variable falls back too, as `:-` does in the shell check.
+  return set === undefined || set === ''
+    ? join(homedir(), 'repos/norduo-content/norduo/private-strings.txt')
+    : set
+}
 
 export interface CheckOptions {
   dir: string
@@ -261,6 +265,7 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
     }
   }
 
+  let undeclared = 0
   const browser = await chromium.launch()
   try {
     const context = await browser.newContext()
@@ -271,6 +276,7 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
       const targets = await checkFile(context, join(dir, file), options.widths ?? [1280], (s, w) =>
         join(out, `${[stem, s, w].filter(Boolean).join('-')}.png`),
       )
+      if (targets[0]?.state === '') undeclared++
       for (const { state, width, result } of targets) {
         for (const error of result.errors) collect(errors, file, error, state, width)
         for (const problem of result.problems) collect(problems, file, problem, state, width)
@@ -285,6 +291,12 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
     }
   } finally {
     await browser.close()
+  }
+
+  if (undeclared > 0) {
+    notes.push(
+      `Pages without window.mockupStates: ${String(undeclared)}. Only their opening view was checked.`,
+    )
   }
 
   const roundPath = join(dir, ROUND)
