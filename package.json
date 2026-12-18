@@ -13,7 +13,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
-    "check": "turbo run lint typecheck test",
+    "check": "turbo run lint typecheck test --output-logs=errors-only",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "mockup": "tsx packages/mockup-kit/src/cli.ts",

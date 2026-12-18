@@ -18,22 +18,26 @@
       "dependsOn": ["^typecheck", "typegen"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
     },
+    // No package has this script. It carries each dependency's file hashes into the cache key,
+    // so a change there re-runs the dependent's lint and tests, which can still run in parallel.
+    "transit": {
+      "dependsOn": ["^transit"],
+      "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
+    },
     "lint": {
-      "dependsOn": ["typegen"],
+      "dependsOn": ["transit", "typegen"],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
     },
     "test": {
+      "dependsOn": ["transit"],
       "outputs": [],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
     },
-    // Its tests also read the hook script in packages/config.
+    // Its tests also compile a site's stylesheet, without depending on the site.
     "@norduo/mockup-kit#test": {
+      "dependsOn": ["transit"],
       "outputs": [],
-      "inputs": [
-        "$TURBO_DEFAULT$",
-        "$TURBO_ROOT$/packages/config/check-private-strings.sh",
-        "!**/*.md"
-      ]
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/sites/berghald/app/app.css", "!**/*.md"]
     },
     "test:e2e": {
       "dependsOn": ["build"],
