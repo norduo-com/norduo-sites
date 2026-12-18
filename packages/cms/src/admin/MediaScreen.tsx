@@ -11,6 +11,7 @@ import { Icon } from './Icon'
 import { Lightbox, ZoomButton } from './Lightbox'
 import { Loading } from './Loading'
 import { PageHead } from './PageHead'
+import { SaveButton } from './SaveButton'
 import { inputClass } from './styles'
 import { IMAGE_ACCEPT, UploadError, type UploadErrorCode, uploadImage } from './upload'
 
@@ -274,6 +275,9 @@ function MediaCard({
   const altId = useId()
   const [alt, setAlt] = useState(item.alt ?? '')
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  // Counts changes to the description, so one typed during a save isn't called saved.
+  const edits = useRef(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [asking, setAsking] = useState<Asking | null>(null)
@@ -282,17 +286,20 @@ function MediaCard({
     ref.title ? `${labelOf(ref)}: ${ref.title}` : labelOf(ref)
 
   async function saveAlt() {
+    const editsBefore = edits.current
     setBusy(true)
+    setSaving(true)
     setError(null)
     setSaved(false)
     try {
       await api.setAlt(item.id, alt)
       onChanged(alt.trim() || null)
-      setSaved(true)
+      setSaved(edits.current === editsBefore)
     } catch {
       setError(t('errors.saveFailed'))
     } finally {
       setBusy(false)
+      setSaving(false)
     }
   }
 
@@ -394,14 +401,18 @@ function MediaCard({
           maxLength={300}
           onChange={(e) => {
             setAlt(e.target.value)
+            edits.current += 1
             setSaved(false)
           }}
           className={inputClass}
         />
         <div className="gap-2 flex flex-wrap items-center">
-          <button type="submit" disabled={busy} className="vs-btn vs-btn-sec vs-btn-sm">
-            {t('media.saveAlt')}
-          </button>
+          <SaveButton
+            state={saving ? 'saving' : saved ? 'saved' : 'idle'}
+            label={t('media.saveAlt')}
+            disabled={busy}
+            className="vs-btn-sec vs-btn-sm"
+          />
           <button
             type="button"
             disabled={busy}
@@ -410,7 +421,7 @@ function MediaCard({
           >
             {t('actions.delete')}
           </button>
-          <span role="status" className="vs-help">
+          <span role="status" className="sr-only">
             {saved ? t('editor.saved') : ''}
           </span>
         </div>
