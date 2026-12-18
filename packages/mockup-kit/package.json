@@ -15,7 +15,9 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@norduo/cms": "workspace:*",
     "@norduo/config": "workspace:*",
+    "@norduo/ui": "workspace:*",
     "@types/node": "^22.20.5",
     "eslint": "^9.39.5",
     "typescript": "~6.0.3",

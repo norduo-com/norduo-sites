@@ -32,7 +32,15 @@ export async function buildMockup(options: BuildOptions) {
   const parsed = parseSource(text)
   const from = dirname(source)
 
-  const css = await compileTheme({ ref, site, candidates: text.split(/[\s"'`<>=]+/) })
+  const classes = [...text.matchAll(/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/g)]
+  const candidates = [
+    ...text.split(/[\s"'`<>=]+/),
+    // Arbitrary variants hold characters split on above.
+    ...classes.flatMap((match) => (match[1] ?? match[2] ?? '').split(/\s+/)),
+    // A theme variable that only the mock-up uses is otherwise left out of the CSS.
+    ...(text.match(/--[\w-]+/g) ?? []),
+  ]
+  const css = await compileTheme({ ref, site, candidates })
   const missing = undefinedTokens(css, text)
   if (missing.length > 0) {
     throw new Error(`Used by the theme at ${ref} but never defined: ${missing.join(', ')}`)

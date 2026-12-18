@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
@@ -5,7 +6,8 @@ import { pathToFileURL } from 'node:url'
 
 import { type BrowserContext, chromium, type Page } from '@playwright/test'
 
-import { diffLines, findPrivate } from './text'
+import { parseSource } from './source'
+import { diffLines, findPrivate, redact } from './text'
 
 /** The last reported round's text, kept beside the mock-ups so the next round can compare. */
 const ROUND = 'round-text.json'
@@ -49,11 +51,24 @@ interface Result {
 
 interface Declared {
   states: string[] | null
+  labels: Record<string, string> | null
   frames: Record<string, [number, number]> | null
   kit: boolean
 }
 
-function watch(page: Page, result: () => Result) {
+async function watch(page: Page, result: () => Result) {
+  const network = (url: string) => result().problems.push(`network: the page requests ${url}`)
+  page.on('requestfailed', (request) => {
+    // A missing script, stylesheet, image or font beside the mock-up.
+    if (request.url().startsWith('file:')) {
+      result().problems.push(`file: ${request.url().replace(/^.*\//, '')} did not load`)
+    }
+  })
+  // Sockets are not requests to Playwright, and the context's route doesn't see them.
+  await page.routeWebSocket(/.*/, (socket) => {
+    network(socket.url())
+    void socket.close()
+  })
   page.on('pageerror', (error) => result().errors.push(error.message))
   page.on('console', (message) => {
     // A refused request is reported as one, below.
@@ -62,9 +77,7 @@ function watch(page: Page, result: () => Result) {
     }
   })
   page.on('request', (request) => {
-    if (!/^(file|data|blob|about):/.test(request.url())) {
-      result().problems.push(`network: the page requests ${request.url().slice(0, 100)}`)
-    }
+    if (!/^(file|data|blob|about):/.test(request.url())) network(request.url())
   })
 }
 
@@ -99,16 +112,25 @@ async function checkFile(
   page.setDefaultTimeout(10_000)
   const empty = (): Result => ({ text: '', errors: [], problems: [] })
   let current = empty()
-  watch(page, () => current)
+  await watch(page, () => current)
 
   const url = pathToFileURL(path).href
   const opened = current
-  await page.goto(url)
-  const declared = await page.evaluate<Declared>(`({
-    states: window.mockupStates ?? null,
-    frames: window.mockupFrames ?? null,
-    kit: typeof window.mockupDocument === 'function',
-  })`)
+  let declared: Declared
+  try {
+    await page.goto(url)
+    declared = await page.evaluate<Declared>(`({
+      states: window.mockupStates ?? null,
+      labels: window.mockupLabels ?? null,
+      frames: window.mockupFrames ?? null,
+      kit: typeof window.mockupDocument === 'function',
+    })`)
+  } catch (error) {
+    // One page that hangs must not end the run for the rest.
+    opened.errors.push(`did not load: ${String(error).split('\n')[0] ?? ''}`)
+    await page.close()
+    return [{ state: '', width: widths[0] ?? 1280, result: opened }]
+  }
 
   const states = declared.states?.length ? declared.states : ['']
   const sizes: [number, number][] = declared.frames
@@ -138,6 +160,9 @@ async function checkFile(
         if (document === undefined) await page.goto(state ? `${url}#${state}` : url)
         else await page.setContent(document)
         await look(page, shot(state, width), current)
+        // The label is part of the wording, so a changed one shows in the round's difference.
+        const label = declared.labels?.[state]
+        if (label) current.text = `Label: ${label}\n${current.text}`
       } catch (error) {
         current.errors.push(`did not load: ${String(error).split('\n')[0] ?? ''}`)
       }
@@ -148,6 +173,17 @@ async function checkFile(
   targets[0]?.result.problems.unshift(...opened.problems)
   await page.close()
   return targets
+}
+
+/** A file in the kit's source format: it is built, not opened. */
+function isSource(path: string): boolean {
+  try {
+    parseSource(readFileSync(path, 'utf8'))
+    return true
+  } catch {
+    // Anything else is a mock-up to check.
+    return false
+  }
 }
 
 const filesIn = (dir: string) =>
@@ -192,18 +228,22 @@ const lines = (found: Map<string, Found>) =>
 
 export async function checkFolder(options: CheckOptions): Promise<Report> {
   const dir = resolve(options.dir)
-  const pages = readdirSync(dir)
+  const html = readdirSync(dir)
     .filter((file) => /\.html?$/i.test(file))
     .sort()
-  if (pages.length === 0) throw new Error(`No .html files in ${dir}`)
+  const sources = html.filter((file) => isSource(join(dir, file)))
+  const pages = html.filter((file) => !sources.includes(file))
+  if (pages.length === 0) throw new Error(`No mock-ups (.html) in ${dir}`)
 
-  const out = resolve(options.out ?? join(tmpdir(), 'mockup-check', basename(dir)))
+  // The hash keeps two folders of one name, or two sessions, out of each other's screenshots.
+  const hash = createHash('sha1').update(dir).digest('hex').slice(0, 8)
+  const out = resolve(options.out ?? join(tmpdir(), 'mockup-check', `${basename(dir)}-${hash}`))
   if (!options.out) rmSync(out, { recursive: true, force: true })
   mkdirSync(out, { recursive: true })
 
   const errors = new Map<string, Found>()
   const problems = new Map<string, Found>()
-  const notes: string[] = []
+  const notes = sources.map((file) => `${file}: a build source, not checked as a page.`)
   const texts: Record<string, string> = {}
 
   const listPath = options.privateList ?? defaultList()
@@ -267,15 +307,25 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
     notes.push('No saved round to compare with.')
   }
   if (options.saveRound) {
-    writeFileSync(roundPath, `${JSON.stringify(texts, null, 2)}\n`)
-    notes.push(`Round saved to ${ROUND}.`)
+    // A state that failed has no text, and would show as all new next time.
+    if (errors.size > 0) notes.push('Round not saved: fix the script errors first.')
+    else {
+      writeFileSync(roundPath, `${JSON.stringify(texts, null, 2)}\n`)
+      notes.push(`Round saved to ${ROUND}.`)
+    }
   }
 
+  // Findings quote the page, so no listed string may survive into what is printed.
+  const tidy = (line: string) =>
+    (list === null ? line : redact(list, line))
+      .replace(/"([^"\n]{40})[^"\n]+"/g, '"$1…"')
+      .replace(/(requests \S{100})\S+/, '$1…')
+
   return {
-    errors: lines(errors),
-    problems: lines(problems),
-    changes,
-    notes,
+    errors: lines(errors).map(tidy),
+    problems: lines(problems).map(tidy),
+    changes: changes.map((change) => (list === null ? change : redact(list, change))),
+    notes: notes.map(tidy),
     states: Object.keys(texts).length,
     out,
   }

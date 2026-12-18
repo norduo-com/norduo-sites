@@ -32,15 +32,29 @@ export function diffLines(before: string, after: string): string[] {
   return changes
 }
 
+const listed = (list: string) =>
+  list
+    .split('\n')
+    .map((value, index) => ({ value: value.trim().toLowerCase(), entry: index + 1 }))
+    .filter(({ value }) => value)
+
+/** `text` with every listed string replaced, the longest first so no part of one is left. */
+export function redact(list: string, text: string): string {
+  return listed(list)
+    .sort((a, b) => b.value.length - a.value.length)
+    .reduce(
+      (result, { value }) =>
+        result.replace(new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '[private]'),
+      text,
+    )
+}
+
 /**
  * Where `text` holds a private string: its line, and the string's line in the list. The string
  * itself is never returned, so it can't end up in a log.
  */
 export function findPrivate(list: string, text: string): { line: number; entry: number }[] {
-  const entries = list
-    .split('\n')
-    .map((value, index) => ({ value: value.trim().toLowerCase(), entry: index + 1 }))
-    .filter(({ value }) => value)
+  const entries = listed(list)
   return text
     .replace(/data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+/g, 'data:')
     .split('\n')

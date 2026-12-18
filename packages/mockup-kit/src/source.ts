@@ -22,6 +22,7 @@ export interface Source {
 const ATTRS = `((?:[^>"']|"[^"]*"|'[^']*')*)`
 const TEMPLATE = new RegExp(`<template\\b${ATTRS}>([\\s\\S]*?)</template>`, 'gi')
 const ENTITIES: Record<string, string> = { quot: '"', '#39': "'", lt: '<', gt: '>', amp: '&' }
+const WELL_FORMED = /^(\s+[\w-]+(\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?(?=\s|\/|$))*\s*\/?$/
 
 const decode = (value: string) =>
   value.replace(/&(quot|#39|lt|gt|amp);/g, (all, name: string) => ENTITIES[name] ?? all)
@@ -36,6 +37,10 @@ export function parseSource(source: string): Source {
   let rest = source
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(TEMPLATE, (_all, attrs: string, html: string) => {
+      // A quote inside a quoted owner answer would silently cut the label short.
+      if (!WELL_FORMED.test(attrs)) {
+        throw new Error(`Broken quotes in <template${attrs}>: use &quot; or the other quote`)
+      }
       const id = attribute(attrs, 'data-state')
       if (!/^[\w-]+$/.test(id))
         throw new Error(`A <template> needs data-state (letters, digits, -)`)

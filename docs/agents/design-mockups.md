@@ -30,7 +30,7 @@ The output is one HTML file: the admin theme as it is on `origin/main`, the font
 </script>
 ```
 
-Use the admin's classes (`.vs-*` and Tailwind). Images and fonts referenced by a relative path are inlined. `--ref` reads the theme from another commit and `--site` from another site.
+Inside a double-quoted label, write the owner's quote marks as `&quot;`. Use the admin's classes (`.vs-*` and Tailwind). Images and fonts referenced by a relative path are inlined. `--ref` reads the theme from another commit and `--site` from another site.
 
 ## Check
 

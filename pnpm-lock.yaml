@@ -134,9 +134,15 @@ importers:
         specifier: ^4.3.5
         version: 4.3.5
     devDependencies:
+      '@norduo/cms':
+        specifier: workspace:*
+        version: link:../cms
       '@norduo/config':
         specifier: workspace:*
         version: link:../config
+      '@norduo/ui':
+        specifier: workspace:*
+        version: link:../ui
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5

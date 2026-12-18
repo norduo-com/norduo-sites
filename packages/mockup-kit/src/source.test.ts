@@ -27,6 +27,11 @@ describe('parseSource', () => {
     ['a missing label', state('data-state="a" data-title="A"'), /needs data-label/],
     ['a blank label', state('data-state="a" data-title="A" data-label=" "'), /needs data-label/],
     ['a repeated state', state(full) + state(full), /declared twice/],
+    [
+      'quotes that would cut a label short',
+      state('data-state="a" data-title="A" data-label="Owner, #1: "já""'),
+      /Broken quotes/,
+    ],
     ['no states', '<p>Hæ</p>', /No <template data-state>/],
     ['markup outside a state', `<div></div>${state(full)}`, /Markup outside/],
     [

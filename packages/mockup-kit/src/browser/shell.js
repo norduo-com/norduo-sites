@@ -13,7 +13,19 @@
     )
   const tag = (name, body) => `<${name}>${body}</${name}>`
 
+  // A srcdoc document resolves "#x" against this page, which would load the frame inside itself.
+  const links = tag(
+    'script',
+    `document.addEventListener('click', (event) => {
+      const link = event.target.closest('a[href^="#"]')
+      if (!link) return
+      event.preventDefault()
+      document.getElementById(link.getAttribute('href').slice(1))?.scrollIntoView()
+    })`,
+  )
+
   window.mockupStates = data.states.map((state) => state.id)
+  window.mockupLabels = Object.fromEntries(data.states.map((state) => [state.id, state.label]))
   window.mockupFrames = frames
   window.mockupDocument = (id, reduce = false) => {
     const state = data.states.find((s) => s.id === id)
@@ -23,14 +35,18 @@
     const media = reduce
       ? tag(
           'script',
-          `const match = window.matchMedia.bind(window); const still = ${still.toString()};
-          window.matchMedia = (query) => match(still(query))`,
+          // In a function, so its names can't clash with the mock-up's.
+          `;(() => {
+            const match = window.matchMedia.bind(window)
+            const still = ${still.toString()}
+            window.matchMedia = (query) => match(still(query))
+          })()`,
         )
       : ''
     return (
       `<!doctype html><html lang="is" data-state="${id}"><head><meta charset="utf-8">` +
       `<meta name="viewport" content="width=device-width, initial-scale=1">` +
-      `${reduce ? still(css) : css}${media}</head>` +
+      `${reduce ? still(css) : css}${media}${links}</head>` +
       `<body data-vefstjorn>${state.html}${tag('script', data.script)}</body></html>`
     )
   }

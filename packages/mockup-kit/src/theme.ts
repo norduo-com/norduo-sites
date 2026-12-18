@@ -24,6 +24,7 @@ export const gitShow = (ref: string, path: string) =>
   execFileSync('git', ['show', `${ref}:${path}`], { cwd: repoRoot, encoding: 'utf8' })
 
 const MIME: Record<string, string> = {
+  avif: 'image/avif',
   gif: 'image/gif',
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -33,13 +34,26 @@ const MIME: Record<string, string> = {
   woff2: 'font/woff2',
 }
 
-/** Replaces relative `url(…)` and `src="…"` references with data URIs, so no file is needed. */
+const REFERENCE = /((?<![\w-])(?:src|poster)\s*=\s*|url\(\s*)(?:"([^"]*)"|'([^']*)'|([^"'\s)>]+))/gi
+
+/**
+ * Replaces relative `url(…)`, `src` and `poster` references with data URIs, so no file is
+ * needed. One that can't be inlined fails the build.
+ */
 export function inlineAssets(text: string, from: string): string {
+  if (/(?<![\w-])srcset\s*=/i.test(text)) throw new Error('srcset is not inlined: use src')
   return text.replace(
-    /(\bsrc=["']|url\(\s*["']?)(?!data:|https?:|\/\/|#)([^"')\s]+\.(gif|jpe?g|png|svg|webp|woff2))/g,
-    (_all, prefix: string, path: string, extension: string) => {
-      const data = readFileSync(resolve(from, path)).toString('base64')
-      return `${prefix}data:${MIME[extension] ?? ''};base64,${data}`
+    REFERENCE,
+    (all, prefix: string, double?: string, single?: string, bare?: string) => {
+      const value = double ?? single ?? bare ?? ''
+      // Already inline, on the network (the check reports it) or inside the document.
+      if (!value || /^(data:|https?:|blob:|about:|\/\/|#|%23|\$\{)/i.test(value)) return all
+      const path = value.replace(/[?#].*$/, '')
+      const type = MIME[path.slice(path.lastIndexOf('.') + 1).toLowerCase()]
+      if (!type) throw new Error(`Cannot inline ${value}`)
+      const data = readFileSync(resolve(from, decodeURI(path))).toString('base64')
+      const quote = double !== undefined ? '"' : single !== undefined ? "'" : ''
+      return `${prefix}${quote}data:${type};base64,${data}${quote}`
     },
   )
 }
@@ -79,8 +93,8 @@ export async function compileTheme(options: {
 
 /** Colour, spacing and radius tokens that are used but defined nowhere: the theme drifted. */
 export function undefinedTokens(css: string, source: string): string[] {
-  const used = css.matchAll(/var\(\s*(--(?:color|spacing|radius)-[\w-]+)\s*\)/g)
   const all = `${css}\n${source}`
+  const used = all.matchAll(/var\(\s*(--(?:color|spacing|radius)-[\w-]+)\s*\)/g)
   return [...new Set([...used].map((match) => match[1] ?? ''))].filter(
     (name) => !new RegExp(`${name}\\s*:`).test(all),
   )

@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -134,6 +134,58 @@ test('what only looks like a defect passes', async () => {
   expect(report.problems).toEqual([])
 })
 
+test('a missing file and a socket are found', async () => {
+  const { check } = folder({
+    'file.html': '<p>Hæ</p><link rel="stylesheet" href="gone.css"><script src="gone.js"></script>',
+    'socket.html': `<p>Hæ</p><script>new WebSocket('wss://example.com/live')</script>`,
+  })
+  const { problems } = await check()
+  expect(problems.join('\n')).toContain('file.html: file: gone.css did not load')
+  expect(problems.join('\n')).toContain('file.html: file: gone.js did not load')
+  expect(problems.join('\n')).toContain('socket.html: network: the page requests wss://example.com')
+})
+
+test('a "#" link stays in the frame, and reduced motion keeps the script working', async ({
+  page,
+}) => {
+  const { out } = await built(`<template data-state="a" data-title="A" data-label="My reading">
+      <a href="#">Til baka</a><p id="said"></p>
+    </template>
+    <script>
+      const match = matchMedia('(prefers-reduced-motion: reduce)').matches
+      document.getElementById('said').textContent = String(match)
+    </script>`)
+  await page.goto(`${pathToFileURL(out).href}#a/laptop/still`)
+  const frame = page.frameLocator('#frame')
+  await expect(frame.locator('#said')).toHaveText('true')
+  await frame.getByRole('link', { name: 'Til baka', exact: true }).click()
+  await expect(frame.locator('#said')).toHaveText('true')
+  await expect(frame.locator('#stage')).toHaveCount(0)
+})
+
+test('the source can sit beside its mock-up, and a changed label shows', async () => {
+  const { dir, check } = folder({ 'source.html': SOURCE })
+  const source = join(dir, 'source.html')
+  const out = join(dir, 'prufa.html')
+  await buildMockup({ source, out, ref: 'HEAD' })
+  const first = await check({ saveRound: true })
+  expect(first.problems).toEqual([])
+  expect(first.notes).toContain('source.html: a build source, not checked as a page.')
+
+  writeFileSync(source, SOURCE.replace('My reading: the list', 'Owner, #2: &quot;a list&quot;'))
+  await buildMockup({ source, out, ref: 'HEAD' })
+  expect((await check()).changes).toContain(
+    'prufa.html#list:\n    - Label: My reading: the list\n    + Label: Owner, #2: "a list"',
+  )
+})
+
+test('a round with script errors is not saved', async () => {
+  const { dir, check } = folder({ 'a.html': '<p>Hæ</p><script>nothing()</script>' })
+  const report = await check({ saveRound: true })
+  expect(report.notes).toContain('Round not saved: fix the script errors first.')
+  expect(existsSync(join(dir, 'round-text.json'))).toBe(false)
+})
+
 test('script errors are listed, for every state a page declares', async () => {
   const { check } = folder({
     'syntax.html': `<p>Hæ</p><script>const a = 'b''</script>`,
@@ -177,4 +229,20 @@ test('private strings are reported by place, never quoted', async () => {
   expect(problems.join('\n')).toContain('notes.md: private string in line 2 (line 2 of the list)')
   expect(problems.join('\n')).toContain('a.html: private string on screen (line 1 of the list)')
   expect(problems.join('\n')).not.toMatch(/invented|123456/i)
+})
+
+test('findings and differences that quote the page are redacted', async () => {
+  const card = (text: string) =>
+    `<meta charset="utf-8"><div style="height:5px;overflow:hidden"><p>${text}</p></div>`
+  const { dir, check } = folder({ 'a.html': card('Fyrir') })
+  await check({ saveRound: true })
+  // Long enough that shortening first would leave part of the name.
+  writeFileSync(join(dir, 'a.html'), card(`${'x'.repeat(33)} Invented Client`))
+  const list = inTest('list.txt')
+  writeFileSync(list, 'invented client\n')
+  const report = await check({ privateList: list })
+  const printed = [...report.problems, ...report.changes].join('\n')
+  expect(printed).toMatch(/clipped: <p> "x{33} \[priva…"/)
+  expect(printed).toContain('+ xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx [private]')
+  expect(printed).not.toMatch(/invented/i)
 })

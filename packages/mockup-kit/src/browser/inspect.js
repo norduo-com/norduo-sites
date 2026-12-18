@@ -8,8 +8,8 @@
   const describe = (el) => {
     const classes = [...el.classList].slice(0, 2).map((name) => `.${name}`)
     const text = (el.textContent || '').replace(/\s+/g, ' ').trim()
-    const quoted = text && ` "${text.length > 40 ? `${text.slice(0, 40)}…` : text}"`
-    return `<${el.tagName.toLowerCase()}${classes.join('')}>${quoted}`
+    // Not shortened here: check.ts redacts private strings first, then shortens.
+    return `<${el.tagName.toLowerCase()}${classes.join('')}>${text && ` "${text}"`}`
   }
 
   // Decoration (aria-hidden) and text kept for screen readers are not seen, so not checked.
