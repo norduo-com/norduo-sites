@@ -61,4 +61,37 @@ describe('predeploy.sh', () => {
     const dir = site({ 'build/server/wrangler.json': '{"vars":{"ENVIRONMENT":"development"}}' })
     expect(run(dir).status).toBe(1)
   })
+
+  const built = (siteKey: string, targetEnvironment?: string) =>
+    site({
+      'build/server/wrangler.json': JSON.stringify({
+        targetEnvironment,
+        vars: { ENVIRONMENT: 'production', TURNSTILE_SITE_KEY: siteKey },
+      }),
+    })
+
+  it('warns, without failing, when production has a Turnstile test site key', () => {
+    for (const key of [
+      '1x00000000000000000000AA',
+      '2x00000000000000000000AB',
+      '1x00000000000000000000BB',
+      '2x00000000000000000000BB',
+      '3x00000000000000000000FF',
+    ]) {
+      const result = run(built(key))
+      expect(result.status).toBe(0)
+      expect(result.stdout).toContain('WARNING: production has a Turnstile test site key')
+    }
+  })
+
+  it('says nothing about a real site key, or a test key in a preview build', () => {
+    for (const dir of [
+      built('0x4AAAAAAAinventedSiteKey'),
+      built('1x00000000000000000000BB', 'preview'),
+    ]) {
+      const result = run(dir)
+      expect(result.status).toBe(0)
+      expect(result.stdout).toBe('')
+    }
+  })
 })
