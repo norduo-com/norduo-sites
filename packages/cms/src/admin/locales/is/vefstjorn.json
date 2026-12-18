@@ -67,9 +67,10 @@
     "saved": "Vistað",
     "deleteTitle": "Eyða þessu atriði?",
     "deleteBody": "„{{title}}“ verður eytt fyrir fullt og allt. Ekki er hægt að afturkalla það.",
-    "deleteTranslations": "Þýðingarnar ({{languages}}) eyðast líka.",
-    "deletePhotos": "Myndirnar sjálfar verða áfram í myndasafninu.",
-    "deleteConfirm": "Já, eyða fyrir fullt og allt",
+    "deleteTranslations": "Þýðingarnar á {{languages}} eyðast líka.",
+    "deleteTranslationsUnnamed": "Þýðingarnar eyðast líka.",
+    "deletePhotos": "Myndirnar verða áfram í myndasafninu.",
+    "deleteConfirm": "Já, eyða atriði",
     "unsupported": "Þessum reit er ekki hægt að breyta hér enn.",
     "notFound": "Þetta atriði fannst ekki. Því gæti hafa verið eytt."
   },
@@ -122,9 +123,13 @@
     "is": "Íslenska",
     "en": "Enska"
   },
+  "localesOn": {
+    "is": "íslensku",
+    "en": "ensku"
+  },
   "translation": {
     "language": "Tungumál",
-    "auto": "Enski textinn er vélþýddur eftir hverja vistun á íslensku.",
+    "auto": "Textinn er vélþýddur yfir á ensku eftir hverja vistun.",
     "help": "Hér breytirðu bara textunum. Myndir og aðrar stillingar fylgja íslensku útgáfunni.",
     "saveSourceFirst": "Vistaðu íslenska textann fyrst. Þá verður til ensk vélþýðing.",
     "approve": "Samþykkja",

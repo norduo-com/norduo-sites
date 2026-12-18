@@ -4,6 +4,7 @@ import type { z } from 'zod'
 
 import type { ListedDoc } from '../define'
 import { type Field, type Fields, schemaOf } from '../fields'
+import { deleteConfirmKey, deleteTitleKey } from '../labels'
 import { type AdminApi, ApiError, isConflict, type Status } from './api'
 import { BirtingCard, EditorColumns } from './BirtingCard'
 import { useAdmin } from './context'
@@ -295,16 +296,20 @@ export function Editor({
     }
   }
 
+  /** That the translations go too, naming their languages where the form after "á" is known. */
+  const deleteTranslations = (others: string[]) => {
+    const languages = others.map((l) => t(`localesOn.${l}`, { defaultValue: '' }))
+    return languages.every(Boolean)
+      ? t('editor.deleteTranslations', { languages: languages.join(', ') })
+      : t('editor.deleteTranslationsUnnamed')
+  }
+
   /** What else goes with the item, or stays, for the question before it is deleted. */
   const deleteDetails = () => {
     const { defaultLocale, locales } = config.site
     const others = locales.filter((l) => l !== defaultLocale)
     return [
-      others.length > 0 && anyField(fields, isTranslated)
-        ? t('editor.deleteTranslations', {
-            languages: others.map((l) => t(`locales.${l}`, { defaultValue: l })).join(', '),
-          })
-        : null,
+      others.length > 0 && anyField(fields, isTranslated) ? deleteTranslations(others) : null,
       anyField(fields, isPhoto) ? t('editor.deletePhotos') : null,
     ].filter((line) => line !== null)
   }
@@ -426,8 +431,11 @@ export function Editor({
       />
       {confirmingDelete && (
         <DeleteDialog
+          // Each kind of item has its own wording, for the grammar.
+          heading={t([`cms:${deleteTitleKey(owner)}`, 'vefstjorn:editor.deleteTitle'])}
           title={title ?? t('list.untitled')}
           details={deleteDetails()}
+          confirmLabel={t([`cms:${deleteConfirmKey(owner)}`, 'vefstjorn:editor.deleteConfirm'])}
           onConfirm={() => void remove()}
           onCancel={() => {
             setConfirmingDelete(false)

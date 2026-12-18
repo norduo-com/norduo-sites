@@ -1,12 +1,20 @@
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 /** `saved` lasts until the form is edited again; a failed save goes back to `idle`. */
 export type SaveState = 'idle' | 'saving' | 'saved'
 
 /**
+ * How long the button says "Vistað" before it offers to save again. Longer than the check
+ * takes to draw (about 1.2s).
+ */
+const SAVED_MS = 3000
+
+/**
  * The submit button of every form that saves. It shows the save itself: a spinner while
- * saving, then green sweeps in and a check is drawn beside "Vistað". All three faces share one
- * grid cell, so the button is as wide as the widest and nothing moves when they change.
+ * saving, then green sweeps in and a check is drawn beside "Vistað", and after a moment it
+ * is "Vista" again. All three faces share one grid cell, so the button is as wide as the
+ * widest and nothing moves when they change.
  *
  * It doesn't announce anything: a new label on a button isn't reliably read out, so the form
  * says "Vistað" in its own `role="status"` element.
@@ -22,6 +30,7 @@ export function SaveButton({
   onClick,
   busyLabel,
   doneLabel,
+  staysDone = false,
 }: {
   state: SaveState
   label: string
@@ -34,9 +43,23 @@ export function SaveButton({
   /** What the button says while it works, and once it is done. Default: saving, saved. */
   busyLabel?: string
   doneLabel?: string
+  /** Keeps the done face for as long as `state` is `saved`, for what can't be done twice. */
+  staysDone?: boolean
 }) {
   const { t } = useTranslation('vefstjorn')
-  const saving = state === 'saving'
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    if (state !== 'saved' || staysDone) return
+    const timer = setTimeout(() => {
+      setSettled(true)
+    }, SAVED_MS)
+    return () => {
+      clearTimeout(timer)
+      setSettled(false)
+    }
+  }, [state, staysDone])
+  const shown = state === 'saved' && settled ? 'idle' : state
+  const saving = shown === 'saving'
   return (
     <button
       type={type}
@@ -47,12 +70,12 @@ export function SaveButton({
         if (saving) e.preventDefault()
         else onClick?.()
       }}
-      data-state={state}
+      data-state={shown}
       className={`vs-btn vs-save ${className}`}
     >
       <span aria-hidden="true" className="vs-save-fill" />
       <span className="vs-save-faces">
-        <span className="vs-save-face vs-save-idle" aria-hidden={state !== 'idle'}>
+        <span className="vs-save-face vs-save-idle" aria-hidden={shown !== 'idle'}>
           {label}
         </span>
         <span className="vs-save-face vs-save-saving" aria-hidden={!saving}>
@@ -61,7 +84,7 @@ export function SaveButton({
           </svg>
           <span className="vs-save-text">{busyLabel ?? t('actions.saving')}</span>
         </span>
-        <span className="vs-save-face vs-save-saved" aria-hidden={state !== 'saved'}>
+        <span className="vs-save-face vs-save-saved" aria-hidden={shown !== 'saved'}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle className="vs-save-disc" cx="12" cy="12" r="11" />
             <path className="vs-save-check" pathLength="100" d="M7.5 12.5l3 3 6-6.5" />
@@ -98,6 +121,7 @@ export function DeleteButton({
       doneLabel={t('actions.deleted')}
       disabled={disabled}
       onClick={onClick}
+      staysDone
       className={`vs-btn-danger vs-save-delete ${className}`}
     />
   )

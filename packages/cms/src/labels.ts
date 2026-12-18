@@ -15,6 +15,12 @@ export const pageLabelKey = (name: string) => `pages.${name}.label`
 /** A note's text, e.g. `singletons.settings.note`; `owner` is "singletons.settings". */
 export const noteKey = (owner: string) => `${owner}.note`
 export const shortcutLabelKey = (name: string) => `admin.shortcuts.${name}`
+/**
+ * The question and the button before an item of a collection is deleted. Each collection
+ * words its own, since the grammar follows the kind of item; `owner` is "collections.team".
+ */
+export const deleteTitleKey = (owner: string) => `${owner}.deleteTitle`
+export const deleteConfirmKey = (owner: string) => `${owner}.deleteConfirm`
 
 /** Candidate keys for a field's label, most specific first. `owner` is e.g. "collections.team". */
 export function fieldLabelKeys(owner: string, field: string): string[] {
@@ -70,6 +76,7 @@ export function requiredLabels(config: CmsConfig): string[][] {
   for (const { name } of config.admin?.shortcuts ?? []) out.push([shortcutLabelKey(name)])
   for (const [name, c] of Object.entries(config.collections)) {
     out.push([collectionLabelKey(name)])
+    out.push([deleteTitleKey(`collections.${name}`)], [deleteConfirmKey(`collections.${name}`)])
     note(`collections.${name}`, c.note)
     walkFields(`collections.${name}`, c.fields)
   }

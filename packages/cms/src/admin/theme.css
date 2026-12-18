@@ -751,7 +751,7 @@
    * Birting comes first. In one column its card sits above the fields, no wider than 340px (the
    * side column's width; the whole width on a phone) and the other side cards follow the fields:
    * the side column dissolves into the grid and `order` sets the sequence. In two columns it is
-   * the top of the side column and stays in view while the fields scroll.
+   * the top of the side column.
    */
   .vs-editor-side {
     display: contents;
@@ -771,8 +771,6 @@
   @container (min-width: 56rem) {
     .vs-editor-cols {
       grid-template-columns: minmax(0, 1fr) 340px;
-      /* Both columns as tall as the row, so the sticky card has room to travel. */
-      align-items: stretch;
     }
     .vs-editor-side {
       display: flex;
@@ -783,14 +781,7 @@
     .vs-editor-side > * {
       order: 0;
     }
-    /* The page colour fills the gaps around it, so the cards that scroll under it don't show. */
     .vs-editor-side > .vs-birting {
-      position: sticky;
-      z-index: 5;
-      top: var(--spacing-grid);
-      box-shadow:
-        0 calc(-1 * var(--spacing-grid)) 0 var(--color-vs-bg),
-        0 var(--spacing-grid) 0 var(--color-vs-bg);
       max-width: none;
     }
   }

@@ -122,7 +122,10 @@ export function LocalizedEditor(props: EditorProps) {
         <div role="tablist" aria-label={t('translation.language')} className="gap-2 flex">
           {[defaultLocale, ...others].map(tab)}
         </div>
-        <p className="vs-help">{t('translation.auto')}</p>
+        {/* About the other languages, so not shown on them; it keeps its room there. */}
+        <p className={locale === defaultLocale ? 'vs-help' : 'vs-help invisible'}>
+          {t('translation.auto')}
+        </p>
       </div>
       {/* The default locale's editor stays mounted, so its unsaved edits survive a switch. */}
       <div
@@ -286,16 +289,7 @@ function TranslationEditor({
     }
   }
 
-  // The screen's cards stay in view while the form isn't there yet.
-  const waiting = (content: ReactNode) => (
-    <div className="vs-col">
-      {content}
-      {aside}
-    </div>
-  )
-  if (loadError) return waiting(<p role="alert">{t(loadError)}</p>)
-  if (!doc) return waiting(<Loading />)
-  const translations = doc.translations ?? {}
+  const translations = doc?.translations ?? {}
 
   const submit = (e: SyntheticEvent) => {
     e.preventDefault()
@@ -350,15 +344,24 @@ function TranslationEditor({
   }
 
   // The same columns as the default locale's form: the texts in cards, saving beside them.
+  // Columns and Birting are there before the texts are, so nothing moves when they arrive.
   const layout = layoutOf(fields)
   return (
     <form onSubmit={submit} noValidate className="vs-editor">
       <EditorColumns
-        main={layout.main.map(({ key, bare, entries }) => (
-          <div key={key} className={bare ? 'vs-col' : 'vs-card vs-section'}>
-            <FieldRows entries={entries} render={input} />
-          </div>
-        ))}
+        main={
+          loadError ? (
+            <p role="alert">{t(loadError)}</p>
+          ) : !doc ? (
+            <Loading />
+          ) : (
+            layout.main.map(({ key, bare, entries }) => (
+              <div key={key} className={bare ? 'vs-col' : 'vs-card vs-section'}>
+                <FieldRows entries={entries} render={input} />
+              </div>
+            ))
+          )
+        }
         birting={
           <BirtingCard
             dirty={hasEdits}
@@ -368,34 +371,41 @@ function TranslationEditor({
                 <SaveButton
                   state={saving ? 'saving' : message?.tone === 'saved' ? 'saved' : 'idle'}
                   label={t('actions.save')}
-                  disabled={busy}
+                  disabled={busy || !doc}
                   className="vs-btn-lg"
                 />
-                <p
-                  role="status"
-                  className={
-                    message?.tone === 'error'
-                      ? 'vs-error'
-                      : message?.tone === 'ok'
-                        ? 'text-sm text-vs-ok'
-                        : 'sr-only'
-                  }
-                >
-                  {message?.text}
-                </p>
+                {/* Not beside the spinner, which is a status region of its own. */}
+                {doc && (
+                  <p
+                    role="status"
+                    className={
+                      message?.tone === 'error'
+                        ? 'vs-error'
+                        : message?.tone === 'ok'
+                          ? 'text-sm text-vs-ok'
+                          : 'sr-only'
+                    }
+                  >
+                    {message?.text}
+                  </p>
+                )}
               </>
             }
           />
         }
+        // The screen's cards come after the side fields, so they wait too and then stay put.
         side={
-          <>
-            {layout.side.map((entry) => (
-              <div key={entry[0]} className="vs-card vs-section">
-                {input(entry)}
-              </div>
-            ))}
-            {aside}
-          </>
+          (doc !== null || loadError !== null) && (
+            <>
+              {doc &&
+                layout.side.map((entry) => (
+                  <div key={entry[0]} className="vs-card vs-section">
+                    {input(entry)}
+                  </div>
+                ))}
+              {aside}
+            </>
+          )
         }
       />
     </form>
