@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 
@@ -91,6 +91,38 @@ describe('check-private-strings.sh', () => {
     expect(result.status).toBe(1)
     expect(result.stderr).toContain('docs/a.txt:2\ndocs/a.txt:4\n')
     expect(result.stderr).not.toMatch(/zyxa|000111/i)
+  })
+
+  it('matches Icelandic capitals under the C locale', () => {
+    Object.assign(env, { LANG: 'C', LC_ALL: 'C' })
+    stage('a.txt', 'ÞYXA ÖRNSDÓTTIR\n')
+    expect(check(['Þyxa Örnsdóttir']).status).toBe(1)
+  })
+
+  it('reads a list saved with a byte-order mark', () => {
+    stage('a.txt', 'Zyxa Invented\n')
+    expect(check(['\uFEFFZyxa Invented']).status).toBe(1)
+  })
+
+  it('looks inside binary files', () => {
+    stage('a.bin', '\0\u0001 before\0Zyxa Invented\n')
+    expect(check().status).toBe(1)
+  })
+
+  it('looks at a symlink replaced by a file', () => {
+    symlinkSync('elsewhere', join(repo, 'a.txt'))
+    git('add', 'a.txt')
+    commit()
+    rmSync(join(repo, 'a.txt'))
+    stage('a.txt', 'Zyxa Invented\n')
+    expect(check().status).toBe(1)
+  })
+
+  it('searches the added text, not the path of a file that is already there', () => {
+    stage('zyxa invented/a.txt', 'one\n')
+    commit()
+    stage('zyxa invented/a.txt', 'one\ntwo\n')
+    expect(check().status).toBe(0)
   })
 
   it('stops a new file named after a listed string', () => {
