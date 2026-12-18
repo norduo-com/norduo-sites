@@ -36,7 +36,7 @@ async function savedProject(page: Page, name = unique('Birtingarverkefni')) {
   return name
 }
 
-test('on a laptop Birting is at the top of the right column, no wider than it, and stays in view', async ({
+test('on a laptop Birting is at the top of the right column, no wider than it, and does not stick', async ({
   page,
 }) => {
   await page.setViewportSize(LAPTOP)
@@ -62,11 +62,14 @@ test('on a laptop Birting is at the top of the right column, no wider than it, a
     if (i > 0) expect(top).toBeGreaterThan(tops[i - 1] ?? Infinity)
   }
 
-  // The fields run past the window; the card goes with the scroll instead of leaving.
+  // The fields run past the window; the card scrolls away with them and covers nothing.
   await page.mouse.wheel(0, 400)
-  await expect.poll(async () => (await box(card)).y).toBeLessThan(40)
-  await expect.poll(async () => (await box(card)).y).toBeGreaterThan(0)
-  await expect(saveButton(card)).toBeInViewport()
+  await expect.poll(async () => (await box(card)).y).toBeLessThan(0)
+  const settings = page.locator('.vs-card', {
+    has: page.getByRole('heading', { name: 'Stillingar', exact: true }),
+  })
+  const scrolled = await box(card)
+  expect((await box(settings)).y).toBeGreaterThanOrEqual(scrolled.y + scrolled.height)
 })
 
 test('on a tablet Birting is above the fields and narrower than the window', async ({ page }) => {
@@ -131,7 +134,7 @@ test('Óvistaðar breytingar shows from the first edit until the save, and moves
   await expect(marker).toBeHidden()
   const before = await box(card)
 
-  // Not the End key: on macOS it scrolls the page, and the sticky card with it.
+  // Not the End key: on macOS it scrolls the page, which moves the card in the window.
   await heiti(page).fill(`${name} 2`)
   await expect(marker).toBeVisible()
   expect(await box(card)).toEqual(before)
@@ -153,11 +156,11 @@ test('Eyða asks first; cancelling keeps the item, confirming deletes it', async
 
   await eyda.click()
   await expect(
-    dialog.getByRole('heading', { name: 'Eyða þessu atriði?', exact: true }),
+    dialog.getByRole('heading', { name: 'Eyða þessu verkefni?', exact: true }),
   ).toBeVisible()
   await expect(dialog).toContainText(`„${name}“ verður eytt fyrir fullt og allt.`)
-  await expect(dialog).toContainText('Þýðingarnar (Enska) eyðast líka.')
-  await expect(dialog).toContainText('Myndirnar sjálfar verða áfram í myndasafninu.')
+  await expect(dialog).toContainText('Þýðingarnar á ensku eyðast líka.')
+  await expect(dialog).toContainText('Myndirnar verða áfram í myndasafninu.')
   const shown = await box(dialog)
   expect(Math.abs(shown.x + shown.width / 2 - LAPTOP.width / 2)).toBeLessThan(2)
   expect(Math.abs(shown.y + shown.height / 2 - LAPTOP.height / 2)).toBeLessThan(2)
@@ -173,6 +176,21 @@ test('Eyða asks first; cancelling keeps the item, confirming deletes it', async
   await dialog.getByRole('button', { name: 'Hætta við', exact: true }).click()
   await expect(dialog).toBeHidden()
 
+  // A click outside it cancels too. One on its padding doesn't, nor a drag that ends outside.
+  await eyda.click()
+  const open = await box(dialog)
+  await page.mouse.click(open.x + 5, open.y + 5)
+  await expect(dialog).toBeVisible()
+  await page.mouse.move(open.x + 5, open.y + 5)
+  await page.mouse.down()
+  await page.mouse.move(10, 10)
+  await page.mouse.up()
+  await expect(dialog).toBeVisible()
+  await page.mouse.click(10, 10)
+  await expect(dialog).toBeHidden()
+  await expect(eyda).toBeFocused()
+  await expect(page).toHaveURL(/\/vefstjorn\/projects\/(?!_new)/)
+
   // Hold the delete, so Eyða can be seen working.
   let release: (() => void) | undefined
   const held = new Promise<void>((resolve) => {
@@ -183,7 +201,7 @@ test('Eyða asks first; cancelling keeps the item, confirming deletes it', async
     await route.continue()
   })
   await eyda.click()
-  await dialog.getByRole('button', { name: 'Já, eyða fyrir fullt og allt', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Já, eyða verkefni', exact: true }).click()
   await expect(dialog).toBeHidden()
   await expect(eyda).toHaveAccessibleName('Eyði…')
   // Nothing in the form can be changed meanwhile.
@@ -208,7 +226,7 @@ test('a delete that fails says why and leaves the item', async ({ page }) => {
   await deleteButton(card).click()
   await page
     .getByRole('alertdialog')
-    .getByRole('button', { name: 'Já, eyða fyrir fullt og allt', exact: true })
+    .getByRole('button', { name: 'Já, eyða verkefni', exact: true })
     .click()
   await expect(card.getByRole('status')).toHaveText('Ekki tókst að eyða. Reyndu aftur.')
   await expect(deleteButton(card)).toHaveAccessibleName('Eyða')
@@ -232,10 +250,10 @@ test('opening another item while Eytt shows still takes the deleted one off the 
   const item = (name: string) => page.getByRole('button', { name: new RegExp(name) })
   await item(first).click()
   await deleteButton(birting(page)).click()
-  await page
-    .getByRole('alertdialog')
-    .getByRole('button', { name: 'Já, eyða fyrir fullt og allt', exact: true })
-    .click()
+  const dialog = page.getByRole('alertdialog')
+  // Each kind of item is asked about in its own words.
+  await expect(dialog.getByRole('heading', { name: 'Eyða þessu tæki?', exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: 'Já, eyða tæki', exact: true }).click()
   await expect(deleteButton(birting(page))).toHaveAttribute('data-state', 'saved')
   await item(second).click()
   await expect(item(first)).toHaveCount(0)
@@ -252,7 +270,7 @@ test('a link clicked while Eytt shows is not overridden by a jump to the list', 
   await deleteButton(birting(page)).click()
   await page
     .getByRole('alertdialog')
-    .getByRole('button', { name: 'Já, eyða fyrir fullt og allt', exact: true })
+    .getByRole('button', { name: 'Já, eyða verkefni', exact: true })
     .click()
   await expect(deleteButton(birting(page))).toHaveAttribute('data-state', 'saved')
   await page
@@ -264,6 +282,46 @@ test('a link clicked while Eytt shows is not overridden by a jump to the list', 
   await page.waitForTimeout(1600)
   await expect(page).toHaveURL(/\/vefstjorn\/media$/)
 })
+
+for (const [screen, size] of [
+  ['laptop', LAPTOP],
+  ['phone', PHONE],
+] as const) {
+  test(`on a ${screen} the English tab is laid out before its texts arrive`, async ({ page }) => {
+    await page.setViewportSize(size)
+    await savedProject(page)
+    const help = page.getByText('Textinn er vélþýddur yfir á ensku eftir hverja vistun.', {
+      exact: true,
+    })
+    await expect(help).toBeVisible()
+    const icelandic = await box(birting(page))
+
+    let release: (() => void) | undefined
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(
+      (url) => url.searchParams.get('locale') === 'en',
+      async (route) => {
+        await held
+        await route.continue()
+      },
+    )
+    await page.getByRole('tab', { name: 'Enska', exact: true }).click()
+    const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
+    const card = english.locator('.vs-birting')
+    await expect(english.getByRole('status')).toHaveText('Hleður…')
+    await expect(card.locator('button.vs-save')).toBeDisabled()
+    await expect(help).toBeHidden()
+    // Where the Icelandic card was, and it stays there once the texts are in.
+    const before = await box(card)
+    expect([before.x, before.y, before.width]).toEqual([icelandic.x, icelandic.y, icelandic.width])
+
+    release?.()
+    await expect(english.getByRole('textbox', { name: 'Heiti', exact: true })).toBeVisible()
+    expect(await box(card)).toEqual(before)
+  })
+}
 
 test('Vista on the English tab is in the same card, and the tab stays after saving', async ({
   page,

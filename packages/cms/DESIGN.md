@@ -100,7 +100,7 @@ The sidebar is 264px wide. A tag has a 6px radius.
 | Loading     | `Loading`: a ring spinner in a `role="status"` box that keeps the content's room            |
 | Empty       | One sentence in `muted` where the list would be, saying what is missing                     |
 | Busy        | The button is disabled and says what it is doing. A save button shows a spinner instead     |
-| Saved       | In the save button (`SaveButton`): `on` fill and "Vistað" with a check, until an edit       |
+| Saved       | In the save button (`SaveButton`): `on` fill and "Vistað" with a check, then "Vista" again  |
 | Save failed | A `role="status"` line by the button, `danger`. "Vistað" is read out from the same line     |
 | Load failed | A `role="alert"` sentence that says to try again                                            |
 | Confirm     | A `vs-box` in `danger-bg` or `warn-bg` in place, with the confirm and cancel buttons        |
@@ -121,8 +121,8 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 - **Yfirlit**: a banner while the site is locked, a count card per collection, then the latest edits beside the shortcuts.
 - **A collection**: a table in a card (`table` layout), or a list card beside the editor (`split`).
 - **Editor**: the main column holds cards of fields; a gallery, group or repeater has its own, and each block is a card. Neighbouring photo fields, or neighbouring one-line inputs, share the width where it fits (`rows.ts`), in config order. The side column starts with **Birting**: the status (Drög/Birt, where the collection has drafts), then Forskoða (a draft that has a preview), Vista and Eyða, always in that order. The heading has "Óvistaðar breytingar" beside it from the first edit to the next save; its room is always kept. A page or settings screen has Vista only. Under Birting come **Stillingar** (the yes/no fields and the address, when there are any), then relations and search engines. The English tab has the same card with Vista only.
-- **Birting's place**: in two columns it is the top of the side column, 340px wide, and stays in view while the fields scroll (`vs-birting`, sticky, with the page colour around it so cards scrolling under it don't show). In one column it is above the fields, at most 340px wide and the full width on a phone. It is one element: `EditorColumns` puts it first with `order`, so the keyboard reaches it after the fields in one column.
-- **Translation**: language pills over the editor; only texts can be edited. A machine translation says whether it is unchecked, waiting or failed, and can be approved.
+- **Birting's place**: in two columns it is the top of the side column, 340px wide, and scrolls away with the page (not sticky). In one column it is above the fields, at most 340px wide and the full width on a phone. It is one element: `EditorColumns` puts it first with `order`, so the keyboard reaches it after the fields in one column.
+- **Translation**: language pills over the editor; only texts can be edited. A machine translation says whether it is unchecked, waiting or failed, and can be approved. The line about machine translation shows on the default language's tab only and keeps its room on the others. Another language's form has its columns and Birting from the start, so nothing moves when the texts arrive.
 - **Myndasafn**: upload as the main action, a filter and search, then a grid. Each photo or video has its description field, where it is used and Eyða.
 
 ## Components
@@ -152,11 +152,11 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 | `vs-loading` (`Loading`), `-card`, `-fill`, `-field`       | A spinner while data loads, sized to what replaces it |
 
 - Buttons are 44px tall (`-lg` 52, `-sm` 36) and lift 1px on hover.
-- Every button that saves a form is a `SaveButton`, and never adds a "saved" line of its own: a successful save must move nothing. Its form says "Vistað" in a `role="status"` element that is `sr-only` unless it holds an error.
+- Every button that saves a form is a `SaveButton`, and never adds a "saved" line of its own: a successful save must move nothing. It says "Vistað" for three seconds (`SAVED_MS`), or until an edit, and is then "Vista" again. Its form says "Vistað" in a `role="status"` element that is `sr-only` unless it holds an error.
 - Inputs are at least 46px tall.
 - Radios and checkboxes stay real inputs, restyled, so keyboards and screen readers work as before.
 - Icons are in `Icon.tsx` and are decoration: the control carries the name.
-- Deleting a document asks first, in a dialog (`DeleteDialog`, `vs-dialog`): the question, what goes with it and what stays, "Hætta við" focused, then "Já, eyða fyrir fullt og allt". Eyða then runs the save button's animation in red (`DeleteButton`) and the screen moves on when "Eytt" has shown; the form is inert meanwhile. Other deletes (a photo) ask in place.
+- Deleting a document asks first, in a dialog (`DeleteDialog`, `vs-dialog`): the question, what goes with it and what stays, "Hætta við" focused, then the confirm button. The question and that button name the kind of item ("Eyða þessu verkefni?", "Já, eyða verkefni"), from `collections.<c>.deleteTitle` and `.deleteConfirm` in the site's `cms` labels. Escape or a click outside cancels. Eyða then runs the save button's animation in red (`DeleteButton`) and the screen moves on when "Eytt" has shown; the form is inert meanwhile. Other deletes (a photo) ask in place.
 - Loading always uses `Loading`, never bare text. `card` stands in for a screen's main card (24rem), `fill` for a list inside a box (12rem), `field` for one input (46px, the least a many-choice list will take), so the content that arrives moves little. The spinner turns only when motion is not reduced; under reduced motion it stands still and "Hleður…" shows beside it (otherwise it is read out only).
 
 ## Áskrift

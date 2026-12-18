@@ -69,6 +69,27 @@ test('the save button says Vistað itself, moves nothing, and returns to Vista o
   expect(await layout()).toEqual(before)
 })
 
+test('after a moment Vistað is Vista again, ready for another save', async ({ page }) => {
+  await page.clock.install()
+  await newItem(page)
+  await page.getByLabel('Lýsing').fill('Fyrsta útgáfa')
+  // Time stands still from here, so the moment can be stepped through.
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000))
+  const button = save(page)
+  await button.click()
+  await expect(button).toHaveAccessibleName('Vistað')
+
+  await page.clock.runFor(2000)
+  await expect(button).toHaveAccessibleName('Vistað')
+  await page.clock.runFor(2000)
+  await expect(button).toHaveAccessibleName('Vista')
+  await expect(button).toHaveAttribute('data-state', 'idle')
+
+  // A second save, with nothing edited, shows the same again.
+  await button.click()
+  await expect(button).toHaveAccessibleName('Vistað')
+})
+
 test('a failed save goes back to Vista and shows why', async ({ page }) => {
   await newItem(page)
   await page.getByLabel('Lýsing').fill('Fer ekki í gegn')
