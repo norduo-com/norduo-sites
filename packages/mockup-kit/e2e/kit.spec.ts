@@ -246,17 +246,37 @@ test('Google Fonts load, are waited for, and are a note', async () => {
   const report = await check({ serveFont, saveRound: true })
   expect(report.errors).toEqual([])
   expect(report.problems).toEqual([])
-  expect(report.notes).toContain(
-    'a.html: fonts loaded from fonts.googleapis.com, fonts.gstatic.com.',
-  )
+  expect(report.notes).toContain('a.html: loaded from fonts.googleapis.com, fonts.gstatic.com.')
   expect(readFileSync(join(dir, 'round-text.json'), 'utf8')).toContain('Loaded Invented')
+})
+
+test('a stylesheet that a script adds late is waited for', async () => {
+  const { dir, check } = folder({
+    'a.html': `<meta charset="utf-8"><p style="font-family:Invented">Hæ</p><p id="said"></p><script>
+      document.fonts.onloadingdone = () => { document.getElementById('said').textContent = 'Loaded' }
+      onload = () => {
+        const link = { rel: 'stylesheet', href: '${CSS_URL}' }
+        document.head.append(Object.assign(document.createElement('link'), link))
+      }
+    </script>`,
+  })
+  const { serveFont } = google()
+  const report = await check({
+    saveRound: true,
+    serveFont: async (route) => {
+      await new Promise((done) => setTimeout(done, 500))
+      await serveFont(route)
+    },
+  })
+  expect(report.problems).toEqual([])
+  expect(readFileSync(join(dir, 'round-text.json'), 'utf8')).toContain('Loaded')
 })
 
 test('a font that does not load is a problem', async () => {
   const { check } = folder({ 'a.html': `${linked(CSS_URL)}<p>Hæ</p>` })
   const report = await check({ serveFont: (route) => route.abort() })
   expect(report.problems).toEqual([`a.html: font: ${CSS_URL} did not load [1280px]`])
-  expect(report.notes.join('\n')).not.toContain('fonts loaded')
+  expect(report.notes.join('\n')).not.toContain('loaded from')
 })
 
 test('only Google Fonts gets out, and never with a private string', async () => {
@@ -295,17 +315,24 @@ test('a page that goes by the hash must list its states', async () => {
     'styled.html': `<style>#two { display: none } #two:target { display: block }</style><p>Eitt</p><p id="two">Tvö</p>`,
     'beside.html': `<p>Hæ</p><script src="router.js"></script>`,
     'router.js': `addEventListener('hashchange', () => {})`,
+    'split.html': `<p>Hæ</p><script>const view = location.href.split('#')[1]</script>`,
+    'keyed.html': `<p>Hæ</p><script>const view = location['hash']</script>`,
     'listed.html': `<p>Hæ</p><script>window.mockupStates = []; onhashchange = () => {}</script>`,
     'anchors.html': `<a href="#more">Meira</a><p id="more">Hæ</p>`,
+    'hostless.html': `<p>Hæ</p><link rel="stylesheet" href="//example.com/a.css">`,
   })
   const report = await check()
   expect(report.problems).toEqual([
     `beside.html: ${problem}`,
+    'hostless.html: file: a.css did not load [1280px]',
     `inline.html: ${problem}`,
+    `keyed.html: ${problem}`,
+    `split.html: ${problem}`,
     `styled.html: ${problem}`,
   ])
+  expect(report.errors).toEqual([])
   expect(report.notes).toContain(
-    'Pages without window.mockupStates: 1. Only their opening view was checked.',
+    'Pages without window.mockupStates: 2. Only their opening view was checked.',
   )
 })
 

@@ -31,8 +31,17 @@ const SETTLE =
 /** Google Fonts: its stylesheets and font files are the only requests that leave the machine. */
 const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com'])
 /** Reading the URL's hash, or styling by it: how a page switches states with it. */
-const HASH_STATES =
-  /hashchange|\blocation\??\.hash\b|\{[^{}]*\bhash\b[^{}]*\}\s*=\s*(?:window\.|document\.)?location\b|:target(?![\w-])/
+const HASH_STATES = new RegExp(
+  [
+    'hashchange',
+    String.raw`\blocation\??\.hash\b`,
+    String.raw`\blocation\s*\[\s*['"\x60]hash`,
+    String.raw`\blocation(?:\.href)?\.split\(\s*['"\x60]#`,
+    String.raw`\bnew URL\(\s*(?:window\.|document\.)?location(?:\.href)?\s*\)\.hash\b`,
+    String.raw`\{[^{}]*\bhash\b[^{}]*\}\s*=\s*(?:window\.|document\.)?location\b`,
+    String.raw`:target(?![\w-])`,
+  ].join('|'),
+)
 
 /** Whether a request may go out. Google sees its URL, so that must hold no private string. */
 export function isFont(
@@ -94,7 +103,7 @@ interface Result {
   text: string
   errors: string[]
   problems: string[]
-  /** The font hosts something was loaded from. */
+  /** The font hosts that answered. */
   fonts: string[]
 }
 
@@ -105,9 +114,12 @@ interface Declared {
   kit: boolean
 }
 
+/** Collects what a page does wrong. Returns whether a font request is still on its way. */
 async function watch(page: Page, list: string | null, result: () => Result) {
   const network = (url: string) => result().problems.push(`network: the page requests ${url}`)
+  const pending = new Set<Request>()
   page.on('requestfailed', (request) => {
+    pending.delete(request)
     // A missing script, stylesheet, image or font beside the mock-up.
     if (request.url().startsWith('file:')) {
       result().problems.push(`file: ${request.url().replace(/^.*\//, '')} did not load`)
@@ -120,6 +132,7 @@ async function watch(page: Page, list: string | null, result: () => Result) {
     }
   })
   page.on('requestfinished', (request) => {
+    pending.delete(request)
     if (isFont(request, list)) result().fonts.push(new URL(request.url()).host)
   })
   // Sockets are not requests to Playwright, and the context's route doesn't see them.
@@ -135,20 +148,23 @@ async function watch(page: Page, list: string | null, result: () => Result) {
     }
   })
   page.on('request', (request) => {
-    if (!/^(file|data|blob|about):/.test(request.url()) && !isFont(request, list)) {
-      network(request.url())
-    }
+    if (/^(file|data|blob|about):/.test(request.url())) return
+    if (isFont(request, list)) pending.add(request)
+    else network(request.url())
   })
+  return () => pending.size > 0
 }
 
-async function look(page: Page, shot: string, result: Result) {
+async function look(page: Page, shot: string, result: Result, loading: () => boolean) {
   await page.addStyleTag({ content: SETTLE })
+  // Long enough for a script's first timeout to throw, or to ask for a font.
+  await page.waitForTimeout(100)
+  // `fonts.ready` does not wait for a stylesheet that a script added.
+  for (let waited = 0; loading() && waited < 10_000; waited += 50) await page.waitForTimeout(50)
   await page.evaluate(async () => {
     await document.fonts.ready
     await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)))
   })
-  // Long enough for a script's first timeout to throw.
-  await page.waitForTimeout(100)
   const source = readFileSync(join(import.meta.dirname, 'browser/inspect.js'), 'utf8')
   const found = await page.evaluate<{ text: string; problems: string[] }>(source)
   result.text = found.text
@@ -167,7 +183,8 @@ async function usesHash(page: Page, path: string): Promise<boolean> {
   const linked = await page.evaluate<string[]>(
     `[...document.querySelectorAll('script[src], link[rel~=stylesheet]')].map((el) => el.src || el.href)`,
   )
-  const beside = linked.filter((url) => url.startsWith('file:')).map((url) => fileURLToPath(url))
+  // `//host/x.css` in a file is `file://host/x.css`, which is no path on this machine.
+  const beside = linked.filter((url) => url.startsWith('file:///')).map((url) => fileURLToPath(url))
   return [path, ...beside].some(
     (file) =>
       statSync(file, { throwIfNoEntry: false })?.isFile() &&
@@ -192,7 +209,7 @@ async function checkFile(
   page.setDefaultTimeout(10_000)
   const empty = (): Result => ({ text: '', errors: [], problems: [], fonts: [] })
   let current = empty()
-  await watch(page, list, () => current)
+  const loading = await watch(page, list, () => current)
 
   const url = pathToFileURL(path).href
   const opened = current
@@ -242,7 +259,7 @@ async function checkFile(
         const document = documents.get(state)
         if (document === undefined) await page.goto(state ? `${url}#${state}` : url)
         else await page.setContent(document)
-        await look(page, shot(state, width), current)
+        await look(page, shot(state, width), current, loading)
         // The label is part of the wording, so a changed one shows in the round's difference.
         const label = declared.labels?.[state]
         if (label) current.text = `Label: ${label}\n${current.text}`
@@ -371,7 +388,7 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
         collect(problems, file, message)
       }
       const fonts = [...new Set(targets.flatMap(({ result }) => result.fonts))].sort()
-      if (fonts.length > 0) notes.push(`${file}: fonts loaded from ${fonts.join(', ')}.`)
+      if (fonts.length > 0) notes.push(`${file}: loaded from ${fonts.join(', ')}.`)
       for (const { state, width, result } of targets) {
         for (const error of result.errors) collect(errors, file, error, state, width)
         for (const problem of result.problems) collect(problems, file, problem, state, width)
