@@ -20,9 +20,7 @@ async function waitForTranslation(page: Page, name: string) {
 }
 
 // Local builds use the fake translator (TRANSLATOR=fake): "[en] <Icelandic>".
-test('saving Icelandic fills the English as Óyfirfarið; editing the English clears it', async ({
-  page,
-}) => {
+test('saving Icelandic fills the English, which can be typed over by hand', async ({ page }) => {
   const name = unique('Kranabíll')
   await page.goto('/vefstjorn/equipment')
   await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
@@ -43,24 +41,23 @@ test('saving Icelandic fills the English as Óyfirfarið; editing the English cl
       },
     )
   }).toPass()
-  await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(1)
+  // Nothing asks for the translation to be checked.
+  await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(0)
+  await expect(english.getByRole('button', { name: /Samþykkja/ })).toHaveCount(0)
 
   await english.getByRole('textbox', { name: 'Heiti', exact: true }).fill('Crane truck')
-  await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(0)
   await english.getByRole('button', { name: 'Vista', exact: true }).click()
   await expect(english.getByRole('status')).toHaveText('Vistað')
   await expect(english.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(
     'Crane truck',
   )
-  await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(0)
 
-  // Still clear after reopening: the server stored it as reviewed.
+  // Still there after reopening: the server stored it.
   await page.getByRole('tab', { name: 'Íslenska', exact: true }).click()
   await page.getByRole('tab', { name: 'Enska', exact: true }).click()
   await expect(english.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(
     'Crane truck',
   )
-  await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(0)
 })
 
 test('the English form has the Icelandic columns, and unsaved work in either language survives a switch', async ({
@@ -180,24 +177,19 @@ test('the English form has the search engine texts, and they save', async ({ pag
   await expect(seo.getByLabel('Titill', { exact: true })).toHaveValue('Garden project')
 })
 
-test('approving a machine translation clears Óyfirfarið without changing it', async ({ page }) => {
+test('a text still waiting for its translation says so', async ({ page }) => {
   const name = unique('Smágrafa')
-  await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
-  await page.getByLabel('Heiti').fill(name)
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  // `translate=0` leaves the English pending, as a spent daily allowance does.
+  const res = await page.request.post('/api/cms/admin/content/equipment?translate=0', {
+    data: { data: { name } },
+  })
+  expect(res.ok()).toBe(true)
 
+  await page.goto('/vefstjorn/equipment')
+  await page.getByRole('button', { name, exact: false }).first().click()
+  await page.getByRole('tab', { name: 'Enska', exact: true }).click()
   const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
-  await expect(async () => {
-    await page.getByRole('tab', { name: 'Íslenska', exact: true }).click()
-    await page.getByRole('tab', { name: 'Enska', exact: true }).click()
-    await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(1, { timeout: 1000 })
-  }).toPass()
-  await english.getByRole('button', { name: 'Samþykkja þýðingu á „Heiti“', exact: true }).click()
-  await expect(english.getByRole('status')).toHaveText('Þýðing samþykkt')
-  await expect(english.getByText('Óyfirfarið', { exact: true })).toHaveCount(0)
-  await expect(english.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(
-    `[en] ${name}`,
-  )
+  await expect(english.getByText('Bíður þýðingar', { exact: true })).toHaveCount(1)
+  await english.getByRole('textbox', { name: 'Heiti', exact: true }).fill('Mini excavator')
+  await expect(english.getByText('Bíður þýðingar', { exact: true })).toHaveCount(0)
 })

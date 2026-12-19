@@ -15,7 +15,7 @@ import { type BlockConfig, type Field, type Fields, schemaOf } from '../fields'
  * In `data`, a photo is `{ "src": "media/x.jpg", "alt"? }` instead of `{ "mediaId" }` (gallery
  * items too; a video is `{ "kind": "video", "src": "media/x.mp4", "poster"? }`), and a
  * relation names the other item's `key`. `locales` holds texts already written in another
- * locale; they are saved as reviewed. Everything is checked before anything is written.
+ * locale; they are saved as written by hand. Everything is checked before anything is written.
  */
 
 export class SeedError extends Error {

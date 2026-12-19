@@ -57,8 +57,6 @@ export function adminApi(base: string) {
         data: Record<string, unknown>
         /** A translated locale; its status follows the default locale's. */
         locale?: string
-        /** Keys of machine translations to mark as reviewed. */
-        approve?: string[]
         /**
          * The `updatedAt` of the row that was loaded (null if there was none). The save is
          * refused with a conflict if the row has changed since.

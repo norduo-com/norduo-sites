@@ -93,21 +93,13 @@ function setup(translate: Translator) {
   }
 }
 
-const needsReview = async () =>
-  (
-    await db.d1.prepare("select needs_review from documents where locale = 'en'").first<{
-      needs_review: number
-    }>()
-  )?.needs_review
-
 describe('machine translation on save', () => {
-  it('fills the English row after an Icelandic save and flags it Óyfirfarið', async () => {
+  it('fills the English row after an Icelandic save', async () => {
     const t = setup(dictionary({ Kranabíll: 'Crane truck' }).translate)
     const slug = await t.create({ name: 'Kranabíll', code: 'K1' })
     const en = await t.english(slug)
     expect(en.data).toEqual({ name: 'Crane truck', code: 'K1' })
     expect(en.translations?.name?.state).toBe('machine')
-    expect(await needsReview()).toBe(1)
     const published = await listPublished(db.d1, cms, 'equipment', {
       fields: ['name'],
       locale: 'en',
@@ -115,25 +107,19 @@ describe('machine translation on save', () => {
     expect(published.map((p) => p.data.name)).toEqual(['Crane truck'])
   })
 
-  it('clears Óyfirfarið when the English is edited, and keeps it on later Icelandic saves', async () => {
+  it('keeps hand-written English until its Icelandic changes', async () => {
     const d = dictionary({})
     const t = setup(d.translate)
     const slug = await t.create({ name: 'Kranabíll' })
     await t.save(slug, { name: 'Our crane truck' }, { locale: 'en' })
     expect((await t.english(slug)).translations?.name?.state).toBe('reviewed')
-    expect(await needsReview()).toBe(0)
 
     await t.save(slug, { name: 'Kranabíll', code: 'K2' })
     expect((await t.english(slug)).data).toEqual({ name: 'Our crane truck', code: 'K2' })
     expect(d.calls).toHaveLength(1)
-  })
 
-  it('approves a machine translation without changing it', async () => {
-    const t = setup(dictionary({}).translate)
-    const slug = await t.create({ name: 'Kranabíll' })
-    const en = await t.english(slug)
-    await t.save(slug, en.data, { locale: 'en', approve: ['name'] })
-    expect((await t.english(slug)).translations?.name?.state).toBe('reviewed')
+    await t.save(slug, { name: 'Vörubíll', code: 'K2' })
+    expect((await t.english(slug)).data.name).toBe('EN Vörubíll')
   })
 
   it('translates only texts whose Icelandic changed', async () => {
