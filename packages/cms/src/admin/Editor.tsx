@@ -139,6 +139,8 @@ export function Editor({
   // The version this editor last loaded or saved; each save sends it so another tab's save
   // is refused instead of overwritten.
   const version = useRef(doc.updatedAt)
+  // Counts changes to the form, so a save can tell whether any came while it ran.
+  const edits = useRef(0)
 
   const hasServerValues = Object.values(fields).some((f) => f.kind === 'slug')
 
@@ -159,6 +161,7 @@ export function Editor({
     setErrors({})
     setBusy(true)
     setSaving(true)
+    const sentAt = edits.current
     try {
       const input = { status: next, data: values } as const
       const stored = doc.slug
@@ -170,8 +173,13 @@ export function Editor({
       version.current = stored.updatedAt
       // The server fills some values itself (slugs), so show what it stored.
       const data = hasServerValues ? (await api.get(type, stored.slug)).data : values
-      setValues(data)
-      setMessage({ tone: 'ok', text: t('editor.saved') })
+      // A field changed while the save ran is newer than what was stored.
+      setValues((now) => ({
+        ...data,
+        ...Object.fromEntries(Object.entries(now).filter(([name, v]) => v !== values[name])),
+      }))
+      // "Vistað" would be wrong with those changes still to save.
+      if (edits.current === sentAt) setMessage({ tone: 'ok', text: t('editor.saved') })
       const saved = { slug: stored.slug, status: input.status, data, updatedAt: stored.updatedAt }
       onSaved(saved)
       return saved
@@ -186,6 +194,7 @@ export function Editor({
 
   /** Any change to the form takes "Vistað" off the save button. An error stays. */
   const edited = () => {
+    edits.current += 1
     setMessage((m) => (m?.tone === 'ok' ? null : m))
   }
 
