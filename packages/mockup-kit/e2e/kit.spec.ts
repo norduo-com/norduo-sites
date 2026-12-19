@@ -290,7 +290,8 @@ test('only Google Fonts gets out, and never with a private string', async () => 
       const name = ['Invented', 'Client'].join('+')
       const link = Object.assign(document.createElement('link'), { rel: 'stylesheet' })
       link.href = 'https://fonts.googleapis.com/css2?text=' + name
-      document.head.append(link)
+      const family = 'https://fonts.googleapis.com/css2?family=' + ['Invented', 'Client'].join('%2520')
+      document.head.append(link, Object.assign(link.cloneNode(), { href: family }))
     </script>`,
   })
   const list = inTest('list.txt')
@@ -303,6 +304,9 @@ test('only Google Fonts gets out, and never with a private string', async () => 
   }
   expect(printed).toContain(
     'network: the page requests https://fonts.googleapis.com/css2?text=[private]',
+  )
+  expect(printed).toContain(
+    'network: the page requests https://fonts.googleapis.com/css2?family=[private]',
   )
   expect(printed).not.toMatch(/invented/i)
 })

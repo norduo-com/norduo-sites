@@ -24,6 +24,8 @@ describe('findPrivate', () => {
     ['https://example.com/?who=invented+client', 'https://example.com/?who=[private]'],
     ['/%C3%9Eing%20ehf/100%', '/[private]/100%'],
     ['wss://xn--ing-ooa.example/', 'wss://[private].example/'],
+    ['/?family=Invented%2520Client', '/?family=[private]'],
+    ['/%2525C3%25259Eing%252520ehf', '/[private]'],
   ])('finds and redacts a string written as in a URL: %s', (url, printed) => {
     const names = 'Invented Client\nÞing ehf\nþing\n'
     expect(findPrivate(names, url)).not.toEqual([])

@@ -52,6 +52,15 @@ const decoded = (text: string) =>
     }
   })
 
+/**
+ * `text` as written, then with each further round of percent-encoding undone: a URL may encode a
+ * "%" again. Every round is searched, as a listed string may itself hold a "%20".
+ */
+function rounds(text: string): string[] {
+  const next = decoded(text)
+  return next === text ? [text] : [text, ...rounds(next)]
+}
+
 /** The ways a listed string is written: itself and, as a host name, in punycode. */
 function pattern(value: string): RegExp {
   const host = domainToASCII(value)
@@ -70,8 +79,10 @@ export function redact(list: string, text: string): string {
   const entries = listed(list).sort((a, b) => b.value.length - a.value.length)
   const replace = (from: string) =>
     entries.reduce((result, { pattern }) => result.replace(pattern, '[private]'), from)
-  // As written first: a listed string may itself hold a "%20".
-  return replace(decoded(replace(text)))
+  // Replace before each round of decoding, or a listed "%20" would be decoded away.
+  let result = replace(text)
+  for (let next = decoded(result); next !== result; next = decoded(result)) result = replace(next)
+  return result
 }
 
 /**
@@ -84,9 +95,9 @@ export function findPrivate(list: string, text: string): { line: number; entry: 
     .replace(/data:[\w/+.-]+;base64,[A-Za-z0-9+/=]+/g, 'data:')
     .split('\n')
     .flatMap((content, index) => {
-      const shown = decoded(content)
+      const shown = rounds(content)
       return entries
-        .filter(({ pattern }) => content.search(pattern) >= 0 || shown.search(pattern) >= 0)
+        .filter(({ pattern }) => shown.some((round) => round.search(pattern) >= 0))
         .map(({ entry }) => ({ line: index + 1, entry }))
     })
 }
