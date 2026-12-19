@@ -105,6 +105,8 @@ Under forced colours (Windows contrast themes) the real checkboxes and radios sh
 
 Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateInput`. Never `Intl` or `<input type="date">`: many browsers have no Icelandic date data, and the native input follows the browser's own language.
 
+A `monthYearRange()` field is two pickers, "Frá" and "Til" (`MonthYearRangeInput`): a button showing "maí 2025" that opens a panel in the page (a year with arrows, the twelve months as pills, "Hreinsa"). Keys: arrows, Home/End, Page up/down for the year, Enter picks, Esc closes. An end before the start shows `errors.range` and can't be saved.
+
 ## Screens
 
 **built**

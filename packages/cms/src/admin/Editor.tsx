@@ -73,6 +73,8 @@ function errorsFrom(issues: z.core.$ZodIssue[], data: unknown): FieldErrors {
       }
     } else if (issue.code === 'custom' && issue.params?.format === 'link')
       out[path] = { key: 'errors.link' }
+    else if (issue.code === 'custom' && issue.params?.format === 'range')
+      out[path] = { key: 'errors.range' }
     else out[path] = { key: 'errors.invalid' }
   }
   return out
