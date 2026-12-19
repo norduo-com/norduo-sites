@@ -35,13 +35,14 @@ Inside a double-quoted label, write the owner's quote marks as `&quot;`. Use the
 ## Check
 
 ```sh
-pnpm mockup check <folder>
+pnpm mockup check <folder> --widths 390,1280
 ```
 
 Run it on the folder of any mock-up or email design, built with the kit or not. It lists script errors first, then states that don't load, `undefined` or `NaN` text, overflow and clipped cards, text touching an inline tag, network requests and private strings (the list the pre-commit check reads, `NORDUO_PRIVATE_STRINGS`). Screenshots, with animations off, go to the folder it prints.
 
-- A hand-built page with several states sets `window.mockupStates = ['a', 'b']` and shows state `a` at `#a`. Without it the page counts as one state.
-- `--widths 390,1280` sets the widths for pages without frames (default 1280).
+- Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`) load and are listed as a note; one that fails to load is a problem. Every other request is blocked and reported.
+- A hand-built page with several states sets `window.mockupStates = ['a', 'b']` and shows state `a` at `#a`. Without the list only the opening view is checked, and a page that goes by the URL hash (`location.hash`, `hashchange`, `:target`) is then a problem. If the hash doesn't switch states there, set `window.mockupStates = []`.
+- `--widths` sets the widths for pages without frames (default 1280). Screen mock-ups take `390,1280`; leave it off for fixed-width email pages.
 - **Rounds:** each run prints what changed in every state's text since the saved round. After you report a round, run it with `--save-round`. That writes `round-text.json` beside the mock-ups; keep it with them.
 
 ## Review, then report

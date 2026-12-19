@@ -1,11 +1,13 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-import { expect, test } from '@playwright/test'
+import { expect, type Route, test } from '@playwright/test'
 
 import { buildMockup } from '../src/build'
 import { checkFolder, type CheckOptions } from '../src/check'
+import { repoRoot } from '../src/theme'
 
 const SOURCE = `<title>Prufa</title>
 <style>
@@ -200,6 +202,108 @@ test('script errors are listed, for every state a page declares', async () => {
   expect(report.errors.join('\n')).toContain('states.html#two: nothing is not defined')
   expect(report.errors.join('\n')).not.toContain('states.html#one')
   expect(report.states).toBe(3)
+  expect(report.notes).toContain(
+    'Pages without window.mockupStates: 1. Only their opening view was checked.',
+  )
+})
+
+const CSS_URL = 'https://fonts.googleapis.com/css2?family=Invented'
+const FONT_URL = 'https://fonts.gstatic.com/s/invented.woff2'
+const linked = (href: string) => `<meta charset="utf-8"><link rel="stylesheet" href="${href}">`
+
+/** Stands in for Google, and remembers what was asked for. The font file arrives late. */
+function google() {
+  const require = createRequire(join(repoRoot, 'sites/berghald/package.json'))
+  const file = join(
+    dirname(require.resolve('@fontsource/outfit/latin-400.css')),
+    'files/outfit-latin-400-normal.woff2',
+  )
+  const asked: string[] = []
+  const serveFont = async (route: Route) => {
+    const url = route.request().url()
+    asked.push(url)
+    const headers = { 'access-control-allow-origin': '*' }
+    if (url.startsWith('https://fonts.googleapis.com/')) {
+      const body = `@font-face { font-family: Invented; src: url(${FONT_URL}) format('woff2') }`
+      await route.fulfill({ headers, contentType: 'text/css', body })
+    } else {
+      await new Promise((done) => setTimeout(done, 500))
+      await route.fulfill({ headers, contentType: 'font/woff2', path: file })
+    }
+  }
+  return { asked, serveFont }
+}
+
+test('Google Fonts load, are waited for, and are a note', async () => {
+  const { dir, check } = folder({
+    'a.html': `${linked(CSS_URL)}<p style="font-family:Invented">Hæ</p><p id="said"></p><script>
+      document.fonts.onloadingdone = ({ fontfaces }) => {
+        document.getElementById('said').textContent = 'Loaded ' + fontfaces.map((f) => f.family)
+      }
+    </script>`,
+  })
+  const { serveFont } = google()
+  const report = await check({ serveFont, saveRound: true })
+  expect(report.errors).toEqual([])
+  expect(report.problems).toEqual([])
+  expect(report.notes).toContain(
+    'a.html: fonts loaded from fonts.googleapis.com, fonts.gstatic.com.',
+  )
+  expect(readFileSync(join(dir, 'round-text.json'), 'utf8')).toContain('Loaded Invented')
+})
+
+test('a font that does not load is a problem', async () => {
+  const { check } = folder({ 'a.html': `${linked(CSS_URL)}<p>Hæ</p>` })
+  const report = await check({ serveFont: (route) => route.abort() })
+  expect(report.problems).toEqual([`a.html: font: ${CSS_URL} did not load [1280px]`])
+  expect(report.notes.join('\n')).not.toContain('fonts loaded')
+})
+
+test('only Google Fonts gets out, and never with a private string', async () => {
+  const blocked = [
+    'https://fonts.googleapis.com.example.com/lookalike.css',
+    'http://fonts.googleapis.com/plain-http.css',
+  ]
+  const { check } = folder({
+    'a.html': `${blocked.map(linked).join('')}<p>Hæ</p><script>
+      fetch('https://fonts.googleapis.com/fetched').catch(() => {})
+      const name = ['Invented', 'Client'].join('+')
+      const link = Object.assign(document.createElement('link'), { rel: 'stylesheet' })
+      link.href = 'https://fonts.googleapis.com/css2?text=' + name
+      document.head.append(link)
+    </script>`,
+  })
+  const list = inTest('list.txt')
+  writeFileSync(list, 'invented client\n')
+  const { asked, serveFont } = google()
+  const printed = (await check({ serveFont, privateList: list })).problems.join('\n')
+  expect(asked).toEqual([])
+  for (const url of [...blocked, 'https://fonts.googleapis.com/fetched']) {
+    expect(printed).toContain(`network: the page requests ${url}`)
+  }
+  expect(printed).toContain(
+    'network: the page requests https://fonts.googleapis.com/css2?text=[private]',
+  )
+  expect(printed).not.toMatch(/invented/i)
+})
+
+test('a page that goes by the hash must list its states', async () => {
+  const problem =
+    'states: the page goes by the URL hash but sets no window.mockupStates, so only its opening view was checked'
+  const { check } = folder({
+    'inline.html': `<p id="p">Eitt</p><script>if (location.hash) p.textContent = 'Tvö'</script>`,
+    'styled.html': `<style>#two { display: none } #two:target { display: block }</style><p>Eitt</p><p id="two">Tvö</p>`,
+    'beside.html': `<p>Hæ</p><script src="router.js"></script>`,
+    'router.js': `addEventListener('hashchange', () => {})`,
+    'listed.html': `<p>Hæ</p><script>window.mockupStates = []; onhashchange = () => {}</script>`,
+    'anchors.html': `<a href="#more">Meira</a><p id="more">Hæ</p>`,
+  })
+  const report = await check()
+  expect(report.problems).toEqual([
+    `beside.html: ${problem}`,
+    `inline.html: ${problem}`,
+    `styled.html: ${problem}`,
+  ])
   expect(report.notes).toContain(
     'Pages without window.mockupStates: 1. Only their opening view was checked.',
   )
