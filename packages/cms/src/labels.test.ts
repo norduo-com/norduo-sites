@@ -2,8 +2,28 @@ import { describe, expect, it } from 'vitest'
 
 import { defineCms } from './define'
 import { block, blocks, repeater, richText, select, text } from './fields'
-import { fieldLabelKeys, missingLabels } from './labels'
+import { fieldLabelKeys, missingLabels, unnamedLocales } from './labels'
 import { seo } from './seo'
+
+describe('unnamedLocales', () => {
+  it('names the site locales that have no language name', () => {
+    const config = defineCms({
+      site: {
+        id: 't',
+        name: 'T',
+        url: 'https://t.is',
+        locales: ['is', 'en', 'de'],
+        defaultLocale: 'is',
+      },
+      collections: {},
+    })
+
+    expect(unnamedLocales(config, { locales: { is: 'Íslenska', en: 'Enska' } })).toEqual(['de'])
+    expect(
+      unnamedLocales(config, { locales: { is: 'Íslenska', en: 'Enska', de: 'Þýska' } }),
+    ).toEqual([])
+  })
+})
 
 const cms = defineCms({
   site: { id: 't', name: 'T', url: 'https://t.is', locales: ['is'], defaultLocale: 'is' },

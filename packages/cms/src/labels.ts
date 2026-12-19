@@ -104,6 +104,14 @@ function has(resources: object, key: string): boolean {
   return typeof node === 'string' && node.length > 0
 }
 
+/**
+ * The site's locales with no name in `resources` (one locale of the `vefstjorn` namespace).
+ * Vefstjórn shows such a language by its code; browsers can't be asked for Icelandic names.
+ */
+export function unnamedLocales(config: CmsConfig, resources: object): string[] {
+  return config.site.locales.filter((l) => !has(resources, `locales.${l}`))
+}
+
 /** Labels with no translation in `resources` (one locale of the `cms` namespace). */
 export function missingLabels(config: CmsConfig, resources: object): string[] {
   return requiredLabels(config)
