@@ -35,13 +35,32 @@ const privateJwk = { ...(await crypto.subtle.exportKey('jwk', pair.privateKey)),
 await mkdir(dirname(join(root, KEY_FILE)), { recursive: true })
 await writeFile(join(root, KEY_FILE), JSON.stringify(privateJwk))
 
-const { workerOptions, main } = unstable_getMiniflareWorkerOptions(
-  join(root, 'build/server/wrangler.json'),
-)
-if (!main) throw new Error('build/server/wrangler.json has no main: run `pnpm build` first')
-const { modulesRules = [], ...options } = workerOptions
-const rootPath = dirname(main)
-const entry = basename(main)
+/** A built Worker as Miniflare runs it: its options, with every module of the build. */
+function built(configPath: string) {
+  const { workerOptions, main } = unstable_getMiniflareWorkerOptions(join(root, configPath))
+  if (!main) throw new Error(`${configPath} has no main: run \`pnpm build\` first`)
+  const { modulesRules = [], ...options } = workerOptions
+  const rootPath = dirname(main)
+  const entry = basename(main)
+  const files = {
+    rootPath,
+    modules: [
+      { type: 'ESModule' as const, path: entry },
+      ...modulesRules.flatMap(({ type, include }) =>
+        globSync(include, { cwd: rootPath, exclude: (f) => f === entry }).map((path) => ({
+          type,
+          path,
+        })),
+      ),
+    ],
+  }
+  return { options, files }
+}
+
+const { options, files } = built('build/server/wrangler.json')
+// Built beside the site because of .dev.vars (vite.config.ts); the site's BILLING binding
+// reaches it by name.
+const billing = built('dist/norduo_billing/wrangler.json')
 
 const mf = new Miniflare(
   convertV4MiniflareOptions({
@@ -50,6 +69,7 @@ const mf = new Miniflare(
     workers: [
       {
         ...options,
+        ...files,
         // No remote bindings: Workers AI needs a Cloudflare login. Translation is faked.
         ai: undefined,
         bindings: {
@@ -61,21 +81,12 @@ const mf = new Miniflare(
           TRANSLATOR: 'fake',
           PREVIEW_SECRET: 'production-smoke-secret',
         },
-        rootPath,
-        modules: [
-          { type: 'ESModule', path: entry },
-          ...modulesRules.flatMap(({ type, include }) =>
-            globSync(include, { cwd: rootPath, exclude: (f) => f === entry }).map((path) => ({
-              type,
-              path,
-            })),
-          ),
-        ],
         outboundService: (request) =>
           request.url === `https://${ACCESS_TEAM}/cdn-cgi/access/certs`
             ? Response.json({ keys: [{ ...publicJwk, alg: 'RS256', use: 'sig' }] })
             : new Response('Not found', { status: 404 }),
       },
+      { ...billing.options, ...billing.files, name: 'norduo-billing' },
     ],
     port,
     host: 'localhost',

@@ -48,6 +48,10 @@ _Avoid_: Dashboard, home
 What a site pays Norduo for, with its payment history and invoices. Every site has one. [Billing's glossary](../../apps/billing/GLOSSARY.md) defines its terms.
 _Avoid_: Account, plan (say payment frequency), billing (that is Norduo's system behind it)
 
+**Administrator** and **Editor** (UI: _Stjórnandi_, _Ritstjóri_):
+The two kinds of Vefstjórn user, as billing records them. Both edit content; only an administrator sees the subscription.
+_Avoid_: Owner, member, role names in other words
+
 **Site lock** (UI: _Vefnum hefur verið lokað_):
 Norduo's switch that closes a site's public pages until it is turned off. Visitors see that the site is temporarily closed; editors keep using Vefstjórn.
 _Avoid_: Maintenance mode, suspension, offline

@@ -6,6 +6,7 @@
   "description": "Vefstjórn – a config-driven CMS shared by every Norduo site.",
   "exports": {
     ".": "./src/index.ts",
+    "./subscription": "./src/subscription.ts",
     "./server": "./src/server/index.ts",
     "./db": "./src/db/schema.ts",
     "./admin": "./src/admin/index.ts",

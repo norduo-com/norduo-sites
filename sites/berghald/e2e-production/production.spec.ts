@@ -1,7 +1,8 @@
 import { execFileSync } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
+import { SEED_ADMIN, SEED_EDITOR } from '@norduo/billing/seed'
 import { expect, test } from '@playwright/test'
 import { sign } from 'hono/jwt'
 
@@ -13,7 +14,8 @@ import { ACCESS_AUD, ACCESS_TEAM, KEY_FILE } from './access'
  * serve.ts runs the build with a fake Access team; see it for what is and isn't faked.
  */
 
-async function accessHeaders() {
+/** A token for `email`; by default an editor, as billing's seed knows them. */
+async function accessHeaders(email = SEED_EDITOR) {
   const key = JSON.parse(
     await readFile(join(import.meta.dirname, '..', KEY_FILE), 'utf8'),
   ) as JsonWebKey
@@ -22,7 +24,7 @@ async function accessHeaders() {
     {
       iss: `https://${ACCESS_TEAM}`,
       aud: [ACCESS_AUD],
-      email: 'editor@example.com',
+      email,
       iat: now,
       exp: now + 600,
     },
@@ -48,6 +50,54 @@ test.describe('Access on the admin API', () => {
   test('lets a request through with a valid token', async ({ request }) => {
     const res = await request.get('/api/cms/admin/config', { headers: await accessHeaders() })
     expect(res.status()).toBe(200)
+  })
+})
+
+test.describe('Áskrift behind Access', () => {
+  test('is for the administrator in the token, never an editor', async ({ request }) => {
+    const get = async (path: string, headers: Record<string, string>) => {
+      const res = await request.get(`/api/cms/admin/${path}`, { headers })
+      return { status: res.status(), body: (await res.json()) as unknown }
+    }
+
+    const admin = await accessHeaders(SEED_ADMIN)
+    expect(await get('session', admin)).toEqual({ status: 200, body: { subscription: true } })
+    expect((await get('subscription', admin)).status).toBe(200)
+
+    // The stand-in that names a user on a dev server changes nothing here.
+    const editor = { ...(await accessHeaders()), 'x-dev-user': SEED_ADMIN }
+    expect(await get('session', editor)).toEqual({ status: 200, body: { subscription: false } })
+    expect((await get('subscription', editor)).status).toBe(403)
+  })
+})
+
+test.describe('the local state picker on Áskrift', () => {
+  const DEV_ROUTE = '/__dev/billing-seed'
+
+  test('is not in the build, and its route is not served', async ({ page, request }) => {
+    // The route is a Vite dev-server plugin, so a built Worker has nothing at it.
+    const get = await request.get(DEV_ROUTE)
+    expect(get.status()).toBe(404)
+    expect(await get.text()).not.toContain('"states"')
+    const post = await request.post(`${DEV_ROUTE}?state=failed3`, {
+      headers: { 'x-dev-billing': '1' },
+    })
+    expect(post.ok()).toBe(false)
+
+    // The screen an administrator opens has no picker...
+    await page.setExtraHTTPHeaders(await accessHeaders(SEED_ADMIN))
+    await page.goto('/vefstjorn/subscription')
+    await expect(page.getByRole('heading', { name: 'Áskrift', exact: true })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Greiðslukort' })).toBeVisible()
+    await expect(page.getByLabel('Prufustaða')).toHaveCount(0)
+
+    // ...and the code that would call the route is not shipped at all.
+    const assets = join(import.meta.dirname, '..', 'build/client/assets')
+    const scripts = (await readdir(assets)).filter((name) => name.endsWith('.js'))
+    expect(scripts.length).toBeGreaterThan(0)
+    for (const name of scripts) {
+      expect(await readFile(join(assets, name), 'utf8'), name).not.toContain('billing-seed')
+    }
   })
 })
 

@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "norduo-billing",
+  "main": "./src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  // No public address of any kind: only a Worker with a service binding can reach billing.
+  // src/config.test.ts keeps it that way.
+  "workers_dev": false,
+  "preview_urls": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "norduo-billing",
+      // Placeholder: there is no remote database yet. Local D1 only needs the id to be stable
+      // (docs/ops.md, Billing, says what to do before the first deploy).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "./migrations",
+    },
+  ],
+}

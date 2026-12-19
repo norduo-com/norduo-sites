@@ -8,6 +8,8 @@ The CMS (Vefstjórn) is a shared package so future client sites can reuse it. Ea
 
 ```
 /
+├─ apps/
+│  └─ billing/      # Norduo's billing Worker: its own D1, reached only by service binding
 ├─ packages/
 │  ├─ cms/          # Vefstjórn: admin UI (React), Hono API routes, generic D1 schema (Drizzle)
 │  ├─ ui/           # shared components, Tailwind preset, spacing tokens
@@ -96,6 +98,14 @@ The CMS knows nothing about any site's pages or elements. Each site describes it
 | Domain          | berghald.is via ISNIC, DNS on Cloudflare                                                                                                                                                                                                                                                               |
 
 Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB, R2 10 GB, 5,000 unique image transformations/month, a daily Workers AI allowance). The only fixed cost is the .is domain.
+
+**Billing is the exception: it runs on Workers Paid** (needed to send email, [#194](https://github.com/norduo-com/norduo-sites/issues/194)). Sites stay on the free tier.
+
+- One Worker (`apps/billing`) serves every client, with its own D1 `norduo-billing`. It has no route, `workers.dev` address or preview URL: a site's Worker reaches it through the `BILLING` service binding.
+- It is the only place client, payment and user-role data lives, so it works everything out: amounts, dunning dates and who is an administrator. The CMS passes on the address Cloudflare Access signed in and shows the answer (`packages/cms/src/subscription.ts` is the contract). Editors don't get Áskrift.
+- Opening Vefstjórn tells billing the user was seen (`client_users.last_seen_at`).
+- Money is integers in øre. `invoices`, `consents` and `audit_log` are append-only: `src/db/append.ts` is their one writer and only inserts.
+- **Nothing of it is deployed yet**, so no site's `wrangler.jsonc` has the binding and no live or preview site shows Áskrift. Local dev and e2e add it (`vite.config.ts`). Turning it on: `docs/ops.md`, Billing.
 
 ## 5. Images & uploads
 

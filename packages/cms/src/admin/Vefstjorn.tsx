@@ -1,7 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type CmsConfig, MEDIA_SCREEN, pageFields, PAGES_SCREEN } from '../define'
+import {
+  type CmsConfig,
+  MEDIA_SCREEN,
+  pageFields,
+  PAGES_SCREEN,
+  SUBSCRIPTION_SCREEN,
+} from '../define'
 import type { Fields } from '../fields'
 import { collectionLabelKey, noteKey, pageLabelKey, singletonLabelKey } from '../labels'
 import { type AdminApi, adminApi, ApiError } from './api'
@@ -15,6 +21,7 @@ import { OverviewScreen } from './OverviewScreen'
 import { PageHead } from './PageHead'
 import { screenIcon } from './screenIcon'
 import { Shell } from './Shell'
+import { SubscriptionScreen, useSubscriptionAccess } from './subscription/SubscriptionScreen'
 import { LocalizedEditor } from './TranslationEditor'
 
 /**
@@ -52,11 +59,14 @@ export function Vefstjorn({
   )
   const hasPagesScreen = Object.keys(pages).length > 0 || underPages.length > 0
 
+  const billed = useSubscriptionAccess(api)
+
   const known = [
     ...Object.keys(config.collections),
     ...Object.keys(singletons).filter((s) => !underPages.includes(s)),
     ...(hasPagesScreen ? [PAGES_SCREEN] : []),
     MEDIA_SCREEN,
+    ...(billed ? [SUBSCRIPTION_SCREEN] : []),
   ]
   const menu = [...(config.admin?.menu ?? []), ...known].filter(
     (id, i, all) => known.includes(id) && all.indexOf(id) === i,
@@ -64,11 +74,13 @@ export function Vefstjorn({
   const labelOf = (id: string) =>
     id === MEDIA_SCREEN
       ? t('nav.media')
-      : id === PAGES_SCREEN
-        ? t('nav.pages')
-        : Object.hasOwn(config.collections, id)
-          ? t(collectionLabelKey(id), { ns: 'cms' })
-          : t(singletonLabelKey(id), { ns: 'cms' })
+      : id === SUBSCRIPTION_SCREEN
+        ? t('subscription.title')
+        : id === PAGES_SCREEN
+          ? t('nav.pages')
+          : Object.hasOwn(config.collections, id)
+            ? t(collectionLabelKey(id), { ns: 'cms' })
+            : t(singletonLabelKey(id), { ns: 'cms' })
 
   const collection = Object.hasOwn(config.collections, screen)
     ? config.collections[screen]
@@ -166,6 +178,8 @@ export function Vefstjorn({
           pageScreen()
         ) : screen === MEDIA_SCREEN ? (
           <MediaScreen api={api} config={config} base={base} />
+        ) : screen === SUBSCRIPTION_SCREEN && config.subscription ? (
+          <SubscriptionScreen api={api} />
         ) : screen ? (
           <PageHead heading={labelOf(screen)} sub={t('screens.comingSoon')} />
         ) : (

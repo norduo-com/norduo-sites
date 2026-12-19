@@ -52,6 +52,35 @@ curl -s -o /dev/null -w '%{http_code}\n' https://berghald.eythorkonrads.com/
 - **A restore** (D1 Time Travel or a nightly backup) also brings back the lock as it was then: check it afterwards.
 - **PR preview:** use `berghald-preview --env preview --remote`. Every PR preview shares that D1, so unlock when done.
 
+## Billing
+
+`apps/billing` is local only: nothing for it exists on Cloudflare.
+
+**Locally,** a checkout with `sites/berghald/.dev.vars` runs billing beside the site (`vite.config.ts`). Fill its database before opening Vefstjórn › Áskrift:
+
+```sh
+pnpm --filter berghald billing:seed active   # or noCard, failed1, failed3, locked, ended
+```
+
+The data is made up. The seed replaces everything, and only works on a local database. There is no Access locally, so Vefstjórn treats you as `admin@example.com`, an administrator; a request with the header `x-dev-user: editor@example.com` is an editor.
+
+**Switching state with `pnpm dev` running.** Reseeding works while the dev server runs, without a restart: billing's local D1 is read per request, so the next load of Áskrift shows the new data. `pnpm billing:seed <state>` does it from another terminal, and Áskrift has a bar with a dropdown (Prufustaða) that does the same and reloads the screen (about 3 seconds). The bar exists only under `vite dev` in a checkout with `.dev.vars`: the route behind it is a Vite plugin (`scripts/billing-dev.ts`), and the screen renders the bar only behind `import.meta.env.DEV`, which a build replaces with `false`. So no build, PR preview or deploy has either, and the production-mode smoke test checks that. The dropdown starts on the state this dev server last seeded, or blank. A reseed through `billing:seed` is not seen by the dropdown until the next switch.
+
+**Before billing goes live** (owner, in this order):
+
+1. Turn on Workers Paid ([#199](https://github.com/norduo-com/norduo-sites/issues/199)).
+2. Create the database: `npx wrangler d1 create norduo-billing --jurisdiction eu`, and put its id in `apps/billing/wrangler.jsonc` in place of the zeros.
+3. Give `apps/billing` a `deploy` script (migrations, then `wrangler deploy`) behind the protected environment ([#216](https://github.com/norduo-com/norduo-sites/issues/216)), and change the test in `src/config.test.ts` that forbids one. CI's deploy job runs every package's `deploy`.
+4. Deploy billing once. **Only then** add the binding to the site, or the site's deploy fails:
+
+   ```jsonc
+   "services": [{ "binding": "BILLING", "service": "norduo-billing" }],
+   ```
+
+   Add it to the top level of `sites/<name>/wrangler.jsonc`. PR previews stay without it unless a preview billing Worker is made.
+
+5. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
+
 ## Uptime and alerts
 
 Sentry watches the site and sends email to the members of the `norduo-au` org. The free (Developer) plan has **one** uptime monitor, so it is on the deep health URL and `/` isn't checked on its own.
