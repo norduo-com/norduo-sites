@@ -1,10 +1,24 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { homedir, tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
-import { type BrowserContext, chromium, type Page } from '@playwright/test'
+import {
+  type BrowserContext,
+  chromium,
+  type Page,
+  type Request,
+  type Route,
+} from '@playwright/test'
 
 import { parseSource } from './source'
 import { diffLines, findPrivate, redact } from './text'
@@ -14,6 +28,42 @@ const ROUND = 'round-text.json'
 const TEXT_FILES = /\.(html?|[cm]?js|css|svg|md|json|txt|eml)$/i
 const SETTLE =
   '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition-duration:0s!important;transition-delay:0s!important}'
+/** Google Fonts: its stylesheets and font files are the only requests that leave the machine. */
+const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com'])
+/** Reading the URL's hash, or styling by it: how a page switches states with it. */
+const HASH_STATES = new RegExp(
+  [
+    'hashchange',
+    String.raw`\blocation\??\.hash\b`,
+    String.raw`\blocation\s*\[\s*['"\x60]hash`,
+    String.raw`\blocation(?:\.href)?\.split\(\s*['"\x60]#`,
+    String.raw`\bnew URL\(\s*(?:window\.|document\.)?location(?:\.href)?\s*\)\.hash\b`,
+    String.raw`\{[^{}]*\bhash\b[^{}]*\}\s*=\s*(?:window\.|document\.)?location\b`,
+    String.raw`:target(?![\w-])`,
+  ].join('|'),
+)
+
+/** Whether a request may go out. Google sees its URL, so that must hold no private string. */
+export function isFont(
+  request: Pick<Request, 'url' | 'method' | 'resourceType'>,
+  list: string | null,
+): boolean {
+  const { protocol, host } = new URL(request.url())
+  return (
+    protocol === 'https:' &&
+    FONT_HOSTS.has(host) &&
+    request.method() === 'GET' &&
+    ['stylesheet', 'font'].includes(request.resourceType()) &&
+    (list === null || findPrivate(list, request.url()).length === 0)
+  )
+}
+
+/** Gets a font from Google. A redirect would be followed past `isFont`, so none is. */
+export async function fromGoogle(route: Route) {
+  const response = await route.fetch({ maxRedirects: 0, timeout: 8000 })
+  if (response.ok()) await route.fulfill({ response })
+  else await route.abort()
+}
 
 /** The same list as the pre-commit check: one string per line, outside the repo. */
 export function defaultList(): string {
@@ -33,6 +83,8 @@ export interface CheckOptions {
   /** Keep this run's text as the round to compare the next one with. */
   saveRound?: boolean
   privateList?: string
+  /** Answers an allowed font request: Google, unless a test stands in. */
+  serveFont?: (route: Route) => Promise<void>
 }
 
 export interface Report {
@@ -51,6 +103,8 @@ interface Result {
   text: string
   errors: string[]
   problems: string[]
+  /** The font hosts that answered. */
+  fonts: string[]
 }
 
 interface Declared {
@@ -60,13 +114,26 @@ interface Declared {
   kit: boolean
 }
 
-async function watch(page: Page, result: () => Result) {
+/** Collects what a page does wrong. Returns whether a font request is still on its way. */
+async function watch(page: Page, list: string | null, result: () => Result) {
   const network = (url: string) => result().problems.push(`network: the page requests ${url}`)
+  const pending = new Set<Request>()
   page.on('requestfailed', (request) => {
+    pending.delete(request)
     // A missing script, stylesheet, image or font beside the mock-up.
     if (request.url().startsWith('file:')) {
       result().problems.push(`file: ${request.url().replace(/^.*\//, '')} did not load`)
+    } else if (
+      // A load cut short by the next state is not a failure.
+      isFont(request, list) &&
+      request.failure()?.errorText !== 'net::ERR_ABORTED'
+    ) {
+      result().problems.push(`font: ${request.url()} did not load`)
     }
+  })
+  page.on('requestfinished', (request) => {
+    pending.delete(request)
+    if (isFont(request, list)) result().fonts.push(new URL(request.url()).host)
   })
   // Sockets are not requests to Playwright, and the context's route doesn't see them.
   await page.routeWebSocket(/.*/, (socket) => {
@@ -81,18 +148,23 @@ async function watch(page: Page, result: () => Result) {
     }
   })
   page.on('request', (request) => {
-    if (!/^(file|data|blob|about):/.test(request.url())) network(request.url())
+    if (/^(file|data|blob|about):/.test(request.url())) return
+    if (isFont(request, list)) pending.add(request)
+    else network(request.url())
   })
+  return () => pending.size > 0
 }
 
-async function look(page: Page, shot: string, result: Result) {
+async function look(page: Page, shot: string, result: Result, loading: () => boolean) {
   await page.addStyleTag({ content: SETTLE })
+  // Long enough for a script's first timeout to throw, or to ask for a font.
+  await page.waitForTimeout(100)
+  // `fonts.ready` does not wait for a stylesheet that a script added.
+  for (let waited = 0; loading() && waited < 10_000; waited += 50) await page.waitForTimeout(50)
   await page.evaluate(async () => {
     await document.fonts.ready
     await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)))
   })
-  // Long enough for a script's first timeout to throw.
-  await page.waitForTimeout(100)
   const source = readFileSync(join(import.meta.dirname, 'browser/inspect.js'), 'utf8')
   const found = await page.evaluate<{ text: string; problems: string[] }>(source)
   result.text = found.text
@@ -106,21 +178,43 @@ interface Target {
   result: Result
 }
 
+/** Whether the page, or a script or stylesheet beside it, goes by the URL's hash. */
+async function usesHash(page: Page, path: string): Promise<boolean> {
+  const linked = await page.evaluate<string[]>(
+    `[...document.querySelectorAll('script[src], link[rel~=stylesheet]')].map((el) => el.src || el.href)`,
+  )
+  // `//host/x.css` in a file is `file://host/x.css`, which is no path on this machine.
+  const beside = linked.filter((url) => url.startsWith('file:///')).map((url) => fileURLToPath(url))
+  return [path, ...beside].some(
+    (file) =>
+      statSync(file, { throwIfNoEntry: false })?.isFile() &&
+      HASH_STATES.test(readFileSync(file, 'utf8')),
+  )
+}
+
+interface Checked {
+  targets: Target[]
+  /** A page that sets no state list, and whether it goes by the URL's hash. */
+  unlisted?: 'hash' | 'plain'
+}
+
 async function checkFile(
   context: BrowserContext,
   path: string,
   widths: number[],
+  list: string | null,
   shot: (state: string, width: number) => string,
-): Promise<Target[]> {
+): Promise<Checked> {
   const page = await context.newPage()
   page.setDefaultTimeout(10_000)
-  const empty = (): Result => ({ text: '', errors: [], problems: [] })
+  const empty = (): Result => ({ text: '', errors: [], problems: [], fonts: [] })
   let current = empty()
-  await watch(page, () => current)
+  const loading = await watch(page, list, () => current)
 
   const url = pathToFileURL(path).href
   const opened = current
   let declared: Declared
+  let unlisted: Checked['unlisted']
   try {
     await page.goto(url)
     declared = await page.evaluate<Declared>(`({
@@ -129,11 +223,13 @@ async function checkFile(
       frames: window.mockupFrames ?? null,
       kit: typeof window.mockupDocument === 'function',
     })`)
+    // An empty list is a list: it says the page has one state, whatever it does with the hash.
+    if (declared.states === null) unlisted = (await usesHash(page, path)) ? 'hash' : 'plain'
   } catch (error) {
     // One page that hangs must not end the run for the rest.
     opened.errors.push(`did not load: ${String(error).split('\n')[0] ?? ''}`)
     await page.close()
-    return [{ state: '', width: widths[0] ?? 1280, result: opened }]
+    return { targets: [{ state: '', width: widths[0] ?? 1280, result: opened }] }
   }
 
   const states = declared.states?.length ? declared.states : ['']
@@ -163,7 +259,7 @@ async function checkFile(
         const document = documents.get(state)
         if (document === undefined) await page.goto(state ? `${url}#${state}` : url)
         else await page.setContent(document)
-        await look(page, shot(state, width), current)
+        await look(page, shot(state, width), current, loading)
         // The label is part of the wording, so a changed one shows in the round's difference.
         const label = declared.labels?.[state]
         if (label) current.text = `Label: ${label}\n${current.text}`
@@ -176,7 +272,7 @@ async function checkFile(
   targets[0]?.result.errors.unshift(...opened.errors)
   targets[0]?.result.problems.unshift(...opened.problems)
   await page.close()
-  return targets
+  return { targets, ...(unlisted && { unlisted }) }
 }
 
 /** A file in the kit's source format: it is built, not opened. */
@@ -269,14 +365,30 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
   const browser = await chromium.launch()
   try {
     const context = await browser.newContext()
-    // Nothing leaves the machine, whatever a mock-up asks for.
-    await context.route(/^(https?|wss?):/, (route) => route.abort())
+    // Nothing but Google Fonts leaves the machine, whatever a mock-up asks for.
+    await context.route(/^(https?|wss?):/, async (route) => {
+      if (!isFont(route.request(), list)) return route.abort()
+      const serve = options.serveFont ?? fromGoogle
+      // Offline, or the page has moved on: the failed request is what gets reported.
+      await serve(route).catch(() => route.abort().catch(() => undefined))
+    })
     for (const file of pages) {
       const stem = file.replace(/\.html?$/i, '')
-      const targets = await checkFile(context, join(dir, file), options.widths ?? [1280], (s, w) =>
-        join(out, `${[stem, s, w].filter(Boolean).join('-')}.png`),
+      const { targets, unlisted } = await checkFile(
+        context,
+        join(dir, file),
+        options.widths ?? [1280],
+        list,
+        (s, w) => join(out, `${[stem, s, w].filter(Boolean).join('-')}.png`),
       )
-      if (targets[0]?.state === '') undeclared++
+      if (unlisted === 'plain') undeclared++
+      if (unlisted === 'hash') {
+        const message =
+          'states: the page goes by the URL hash but sets no window.mockupStates, so only its opening view was checked'
+        collect(problems, file, message)
+      }
+      const fonts = [...new Set(targets.flatMap(({ result }) => result.fonts))].sort()
+      if (fonts.length > 0) notes.push(`${file}: loaded from ${fonts.join(', ')}.`)
       for (const { state, width, result } of targets) {
         for (const error of result.errors) collect(errors, file, error, state, width)
         for (const problem of result.problems) collect(problems, file, problem, state, width)
@@ -331,7 +443,7 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
   const tidy = (line: string) =>
     (list === null ? line : redact(list, line))
       .replace(/"([^"\n]{40})[^"\n]+"/g, '"$1…"')
-      .replace(/(requests \S{100})\S+/, '$1…')
+      .replace(/((?:requests|font:) \S{100})\S+/, '$1…')
       .replace(/(image: .{80}).+( did not load)/, '$1…$2')
 
   return {
