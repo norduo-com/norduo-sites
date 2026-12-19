@@ -199,6 +199,18 @@ describe('loadSeed', () => {
     expect(issues).toHaveLength(expected.length)
   })
 
+  it('refuses an alt text over the limit, also where the photo is used again', async () => {
+    await put('media/hellur.jpg', 'jpeg bytes')
+    const photo = (alt: string) => ({ kind: 'image', src: 'media/hellur.jpg', alt })
+    await put('projects.json', [
+      { data: { title: 'Garður', photos: [photo('a'.repeat(125)), photo('a'.repeat(126))] } },
+    ])
+
+    expect(await issuesOf()).toEqual([
+      'projects.json[0].data.photos.1.alt: at most 125 characters, has 126',
+    ])
+  })
+
   it('refuses collections whose relations go round in a circle', async () => {
     const circular = defineCms({
       ...cms,
