@@ -94,11 +94,16 @@ export async function compileTheme(options: {
 // One pattern, so a comment's apostrophe and a string's `/*` don't swallow the rules after them.
 const NOT_SELECTORS = /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g
 
-/** The class names that hand-written CSS has selectors for. Tailwind's utilities are not in it. */
+/**
+ * The class names that hand-written CSS styles: in its selectors, and as its own `@utility`
+ * names. Tailwind's built-in utilities are not in it.
+ */
 export function classSelectors(css: string): Set<string> {
   const names = new Set<string>()
   // A selector is what stands before a `{`; declarations end in `;` or `}`.
   for (const [, prelude = ''] of css.replace(NOT_SELECTORS, ' ').matchAll(/([^{};]*)\{/g)) {
+    const utility = /^@utility\s+([\w-]+)/.exec(prelude.trim())?.[1]
+    if (utility) names.add(utility)
     if (prelude.trim().startsWith('@')) continue
     for (const [, name = ''] of prelude.matchAll(/\.(-?[_a-z][\w-]*)/gi)) names.add(name)
   }

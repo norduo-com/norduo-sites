@@ -32,7 +32,7 @@ describe('buildMockup', () => {
 })
 
 describe('site classes', () => {
-  it('reads class selectors only, past comments, strings and at-rules', () => {
+  it('reads class selectors and utility names, past comments, strings and other at-rules', () => {
     const css = `@import 'tailwindcss';
       @source '../**/*.tsx';
       /* The page's {.commented} rule. */
@@ -46,6 +46,7 @@ describe('site classes', () => {
     expect([...classSelectors(css)].sort()).toEqual([
       'alpha',
       'beta',
+      'boxed',
       'delta',
       'eps',
       'eta',
