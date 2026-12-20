@@ -12,6 +12,7 @@ For any mock-up, prototype or email design made to get a decision. The files sta
 
 - **Build the screen with the kit, in the site's theme.**
 - **The approved prototype is the look.** Before reporting, compare one state side by side with it.
+- **It is kept outside this repo**, in the private content folder `$HOME/repos/norduo-content/`. If you can't find it, ask.
 - **Read the screen's section in `packages/cms/DESIGN.md`**, and its known differences from the prototype.
 
 ## Build

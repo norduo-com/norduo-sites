@@ -25,7 +25,7 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 3. Write `Closes #<issue>` only if merging meets the ticket's "Done when"; while any of it is unmet, write `Refs #<issue>`.
 4. Steps only the owner can do (secrets, dashboard settings, DNS, a check on the live site) go as a checklist in an open `ready-for-human` issue before the merge, new or existing. A PR body or a closed ticket is not enough: nobody reads them again.
 5. After pushing commits that change what ships, update the PR's title and body to match (`gh pr edit <n>`).
-6. Wait with `gh pr checks <n> --watch > /dev/null; gh pr checks <n>` (a bare `--watch` reprints the whole table every few seconds). The preview link is the bot's comment on the PR (`gh pr view <n> --comments`).
+6. Wait with `gh pr checks <n> --watch > /dev/null; gh pr checks <n>` (a bare `--watch` reprints the whole table every few seconds). If `gh pr checks` reports no checks right after a push, it is not a failure: wait for the run to appear in `gh run list --commit <sha>` (the full hash, from `git rev-parse HEAD`), then check again (if none appears, see step 2). The preview link is the bot's comment on the PR (`gh pr view <n> --comments`).
 7. After the merge, watch the main run quietly: `gh run list --branch main --limit 1`, then `gh run watch <id> --exit-status > /dev/null; gh run view <id> --json conclusion,jobs --jq '.conclusion, (.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .name)'` (a bare `gh run watch` reprints every job each refresh). The change is live only once "Deploy sites" is green; a red main run deploys nothing.
 
 ## Pull requests as a triage surface
