@@ -307,7 +307,10 @@ export function Editor({
     }
   }
 
-  /** That the translations go too, naming their languages where the form after "á" is known. */
+  /**
+   * The line saying the translations are deleted too. It names the languages when each has a
+   * form that fits after "á", and otherwise names none.
+   */
   const deleteTranslations = (others: string[]) => {
     const languages = others.map((l) => t(`localesOn.${l}`, { defaultValue: '' }))
     return languages.every(Boolean)
