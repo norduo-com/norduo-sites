@@ -2,8 +2,15 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
-import { parseSource } from './source'
-import { compileTheme, inlineAssets, repoRoot, undefinedTokens } from './theme'
+import { parseSource, usedClasses } from './source'
+import {
+  classSelectors,
+  compileTheme,
+  inlineAssets,
+  repoRoot,
+  siteClasses,
+  undefinedTokens,
+} from './theme'
 
 const SHELL_CSS = `
 *{box-sizing:border-box}body{margin:0;padding:16px;background:#e6e6e3;color:#1b1d1f;font:14px/1.45 system-ui,sans-serif}
@@ -86,5 +93,10 @@ export async function buildMockup(options: BuildOptions) {
 </html>
 `,
   )
-  return { states: parsed.states.length, commit }
+  const clashes = siteClasses({ ref, site }, [
+    ...usedClasses(parsed),
+    // A class the mock-up styles itself still gets the site's rules on top.
+    ...classSelectors(parsed.styles),
+  ])
+  return { states: parsed.states.length, commit, clashes }
 }

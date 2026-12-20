@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { buildMockup } from './build'
-import { inlineAssets } from './theme'
+import { usedClasses } from './source'
+import { classSelectors, gitShow, inlineAssets } from './theme'
 
 const dir = mkdtempSync(join(tmpdir(), 'mockup-build-'))
 afterAll(() => {
@@ -27,6 +28,73 @@ describe('buildMockup', () => {
     const built = readFileSync(join(dir, 'new/out.html'), 'utf8')
     expect(built).toContain('--color-fuchsia-500:')
     expect(built).toContain('data-\\\\[on\\\\=true\\\\]')
+  })
+})
+
+describe('site classes', () => {
+  it('reads class selectors and utility names, past comments, strings and other at-rules', () => {
+    const css = `@import 'tailwindcss';
+      @source '../**/*.tsx';
+      /* The page's {.commented} rule. */
+      @utility boxed { width: 0.5px; }
+      @layer components {
+        .alpha, ul.beta > .gamma:hover, .delta[data-x='.quoted']::after { margin: .5em }
+        .eps { background: url("a.svg{.inside}") ; transition: color 0.2s }
+        @media (min-width: 1.5px) { .zeta &.eta { gap: var(--a.b) } }
+      }
+      @keyframes k { 0.5% { opacity: 0 } }`
+    expect([...classSelectors(css)].sort()).toEqual([
+      'alpha',
+      'beta',
+      'boxed',
+      'delta',
+      'eps',
+      'eta',
+      'gamma',
+      'zeta',
+    ])
+  })
+
+  const used = (html: string, script = '') =>
+    usedClasses({ states: [{ id: 'a', title: 'A', label: 'A', html }], script }).sort()
+
+  it('reads the classes of the markup', () => {
+    const html = `<p class='alpha  beta' data-class="no"><p CLASS=gamma><p class="delta">`
+    expect(used(html)).toEqual(['alpha', 'beta', 'delta', 'gamma'])
+  })
+
+  it.each([
+    [`el.classList.add(\n  'alpha',\n  "beta",\n)`, ['alpha', 'beta']],
+    [`el.classList.replace('alpha', 'beta')`, ['alpha', 'beta']],
+    [`el.classList.toggle('alpha', state === 'no')`, ['alpha']],
+    [`el.setAttribute('class', 'alpha beta')`, ['alpha', 'beta']],
+    [`h('p', { className: 'alpha' })`, ['alpha']],
+    [`el.className = kind === 'no'\n  ? 'alpha'\n  : 'beta'`, ['alpha', 'beta']],
+    [`el.className = \`alpha \${done ? 'beta' : ''}\``, ['alpha', 'beta']],
+    [`el.innerHTML = \`<b class="alpha \${done ? 'beta' : ''}">\``, ['alpha', 'beta']],
+    [`el.innerHTML = '<b class="alpha ' + (done ? 'beta' : '') + '">'`, ['alpha', 'beta']],
+    [`el.innerHTML = "<b class=\\"alpha\\">"`, ['alpha']],
+    [`if (el.className === 'no') el.dataset.class = 'no'`, []],
+  ])('reads the classes a script sets: %s', (script, expected) => {
+    expect(used('', script)).toEqual(expected)
+  })
+
+  it("names the mock-up's classes that the site styles, and only those", async () => {
+    // Whatever the site styles at the time: a renamed class must not fail the kit.
+    const styled = [...classSelectors(gitShow('HEAD', 'sites/berghald/app/app.css'))].sort()
+    const [inMarkup = '', inStyle = '', inScript = '', commented = ''] = styled
+    const source = join(dir, 'clash.html')
+    writeFileSync(
+      source,
+      `<style>.${inStyle} { color: red }</style>
+      <template data-state="a" data-title="A" data-label="My reading">
+        <!-- <p class="${commented}"> -->
+        <ol class="vs ${inMarkup}"><li class="vs-card mt-2 invented">Hæ</li></ol>
+      </template>
+      <script>document.querySelector('li').classList.add('${inScript}')</script>`,
+    )
+    const built = await buildMockup({ source, out: join(dir, 'clash-out.html'), ref: 'HEAD' })
+    expect(built.clashes).toEqual([inMarkup, inStyle, inScript])
   })
 })
 

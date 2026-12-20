@@ -103,6 +103,8 @@ interface Result {
   text: string
   errors: string[]
   problems: string[]
+  /** Worth a look, but no defect. */
+  notes: string[]
   /** The font hosts that answered. */
   fonts: string[]
 }
@@ -166,9 +168,10 @@ async function look(page: Page, shot: string, result: Result, loading: () => boo
     await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)))
   })
   const source = readFileSync(join(import.meta.dirname, 'browser/inspect.js'), 'utf8')
-  const found = await page.evaluate<{ text: string; problems: string[] }>(source)
+  const found = await page.evaluate<Pick<Result, 'text' | 'problems' | 'notes'>>(source)
   result.text = found.text
   result.problems.push(...found.problems)
+  result.notes.push(...found.notes)
   await page.screenshot({ path: shot, fullPage: true, animations: 'disabled' })
 }
 
@@ -207,7 +210,7 @@ async function checkFile(
 ): Promise<Checked> {
   const page = await context.newPage()
   page.setDefaultTimeout(10_000)
-  const empty = (): Result => ({ text: '', errors: [], problems: [], fonts: [] })
+  const empty = (): Result => ({ text: '', errors: [], problems: [], notes: [], fonts: [] })
   let current = empty()
   const loading = await watch(page, list, () => current)
 
@@ -343,6 +346,7 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
 
   const errors = new Map<string, Found>()
   const problems = new Map<string, Found>()
+  const remarks = new Map<string, Found>()
   const notes = sources.map((file) => `${file}: a build source, not checked as a page.`)
   const texts: Record<string, string> = {}
 
@@ -390,6 +394,7 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
       const fonts = [...new Set(targets.flatMap(({ result }) => result.fonts))].sort()
       if (fonts.length > 0) notes.push(`${file}: loaded from ${fonts.join(', ')}.`)
       for (const { state, width, result } of targets) {
+        for (const note of result.notes) collect(remarks, file, note, state, width)
         for (const error of result.errors) collect(errors, file, error, state, width)
         for (const problem of result.problems) collect(problems, file, problem, state, width)
         // Text a script put together is not in the source files.
@@ -405,6 +410,7 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
     await browser.close()
   }
 
+  notes.push(...lines(remarks))
   if (undeclared > 0) {
     notes.push(
       `Pages without window.mockupStates: ${String(undeclared)}. Only their opening view was checked.`,

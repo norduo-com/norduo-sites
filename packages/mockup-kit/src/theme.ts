@@ -91,6 +91,37 @@ export async function compileTheme(options: {
   return compiler.build(candidates)
 }
 
+// One pattern, so a comment's apostrophe and a string's `/*` don't swallow the rules after them.
+const NOT_SELECTORS = /\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g
+
+/**
+ * The class names that hand-written CSS styles: in its selectors, and as its own `@utility`
+ * names. Tailwind's built-in utilities are not in it.
+ */
+export function classSelectors(css: string): Set<string> {
+  const names = new Set<string>()
+  // A selector is what stands before a `{`; declarations end in `;` or `}`.
+  for (const [, prelude = ''] of css.replace(NOT_SELECTORS, ' ').matchAll(/([^{};]*)\{/g)) {
+    const utility = /^@utility\s+([\w-]+)/.exec(prelude.trim())?.[1]
+    if (utility) names.add(utility)
+    if (prelude.trim().startsWith('@')) continue
+    for (const [, name = ''] of prelude.matchAll(/\.(-?[_a-z][\w-]*)/gi)) names.add(name)
+  }
+  return names
+}
+
+/**
+ * The mock-up's classes that the site's public CSS styles too: its rules apply to the mock-up,
+ * which shares the stylesheet. The admin's `vs-` classes are its own.
+ */
+export function siteClasses(
+  { ref, site }: { ref: string; site: string },
+  used: string[],
+): string[] {
+  const styled = classSelectors(gitShow(ref, `sites/${site}/app/app.css`))
+  return [...new Set(used)].filter((name) => styled.has(name) && !/^vs(-|$)/.test(name)).sort()
+}
+
 /** Colour, spacing and radius tokens that are used but defined nowhere: the theme drifted. */
 export function undefinedTokens(css: string, source: string): string[] {
   const all = `${css}\n${source}`

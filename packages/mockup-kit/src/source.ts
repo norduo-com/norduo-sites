@@ -24,6 +24,50 @@ const TEMPLATE = new RegExp(`<template\\b${ATTRS}>([\\s\\S]*?)</template>`, 'gi'
 const ENTITIES: Record<string, string> = { quot: '"', '#39': "'", lt: '<', gt: '>', amp: '&' }
 const WELL_FORMED = /^(\s+[\w-]+(\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?(?=\s|\/|$))*\s*\/?$/
 
+// Quoted (the quotes escaped, in a script's string) or bare.
+const CLASS_ATTR =
+  /(?<![\w.-])class\s*=\s*(?:\\?"([^"\\]*)\\?"|\\?'([^'\\]*)\\?'|([^\s"'`<>=\\;]+))/gi
+/** Where a script sets classes, each capturing the code that names them. */
+const CLASS_SET = [
+  // `className = …` or `{ className: … }`, with a ternary's following lines.
+  /\bclassName\s*(?:\+?=(?!=)|:)((?:[^;\n]|\n\s*[?:+])*)/g,
+  /\bclassList\s*\.\s*(?:add|replace)\s*\(([^)]*)\)/g,
+  // `toggle`'s second argument is a condition.
+  /\bclassList\s*\.\s*toggle\s*\(([^,)]*)/g,
+  /\bsetAttribute\s*\(\s*['"]class['"]\s*,([^)]*)\)/g,
+]
+const STRING = /(["'`])((?:(?!\1)[^\n])*)\1/g
+/** A string that is compared with something is not a class being set. */
+const COMPARED = /[!=]==?\s*(["'`])(?:(?!\1)[^\n])*\1|(["'`])(?:(?!\2)[^\n])*\2\s*[!=]==?/g
+/** Code inside a class value: `${…}`, or `' + … + '` in a string put together. */
+const EMBEDDED = /\$\{([^{}]*)\}|(["'])\s*\+([^\n]*?)\+\s*\2/g
+
+const literals = (code: string) =>
+  [...code.replace(COMPARED, ' ').matchAll(STRING)].map((match) => match[2] ?? '')
+
+/** The names in a class value. Of the code inside it, only the strings are classes. */
+const names = (value: string) =>
+  value
+    .replace(
+      EMBEDDED,
+      (_all, template?: string, _quote?: string, added?: string) =>
+        ` ${literals(template ?? added ?? '').join(' ')} `,
+    )
+    .split(/[\s"'`]+/)
+    .filter(Boolean)
+
+/** The class names the mock-up puts on elements: in its markup, or set by its script. */
+export function usedClasses({ states, script }: Pick<Source, 'states' | 'script'>): string[] {
+  const markup = [...states.map((state) => state.html), script].join('\n')
+  const values = [
+    ...[...markup.matchAll(CLASS_ATTR)].map((match) => match[1] ?? match[2] ?? match[3] ?? ''),
+    ...CLASS_SET.flatMap((pattern) =>
+      [...script.matchAll(pattern)].flatMap(([, code = '']) => literals(code)),
+    ),
+  ]
+  return [...new Set(values.flatMap(names))]
+}
+
 const decode = (value: string) =>
   value.replace(/&(quot|#39|lt|gt|amp);/g, (all, name: string) => ENTITIES[name] ?? all)
 
