@@ -1,4 +1,4 @@
-// pnpm mockup build <source.html> <out.html> [--ref origin/main] [--site berghald]
+// pnpm mockup build <name>.src.html <name>.html [--ref origin/main] [--site berghald]
 // pnpm mockup check <folder> [--widths 390,1280] [--out <dir>] [--save-round]
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util'
 import { buildMockup } from './build'
 import { checkFolder, formatReport } from './check'
 
-const USAGE = `pnpm mockup build <source.html> <out.html> [--ref origin/main] [--site berghald]
+const USAGE = `pnpm mockup build <name>.src.html <name>.html [--ref origin/main] [--site berghald]
 pnpm mockup check <folder> [--widths 390,1280] [--out <dir>] [--save-round]`
 
 const { values, positionals } = parseArgs({

@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { buildMockup } from './build'
 import { usedClasses } from './source'
-import { classSelectors, inlineAssets } from './theme'
+import { classSelectors, gitShow, inlineAssets } from './theme'
 
 const dir = mkdtempSync(join(tmpdir(), 'mockup-build-'))
 afterAll(() => {
@@ -54,34 +54,46 @@ describe('site classes', () => {
     ])
   })
 
-  it('reads the classes of the markup and of the script', () => {
-    const script = `el.innerHTML = \`<b class="alpha \${on ? 'beta' : ''}">\`
-      el.classList.add('gamma', "delta")
-      el.className = done ? 'eps' : 'zeta'
-      if (el.className === 'compared') el.dataset.class = 'data'`
-    const states = [
-      { id: 'a', title: 'A', label: 'A', html: `<p class='eta  theta' data-class="no">` },
-    ]
-    const used = usedClasses({ states, script })
-    for (const name of ['alpha', 'beta', 'gamma', 'delta', 'eps', 'zeta', 'eta', 'theta']) {
-      expect(used).toContain(name)
-    }
-    for (const name of ['compared', 'data', 'no']) expect(used).not.toContain(name)
+  const used = (html: string, script = '') =>
+    usedClasses({ states: [{ id: 'a', title: 'A', label: 'A', html }], script }).sort()
+
+  it('reads the classes of the markup', () => {
+    const html = `<p class='alpha  beta' data-class="no"><p CLASS=gamma><p class="delta">`
+    expect(used(html)).toEqual(['alpha', 'beta', 'delta', 'gamma'])
+  })
+
+  it.each([
+    [`el.classList.add(\n  'alpha',\n  "beta",\n)`, ['alpha', 'beta']],
+    [`el.classList.replace('alpha', 'beta')`, ['alpha', 'beta']],
+    [`el.classList.toggle('alpha', state === 'no')`, ['alpha']],
+    [`el.setAttribute('class', 'alpha beta')`, ['alpha', 'beta']],
+    [`h('p', { className: 'alpha' })`, ['alpha']],
+    [`el.className = kind === 'no'\n  ? 'alpha'\n  : 'beta'`, ['alpha', 'beta']],
+    [`el.className = \`alpha \${done ? 'beta' : ''}\``, ['alpha', 'beta']],
+    [`el.innerHTML = \`<b class="alpha \${done ? 'beta' : ''}">\``, ['alpha', 'beta']],
+    [`el.innerHTML = '<b class="alpha ' + (done ? 'beta' : '') + '">'`, ['alpha', 'beta']],
+    [`el.innerHTML = "<b class=\\"alpha\\">"`, ['alpha']],
+    [`if (el.className === 'no') el.dataset.class = 'no'`, []],
+  ])('reads the classes a script sets: %s', (script, expected) => {
+    expect(used('', script)).toEqual(expected)
   })
 
   it("names the mock-up's classes that the site styles, and only those", async () => {
+    // Whatever the site styles at the time: a renamed class must not fail the kit.
+    const styled = [...classSelectors(gitShow('HEAD', 'sites/berghald/app/app.css'))].sort()
+    const [inMarkup = '', inStyle = '', inScript = '', commented = ''] = styled
     const source = join(dir, 'clash.html')
     writeFileSync(
       source,
-      `<style>.opt { color: red }</style>
+      `<style>.${inStyle} { color: red }</style>
       <template data-state="a" data-title="A" data-label="My reading">
-        <!-- <p class="lead"> -->
-        <ol class="vs next"><li class="vs-card mt-2 invented">Hæ</li></ol>
+        <!-- <p class="${commented}"> -->
+        <ol class="vs ${inMarkup}"><li class="vs-card mt-2 invented">Hæ</li></ol>
       </template>
-      <script>document.querySelector('li').classList.add('btn')</script>`,
+      <script>document.querySelector('li').classList.add('${inScript}')</script>`,
     )
     const built = await buildMockup({ source, out: join(dir, 'clash-out.html'), ref: 'HEAD' })
-    expect(built.clashes).toEqual(['btn', 'next', 'opt'])
+    expect(built.clashes).toEqual([inMarkup, inStyle, inScript])
   })
 })
 
