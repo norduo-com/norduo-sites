@@ -24,6 +24,23 @@ const TEMPLATE = new RegExp(`<template\\b${ATTRS}>([\\s\\S]*?)</template>`, 'gi'
 const ENTITIES: Record<string, string> = { quot: '"', '#39': "'", lt: '<', gt: '>', amp: '&' }
 const WELL_FORMED = /^(\s+[\w-]+(\s*=\s*("[^"]*"|'[^']*'|[^\s"'=<>`]+))?(?=\s|\/|$))*\s*\/?$/
 
+const CLASS_ATTR = /(?<![\w.-])class\s*=\s*(?:"([^"]*)"|'([^']*)')/g
+const CLASS_SET = /\bclass(?:Name\s*\+?=(?!=)|List\.(?:add|toggle|replace)\()([^;\n]*)/g
+const STRING = /(["'`])((?:(?!\1)[^\n])*)\1/g
+
+/** The class names the mock-up puts on elements: in its markup, or set by its script. */
+export function usedClasses({ states, script }: Pick<Source, 'states' | 'script'>): string[] {
+  const markup = [...states.map((state) => state.html), script].join('\n')
+  const values = [
+    ...[...markup.matchAll(CLASS_ATTR)].map((match) => match[1] ?? match[2] ?? ''),
+    ...[...script.matchAll(CLASS_SET)].flatMap(([, rest = '']) =>
+      [...rest.matchAll(STRING)].map((match) => match[2] ?? ''),
+    ),
+  ]
+  // Quotes and braces too: `class="a ${on ? 'b' : ''}"` in a script.
+  return [...new Set(values.flatMap((value) => value.split(/[\s'"`{}$?()]+/)).filter(Boolean))]
+}
+
 const decode = (value: string) =>
   value.replace(/&(quot|#39|lt|gt|amp);/g, (all, name: string) => ENTITIES[name] ?? all)
 

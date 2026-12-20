@@ -136,6 +136,27 @@ test('what only looks like a defect passes', async () => {
   expect(report.problems).toEqual([])
 })
 
+test('a box that scrolls sideways is noted from 1280 wide', async () => {
+  const box = (content: number, style = 'overflow-x:auto') =>
+    `<div style="${style};width:300px"><p style="width:${content}px">Dálkur</p></div>`
+  const { check } = folder({
+    'wide.html': `<meta charset="utf-8">${box(500)}`,
+    'fits.html': `<meta charset="utf-8">${box(200)}`,
+    'unseen.html': `<meta charset="utf-8"><p>Hæ</p><div aria-hidden="true">${box(500)}</div>`,
+  })
+  const notes = async (width: number) => {
+    const report = await check({ widths: [width] })
+    expect(report.problems).toEqual([])
+    return report.notes.filter((line) => line.includes('scroll:'))
+  }
+  for (const width of [1280, 1600]) {
+    expect(await notes(width)).toEqual([
+      `wide.html: scroll: <div> "Dálkur" holds 200px more than its width [${width}px]`,
+    ])
+  }
+  expect(await notes(1279)).toEqual([])
+})
+
 test('a missing file and a socket are found', async () => {
   const { check } = folder({
     'file.html': '<p>Hæ</p><link rel="stylesheet" href="gone.css"><script src="gone.js"></script>',

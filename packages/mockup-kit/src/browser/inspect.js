@@ -142,5 +142,14 @@
   if (root.scrollWidth > width + 1) {
     problems.add(`overflow: the page scrolls sideways by ${root.scrollWidth - width}px`)
   }
-  return { text, problems: [...problems] }
+  // A box that scrolls sideways is not a defect, but from laptop width it often hides a column.
+  const notes = []
+  if (window.innerWidth >= 1280) {
+    for (const el of document.body.querySelectorAll('*')) {
+      if (!/auto|scroll/.test(style(el).overflowX) || !el.clientWidth || hidden(el)) continue
+      const more = el.scrollWidth - el.clientWidth
+      if (more > 1) notes.push(`scroll: ${describe(el)} holds ${more}px more than its width`)
+    }
+  }
+  return { text, problems: [...problems], notes }
 })()

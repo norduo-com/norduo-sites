@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { buildMockup } from './build'
-import { inlineAssets } from './theme'
+import { usedClasses } from './source'
+import { classSelectors, inlineAssets } from './theme'
 
 const dir = mkdtempSync(join(tmpdir(), 'mockup-build-'))
 afterAll(() => {
@@ -27,6 +28,60 @@ describe('buildMockup', () => {
     const built = readFileSync(join(dir, 'new/out.html'), 'utf8')
     expect(built).toContain('--color-fuchsia-500:')
     expect(built).toContain('data-\\\\[on\\\\=true\\\\]')
+  })
+})
+
+describe('site classes', () => {
+  it('reads class selectors only, past comments, strings and at-rules', () => {
+    const css = `@import 'tailwindcss';
+      @source '../**/*.tsx';
+      /* The page's {.commented} rule. */
+      @utility boxed { width: 0.5px; }
+      @layer components {
+        .alpha, ul.beta > .gamma:hover, .delta[data-x='.quoted']::after { margin: .5em }
+        .eps { background: url("a.svg{.inside}") ; transition: color 0.2s }
+        @media (min-width: 1.5px) { .zeta &.eta { gap: var(--a.b) } }
+      }
+      @keyframes k { 0.5% { opacity: 0 } }`
+    expect([...classSelectors(css)].sort()).toEqual([
+      'alpha',
+      'beta',
+      'delta',
+      'eps',
+      'eta',
+      'gamma',
+      'zeta',
+    ])
+  })
+
+  it('reads the classes of the markup and of the script', () => {
+    const script = `el.innerHTML = \`<b class="alpha \${on ? 'beta' : ''}">\`
+      el.classList.add('gamma', "delta")
+      el.className = done ? 'eps' : 'zeta'
+      if (el.className === 'compared') el.dataset.class = 'data'`
+    const states = [
+      { id: 'a', title: 'A', label: 'A', html: `<p class='eta  theta' data-class="no">` },
+    ]
+    const used = usedClasses({ states, script })
+    for (const name of ['alpha', 'beta', 'gamma', 'delta', 'eps', 'zeta', 'eta', 'theta']) {
+      expect(used).toContain(name)
+    }
+    for (const name of ['compared', 'data', 'no']) expect(used).not.toContain(name)
+  })
+
+  it("names the mock-up's classes that the site styles, and only those", async () => {
+    const source = join(dir, 'clash.html')
+    writeFileSync(
+      source,
+      `<style>.opt { color: red }</style>
+      <template data-state="a" data-title="A" data-label="My reading">
+        <!-- <p class="lead"> -->
+        <ol class="vs next"><li class="vs-card mt-2 invented">Hæ</li></ol>
+      </template>
+      <script>document.querySelector('li').classList.add('btn')</script>`,
+    )
+    const built = await buildMockup({ source, out: join(dir, 'clash-out.html'), ref: 'HEAD' })
+    expect(built.clashes).toEqual(['btn', 'next', 'opt'])
   })
 })
 

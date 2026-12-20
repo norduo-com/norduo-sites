@@ -32,6 +32,12 @@ if (command === 'build' && first && second) {
     ...(values.site && { site: values.site }),
   })
   console.log(`${out}: ${built.states} states, theme at ${built.commit}`)
+  if (built.clashes.length > 0) {
+    const names = built.clashes.map((name) => `.${name}`).join(', ')
+    console.warn(
+      `Warning: the site's public CSS also styles ${names}. Rename in the mock-up, unless you mean the site's look.`,
+    )
+  }
 } else if (command === 'check' && first) {
   const report = await checkFolder({
     dir: path(first),
