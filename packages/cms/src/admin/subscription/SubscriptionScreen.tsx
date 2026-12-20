@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { SubscriptionView } from '../../subscription'
 import { type AdminApi, ApiError } from '../api'
+import { Loading } from '../Loading'
 import { PageHead } from '../PageHead'
 import { Cards } from './Cards'
 import { DevStates } from './DevStates'
@@ -76,7 +77,7 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
           {error === 'failed' ? t('errors.loadFailed') : t(`subscription.${error}`)}
         </p>
       )}
-      {!view && !error && <p>{t('list.loading')}</p>}
+      {!view && !error && <Loading />}
 
       {view && (
         <>

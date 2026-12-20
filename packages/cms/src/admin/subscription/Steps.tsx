@@ -1,20 +1,23 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { DunningSteps, SubscriptionView } from '../../subscription'
+import { Icon } from '../Icon'
 import { day } from './format'
 
-type Mark = 'failed' | 'next' | 'waiting' | 'closed'
+type Mark = 'failed' | 'next' | 'waiting' | 'closing' | 'closed'
 
 const marks: Record<Mark, string> = {
-  failed: 'bg-red-100 text-red-800',
-  next: 'bg-neutral-900 text-white',
-  waiting: 'bg-neutral-200 text-neutral-700',
-  closed: 'bg-red-800 text-white',
+  failed: 'vs-mark-failed',
+  next: 'vs-mark-next',
+  waiting: '',
+  closing: 'vs-mark-closing',
+  closed: 'vs-mark-closed',
 }
 
 interface Step {
   mark: Mark
-  symbol: string
+  symbol: ReactNode
   title: string
   note: string
 }
@@ -30,49 +33,41 @@ export function Steps({ view, steps }: { view: SubscriptionView; steps: DunningS
   const list: Step[] = [
     ...steps.tries.map((s, i): Step => ({
       mark: s.state === 'planned' ? 'waiting' : s.state,
-      symbol: s.state === 'failed' ? '✕' : String(i + 1),
+      symbol: s.state === 'failed' ? <Icon name="close" size={14} /> : i + 1,
       title: text('try', { n: i + 1 }),
       note: `${day(t, s.date)} · ${text(s.state)}`,
     })),
     {
       mark: locked ? 'failed' : 'waiting',
-      symbol: '!',
+      symbol: <Icon name="mail" size={14} />,
       title: text('warning'),
       note: `${day(t, steps.warningOn)} · ${text('warningNote')}`,
     },
     {
-      mark: locked ? 'closed' : 'waiting',
-      symbol: '●',
+      mark: locked ? 'closed' : 'closing',
+      symbol: <Icon name="lock" size={14} />,
       title: text(locked ? 'locked' : 'lock'),
       note: `${day(t, steps.lockOn)} · ${text('lockNote')}`,
     },
   ]
 
   return (
-    <section
-      aria-labelledby="steps-heading"
-      className="gap-3 bg-white flex flex-col rounded-card p-tp"
-    >
+    <section aria-labelledby="steps-heading" className="vs-card">
       <div>
-        <h2 id="steps-heading" className="text-xl">
-          {text('title')}
-        </h2>
-        <p className="text-sm text-neutral-600">
+        <h2 id="steps-heading">{text('title')}</h2>
+        <p className="text-sm text-vs-muted">
           {text(locked ? 'hintLocked' : retrying ? 'hintRetry' : 'hintLast')}
         </p>
       </div>
-      <ol className="gap-3 flex flex-col">
+      <ol className="flex flex-col">
         {list.map((step) => (
-          <li key={step.title} className="gap-3 flex items-start">
-            <span
-              aria-hidden="true"
-              className={`size-8 text-sm font-semibold flex shrink-0 items-center justify-center rounded-full ${marks[step.mark]}`}
-            >
+          <li key={step.title} className="vs-step">
+            <span aria-hidden="true" className={`vs-mark ${marks[step.mark]}`}>
               {step.symbol}
             </span>
-            <span className="flex flex-col">
+            <span className="pt-1 flex flex-col">
               <span className="font-medium">{step.title}</span>
-              <span className="text-sm text-neutral-600">{step.note}</span>
+              <span className="text-sm text-vs-muted">{step.note}</span>
             </span>
           </li>
         ))}

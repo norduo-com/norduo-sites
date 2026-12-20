@@ -89,6 +89,8 @@ export interface SubscriptionView {
   /** ISK per DKK for approximate amounts not tied to an invoice; null when unknown. */
   iskRate: number | null
   billingEmail: string
+  /** Who is billed, as printed on the card picture. */
+  holder: string
   planMonths: PlanMonths
   /** A change of plan, taking effect at the next payment. */
   pendingPlanMonths: PlanMonths | null

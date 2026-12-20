@@ -140,7 +140,16 @@ export default defineCms({
       equipment: 'truck',
       settings: 'gear',
     },
-    menu: ['projects', 'media', 'services', 'team', 'equipment', 'pages', 'settings'],
+    menu: [
+      'projects',
+      'media',
+      'services',
+      'team',
+      'equipment',
+      'pages',
+      'subscription',
+      'settings',
+    ],
     shortcuts: [
       { name: 'newProject', to: 'projects/_new' },
       { name: 'media', to: 'media' },

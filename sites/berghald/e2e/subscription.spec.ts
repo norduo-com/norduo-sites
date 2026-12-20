@@ -1,5 +1,5 @@
 import { SEED_EDITOR, type SeedState } from '@norduo/billing/seed'
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { seedBilling } from '../scripts/billing-local'
 
@@ -50,6 +50,20 @@ test('an active subscription: the next payment line by line, cards and invoices'
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   )
   expect(overflow).toBe(0)
+})
+
+test("the next payment and the main card take the site's fills", async ({ page }) => {
+  const fill = (locator: Locator) =>
+    locator.evaluate((element) => getComputedStyle(element).backgroundImage)
+
+  await open(page, 'active')
+  const card = region(page, 'Greiðslukort').getByRole('group', { name: 'Aðalkort', exact: true })
+  await expect(card).toContainText('Prufufyrirtækið ehf.')
+  expect(await fill(region(page, 'Næsta greiðsla'))).toContain('gradient')
+  expect(await fill(card)).toContain('gradient')
+
+  await open(page, 'failed1')
+  expect(await fill(region(page, 'Greiðsla sem mistókst'))).toContain('gradient')
 })
 
 test('the payment history shows every status without scrolling sideways', async ({ page }) => {

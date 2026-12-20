@@ -175,6 +175,7 @@ export async function subscriptionView(
     currency: 'DKK',
     iskRate: owed?.iskRate ?? invoiceRows.find((i) => i.iskRate !== null)?.iskRate ?? null,
     billingEmail: client.billingEmail,
+    holder: client.name,
     planMonths: asPlan(sub.planMonths),
     pendingPlanMonths: sub.pendingPlanMonths === null ? null : asPlan(sub.pendingPlanMonths),
     nextChargeOn: sub.nextChargeOn,

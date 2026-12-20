@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import type { SubscriptionDiscount, SubscriptionView } from '../../subscription'
+import { Icon } from '../Icon'
 import { dkk } from './format'
 
 /** Discounts and credits from Norduo; nothing when there are none. */
@@ -32,6 +33,8 @@ export function Perks({ view }: { view: SubscriptionView }) {
         note: terms(d),
         amount: d.kind === 'percent' ? `−${String(d.value)}%` : dkk(-d.value),
         tag: text(done ? 'done' : 'active'),
+        tagTone: done ? '' : 'vs-badge-ok',
+        icon: 'tag' as const,
       }
     }),
     ...credits.map((c) => {
@@ -43,34 +46,33 @@ export function Perks({ view }: { view: SubscriptionView }) {
         note: c.label,
         amount: dkk(-c.amount),
         tag: text(c.used ? 'creditUsed' : next ? 'creditNext' : 'creditUnused'),
+        tagTone: !c.used && next ? 'vs-badge-info' : '',
+        icon: 'gift' as const,
       }
     }),
   ]
 
   return (
-    <section
-      aria-labelledby="perks-heading"
-      className="gap-3 bg-white flex flex-col rounded-card p-tp"
-    >
+    <section aria-labelledby="perks-heading" className="vs-card">
       <div>
-        <h2 id="perks-heading" className="text-xl">
-          {text('title')}
-        </h2>
-        <p className="text-sm text-neutral-600">{text('intro')}</p>
+        <h2 id="perks-heading">{text('title')}</h2>
+        <p className="text-sm text-vs-muted">{text('intro')}</p>
       </div>
-      <ul className="gap-2 flex flex-col">
+      <ul className="gap-3 flex flex-col">
         {rows.map((row) => (
-          <li
-            key={row.key}
-            className="gap-3 bg-neutral-50 flex items-center justify-between rounded-img p-cp"
-          >
-            <span className="min-w-0 flex flex-col">
+          <li key={row.key} className="vs-perk">
+            <span
+              className={`vs-perk-tile ${row.icon === 'gift' ? 'vs-perk-tile-info' : ''}`.trim()}
+            >
+              <Icon name={row.icon} />
+            </span>
+            <span className="min-w-0 flex flex-1 flex-col">
               <span className="font-medium">{row.title}</span>
-              <span className="text-sm text-neutral-600">{row.note}</span>
+              <span className="text-sm text-vs-muted">{row.note}</span>
             </span>
             <span className="gap-1 flex flex-col items-end">
-              <span className="whitespace-nowrap">{row.amount}</span>
-              <span className="rounded-md bg-neutral-200 px-2 py-0.5 text-xs">{row.tag}</span>
+              <span className="text-lg font-medium whitespace-nowrap">{row.amount}</span>
+              <span className={`vs-badge ${row.tagTone}`.trim()}>{row.tag}</span>
             </span>
           </li>
         ))}

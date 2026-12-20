@@ -59,7 +59,7 @@ export function DevStates({ onSeeded }: { onSeeded: () => void }) {
   }
 
   return (
-    <div className="gap-3 border-amber-500 bg-amber-50 px-4 py-2 text-sm text-amber-900 flex flex-wrap items-center rounded-img border border-dashed">
+    <div className="vs-dashed gap-3 px-3 py-2 text-sm text-vs-muted flex flex-wrap items-center rounded-img">
       <label htmlFor={id} className="font-medium">
         {t('subscription.dev.label')}
       </label>

@@ -1,14 +1,15 @@
 import { useTranslation } from 'react-i18next'
 
 import type { AmountLine, SubscriptionCard, SubscriptionView } from '../../subscription'
+import { Icon } from '../Icon'
 import { day, daysUntil, dkk, isk, isSingular } from './format'
 
 type Tone = 'plain' | 'feature' | 'danger'
 
 const tones: Record<Tone, string> = {
-  plain: 'border-2 border-dashed border-neutral-300 bg-white',
-  feature: 'bg-neutral-900 text-white',
-  danger: 'bg-red-800 text-white',
+  plain: 'vs-pay-plain vs-dashed',
+  feature: 'vs-feature',
+  danger: 'vs-feature-danger',
 }
 
 interface Words {
@@ -103,14 +104,11 @@ export function NextPayment({ view }: { view: SubscriptionView }) {
   })()
 
   return (
-    <section
-      aria-label={words.kicker}
-      className={`gap-6 flex flex-wrap items-center justify-between rounded-card p-tp ${tones[words.tone]}`}
-    >
-      <div className="gap-1 min-w-0 flex flex-col">
-        <p className="text-sm font-medium tracking-widest uppercase">{words.kicker}</p>
-        <p className="text-3xl font-light">{words.heading}</p>
-        {words.note && <p className="text-sm">{words.note}</p>}
+    <section aria-label={words.kicker} className={`vs-pay ${tones[words.tone]}`}>
+      <div className="vs-pay-text">
+        <p className="vs-pay-kicker">{words.kicker}</p>
+        <p className="vs-pay-date">{words.heading}</p>
+        {words.note && <p className="vs-pay-note">{words.note}</p>}
       </div>
       {payment && <Amount view={view} />}
     </section>
@@ -133,33 +131,40 @@ function Amount({ view }: { view: SubscriptionView }) {
       ? t(`subscription.line.${String(line.months)}`, { date: day(t, line.from, true) })
       : line.label
 
+  const cardPill = (
+    <span className="vs-pay-card">
+      <Icon name="card" size={16} />
+      {cardText}
+    </span>
+  )
+
   if (payment.lines.length === 1) {
     return (
-      <div className="gap-1 flex flex-col items-start">
-        <p className="text-4xl font-light">{dkk(payment.total)}</p>
-        {approx && <p className="text-sm">{approx}</p>}
-        <p className="bg-white/15 px-3 py-1 text-sm rounded-full">{cardText}</p>
+      <div className="vs-pay-amount">
+        <p className="vs-pay-total">{dkk(payment.total)}</p>
+        {approx && <p className="vs-pay-note">{approx}</p>}
+        <p>{cardPill}</p>
       </div>
     )
   }
 
   return (
-    <div className="gap-2 bg-white/10 px-5 py-4 text-sm min-w-64 flex flex-col rounded-img">
-      <ul className="gap-1 flex flex-col">
+    <div className="vs-bill">
+      <ul className="gap-2 flex flex-col">
         {payment.lines.map((line, i) => (
-          <li key={i} className="gap-4 flex justify-between">
+          <li key={i}>
             <span>{lineText(line)}</span>
             <span className="whitespace-nowrap">{dkk(line.amount)}</span>
           </li>
         ))}
       </ul>
-      <p className="gap-4 border-white/30 pt-2 flex items-baseline justify-between border-t">
+      <p className="vs-bill-total">
         <span>{t(`subscription.panel.${state === 'locked' ? 'due' : 'total'}`)}</span>
-        <span className="text-3xl font-light">{dkk(payment.total)}</span>
+        <span>{dkk(payment.total)}</span>
       </p>
-      <p className="gap-3 flex flex-wrap items-center justify-between">
+      <p className="vs-bill-foot">
         <span>{approx}</span>
-        <span>{cardText}</span>
+        {cardPill}
       </p>
     </div>
   )

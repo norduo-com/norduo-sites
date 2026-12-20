@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import type { SubscriptionView } from '../../subscription'
+import { Icon } from '../Icon'
 import { day, expiry } from './format'
 
 /** The cards on file, main one first, and the consent behind them. */
@@ -13,62 +14,73 @@ export function Cards({ view }: { view: SubscriptionView }) {
   const expires = (month: number, year: number) => text('expires', { exp: expiry(month, year) })
 
   return (
-    <section
-      aria-labelledby="cards-heading"
-      className="gap-3 bg-white flex flex-col rounded-card p-tp"
-    >
-      <h2 id="cards-heading" className="text-xl">
-        {text('title')}
-      </h2>
+    <section aria-labelledby="cards-heading" className="vs-card">
+      <h2 id="cards-heading">{text('title')}</h2>
 
       {main ? (
-        <div className="max-w-80 bg-neutral-900 p-5 text-white flex aspect-[1.586] w-full flex-col justify-between rounded-img">
-          <p className="flex items-center justify-between">
-            <span className="bg-white/20 px-2 py-0.5 text-xs font-semibold rounded-full">
+        <div role="group" aria-label={text('main')} className="vs-cardface vs-feature">
+          <p className="gap-3 flex items-center justify-between">
+            <span className="vs-cardface-pill">
+              <Icon name="check" size={13} />
               {text('main')}
             </span>
-            <span className="font-semibold">{main.brand}</span>
+            <span className="font-semibold tracking-wider">{main.brand}</span>
           </p>
-          <p className="text-xl tracking-widest">•••• {main.last4}</p>
-          <p className="text-sm">{expires(main.expMonth, main.expYear)}</p>
+          <p className="text-xl tracking-widest">•••• •••• •••• {main.last4}</p>
+          <p className="gap-3 text-sm flex justify-between">
+            <span className="min-w-0 truncate">{view.holder}</span>
+            <span aria-hidden="true">{expiry(main.expMonth, main.expYear)}</span>
+            <span className="sr-only">{expires(main.expMonth, main.expYear)}</span>
+          </p>
         </div>
       ) : (
-        <p className="max-w-80 border-neutral-300 text-sm text-neutral-600 flex aspect-[1.586] w-full items-center justify-center rounded-img border-2 border-dashed">
+        <p className="vs-cardface vs-cardface-none vs-dashed">
+          <Icon name="card" size={28} />
           {text('none')}
         </p>
       )}
 
       {others.length > 0 && (
         <div className="gap-2 flex flex-col">
-          <h3 className="text-sm text-neutral-600">{text('others')}</h3>
+          <h3 className="text-vs-muted">{text('others')}</h3>
           <ul className="gap-2 flex flex-col">
             {others.map((card) => (
-              <li
-                key={card.id}
-                className="border-neutral-200 px-3 py-2 flex flex-col rounded-img border"
-              >
-                <span className="text-sm font-medium">
-                  {card.brand} •••• {card.last4}
+              <li key={card.id} className="vs-cardrow">
+                <span className="vs-cardrow-tile">
+                  <Icon name="card" size={18} />
                 </span>
-                <span className="text-xs text-neutral-600">
-                  {expires(card.expMonth, card.expYear)}
+                <span className="min-w-0 flex flex-col">
+                  <span className="text-sm font-medium">
+                    {card.brand} •••• {card.last4}
+                  </span>
+                  <span className="text-xs text-vs-muted">
+                    {expires(card.expMonth, card.expYear)}
+                  </span>
                 </span>
               </li>
             ))}
           </ul>
-          <p className="text-sm text-neutral-600">{text('order')}</p>
+          <p className="vs-help">{text('order')}</p>
         </div>
       )}
 
       {view.consent && (
-        <p className="bg-neutral-50 text-sm rounded-img p-cp">
-          {text('consent', {
-            date: day(t, view.consent.at, true),
-            version: view.consent.termsVersion,
-          })}
+        <p className="vs-consent">
+          <Icon name="check" size={16} />
+          <span>
+            {text('consent', {
+              date: day(t, view.consent.at, true),
+              version: view.consent.termsVersion,
+            })}
+          </span>
         </p>
       )}
-      <p className="text-sm text-neutral-600">{text('safe')}</p>
+      <p className="vs-help gap-3 flex">
+        <span className="shrink-0">
+          <Icon name="shield" size={18} />
+        </span>
+        <span>{text('safe')}</span>
+      </p>
     </section>
   )
 }
