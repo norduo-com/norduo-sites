@@ -14,7 +14,7 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 - Spacing and radius come from the tokens in `docs/spacing-system.md`; `pnpm lint` flags arbitrary values in sites.
 - Before building or changing Berghald UI (colours, type, sections, buttons, motion), read `sites/berghald/DESIGN.md`.
 - Before building or changing Vefstjórn UI, read `packages/cms/DESIGN.md`.
-- Before making a design mock-up, prototype or email design, read `docs/agents/design-mockups.md`.
+- Before making a design mock-up, prototype or email design, or building a screen from one, read `docs/agents/design-mockups.md`.
 
 ## Commands
 
@@ -23,13 +23,14 @@ pnpm check                              # lint + typecheck + unit tests, all pac
 pnpm --filter berghald dev              # site at :5173, admin at /vefstjorn
 pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then the production-mode smoke (e2e-production/)
 pnpm --filter @norduo/cms test:coverage # coverage report for the CMS (reported only, no threshold)
+pnpm --filter @norduo/mockup-kit test:e2e # the mock-up kit's in-page checker (pnpm check does not cover it)
 pnpm --filter berghald db:migrate:local
 pnpm --filter berghald db:migrate:preview # the PR-preview D1 (CI also runs it)
 pnpm --filter @norduo/cms db:generate   # after editing src/db/schema.ts
 UPDATE_CONTENT_SHAPE=1 pnpm --filter berghald test  # after adding fields to cms.config.ts
 ```
 
-Run `pnpm check` before calling work done, and the built-in `code-review` skill (not `mattpocock-skills:code-review`) against `main` before opening a PR. Every review of a diff also applies `CODING_STANDARDS.md`. Logs, R2, D1, the PR preview URL, getting past Access and the Cloudflare MCP: `docs/ops.md`. CI runs lint, typecheck, test and build only for affected packages (Turborepo `--affected`).
+Run `pnpm check` before calling work done. Before opening a PR, run `code-review medium origin/main` with the built-in `code-review` skill (not `mattpocock-skills:code-review`): a lower effort does not check the rules in this file, and a local `main` falls behind in worktrees. Every review of a diff also applies `CODING_STANDARDS.md`. Logs, R2, D1, the PR preview URL, getting past Access and the Cloudflare MCP: `docs/ops.md`. CI runs lint, typecheck, test and build only for affected packages (Turborepo `--affected`).
 
 ## Stack
 
