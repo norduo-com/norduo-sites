@@ -171,11 +171,11 @@ The first state that fits wins:
 
 | State     | Panel                 | Large line                | Right side            |
 | --------- | --------------------- | ------------------------- | --------------------- |
-| Ended     | dashed outline, plain | The site is closed        | Start again           |
 | Locked    | `feature-danger`      | Closed since a date       | What to pay to reopen |
+| Ended     | dashed outline, plain | The site is closed        | Start again           |
 | Cancelled | dashed outline, plain | Ends on a date            | Undo the cancellation |
-| No card   | dashed outline, plain | No payment scheduled      | Add a card            |
 | Failed    | `feature-danger`      | The date that failed      | Amount and card       |
+| No card   | dashed outline, plain | No payment scheduled      | Add a card            |
 | Active    | `feature`             | The next date, days to go | Amount and card       |
 
 An approximate amount in another currency may sit under the total, marked as approximate. It is for reference only.
