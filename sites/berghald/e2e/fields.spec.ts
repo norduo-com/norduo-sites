@@ -13,7 +13,7 @@ test('a project saves services, work period, year and rich text, and gets a slug
   await page.getByLabel('Heiti').fill(service)
   await page.getByRole('group', { name: 'Árstíðir', exact: true }).getByLabel('Sumar').check()
   await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByText('Vistað', { exact: true })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText('Vistað')
 
   const title = `Garður í Garðabæ ${id}`
   await page.goto('/vefstjorn/projects')
@@ -32,7 +32,7 @@ test('a project saves services, work period, year and rich text, and gets a slug
   await page.getByRole('button', { name: 'Feitletrað', exact: true }).click()
 
   await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByText('Vistað', { exact: true })).toBeVisible()
+  await expect(page.getByRole('status')).toHaveText('Vistað')
   await expect(page.getByText(`gardur-i-gardabae-${id}`, { exact: true })).toBeVisible()
 
   // The new item gets its own address, so a reload opens it again: everything comes back.

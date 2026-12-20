@@ -80,7 +80,8 @@ test('the English form has the Icelandic columns, and unsaved work in either lan
   const tab = (label: string) => page.getByRole('tab', { name: label, exact: true })
   const heiti = (panel: typeof english) =>
     panel.getByRole('textbox', { name: 'Heiti', exact: true })
-  const save = (panel: typeof english) => panel.getByRole('button', { name: 'Vista', exact: true })
+  // The save button says Vistað from a save until the next edit.
+  const save = (panel: typeof english) => panel.getByRole('button', { name: /^Vistað?$/ })
   /** Whether saving sits beside the first field (two columns) rather than below it. */
   const besideField = async (panel: typeof english) => {
     const field = await heiti(panel).boundingBox()
@@ -149,7 +150,8 @@ test('English edits kept across a switch are not lost when saving Icelandic move
   await expect(english.getByRole('status')).toContainText('Enska útgáfan breyttist á meðan')
   await expect(heiti).toHaveValue('Roller')
   await expect(async () => {
-    await english.getByRole('button', { name: 'Vista', exact: true }).click()
+    // "Vistað" once a try has gone through, should the check below have timed out first.
+    await english.getByRole('button', { name: /^Vistað?$/ }).click()
     await expect(english.getByRole('status')).toHaveText('Vistað', { timeout: 1500 })
   }).toPass()
   await expect(heiti).toHaveValue('Roller')

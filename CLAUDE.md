@@ -10,10 +10,11 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 - **Sites never share data.** Each site has its own Worker, D1 database and R2 bucket.
 - **Sites run on Cloudflare's free tier, with no paid server.** Mind the 10 ms CPU limit per request on Workers Free. The one exception is billing (`apps/billing`), which runs on Workers Paid; sites reach it only through a service binding, and it isn't deployed yet (`docs/ops.md`, Billing).
 - **Wording is Icelandic.** Use Icelandic for all user-facing text in the site and the admin. Code, comments and commit messages are in English.
-- **This is a public repo.** Never commit secrets, `.dev.vars`, client photos or personal data. Content lives in D1 and R2.
+- **This is a public repo.** Never commit secrets, `.dev.vars`, client photos or personal data. Content lives in D1 and R2. Test fixtures and examples use invented wording, never text from mock-ups or private folders. Private text removed from an unpushed commit needs that commit rewritten before pushing: a follow-up commit still publishes it. Git hooks refuse strings on a private list kept outside the repo, in staged changes and commit messages (`packages/config/check-private-strings.sh`); don't bypass them.
 - Spacing and radius come from the tokens in `docs/spacing-system.md`; `pnpm lint` flags arbitrary values in sites.
 - Before building or changing Berghald UI (colours, type, sections, buttons, motion), read `sites/berghald/DESIGN.md`.
 - Before building or changing Vefstjórn UI, read `packages/cms/DESIGN.md`.
+- Before making a design mock-up, prototype or email design, read `docs/agents/design-mockups.md`.
 
 ## Commands
 

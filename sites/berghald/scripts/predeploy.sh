@@ -2,7 +2,8 @@
 # Runs first in `deploy` and `deploy:preview`. Refuses to deploy a working copy or a build that
 # carries development mode (ENVIRONMENT=development), which turns off the Access check and the
 # page cache. `vite build` copies .dev.vars into build/server, so both are checked.
-# Exits 1 and says what to remove. Run from anywhere.
+# Exits 1 and says what to remove. Also warns, without failing, about a Turnstile test site key in a
+# production build. Run from anywhere.
 dir=$(dirname "$0")/..
 fail=0
 
@@ -22,6 +23,12 @@ config="$dir/build/server/wrangler.json"
 if [ -f "$config" ] && grep -Eq '"ENVIRONMENT" *: *"development"' "$config"; then
   echo "predeploy: the built Worker config sets ENVIRONMENT=development. Check wrangler.jsonc and rebuild."
   fail=1
+fi
+
+# Cloudflare's test keys pass or block every visitor. PR previews use one on purpose.
+if [ -f "$config" ] && ! grep -Eq '"targetEnvironment" *: *"preview"' "$config" &&
+  grep -Eq '"TURNSTILE_SITE_KEY" *: *"[123]x0{20}[A-F]{2}"' "$config"; then
+  echo "predeploy: WARNING: production has a Turnstile test site key. Put the widget's site key in wrangler.jsonc."
 fi
 
 exit $fail

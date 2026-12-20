@@ -184,7 +184,7 @@ describe('collection with drafts', () => {
       '/verkefni',
       'https://example.com/a',
       'mailto:a@example.com',
-      'tel:+3546918944',
+      'tel:+3545550100',
     ]) {
       const res = await call('POST', '/admin/content/equipment', {
         status: 'published',
@@ -207,11 +207,11 @@ describe('singletons', () => {
   it('go live on save, without drafts', async () => {
     const res = await call('PUT', '/admin/content/settings/settings', {
       status: 'draft',
-      data: { phone: '691 8944' },
+      data: { phone: '555 0100' },
     })
     expect(res.status).toBe(200)
     const saved = await call('GET', '/admin/content/settings/settings')
-    expect(await saved.json()).toMatchObject({ status: 'published', data: { phone: '691 8944' } })
+    expect(await saved.json()).toMatchObject({ status: 'published', data: { phone: '555 0100' } })
   })
 })
 
@@ -273,9 +273,9 @@ describe('listPublished (site loaders)', () => {
 describe('getSingleton and pageHeaders (site loaders)', () => {
   it('read a singleton, with English falling back to Icelandic', async () => {
     expect(await getSingleton(db.d1, cms, 'settings')).toBeNull()
-    await call('PUT', '/admin/content/settings/settings', { data: { phone: '691 8944' } })
+    await call('PUT', '/admin/content/settings/settings', { data: { phone: '555 0100' } })
     expect(await getSingleton(db.d1, cms, 'settings', { locale: 'en' })).toEqual({
-      phone: '691 8944',
+      phone: '555 0100',
     })
   })
 
