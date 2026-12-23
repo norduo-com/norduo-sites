@@ -22,31 +22,31 @@
   "dependencies": {
     "aws4fetch": "^1.0.20",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.19",
+    "hono": "^5.0.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261117.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@norduo/config": "workspace:*",
-    "@types/react": "^19.3.0",
-    "@vitest/coverage-v8": "5.1.0",
+    "@types/react": "^19.3.4",
+    "@vitest/coverage-v8": "5.1.2",
     "drizzle-kit": "^0.31.11",
-    "eslint": "^9.39.5",
-    "i18next": "27.2.2",
-    "jsdom": "31.0.1",
-    "miniflare": "5.20261116.0-beta",
+    "eslint": "^10.17.0",
+    "i18next": "27.2.16",
+    "jsdom": "31.3.0",
+    "miniflare": "5.20261216.0",
     "react": "^19.3.1",
-    "react-i18next": "18.0.3",
-    "sharp": "0.35.5",
-    "typescript": "~6.0.3",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.0"
+    "react-i18next": "18.0.4",
+    "sharp": "0.35.6",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
-    "i18next": "27.2.2",
+    "i18next": "27.2.16",
     "react": "^19.3.1",
-    "react-i18next": "18.0.3",
-    "sharp": "0.35.5"
+    "react-i18next": "18.0.4",
+    "sharp": "0.35.6"
   },
   "peerDependenciesMeta": {
     "sharp": {
