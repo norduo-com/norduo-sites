@@ -1,4 +1,5 @@
-import { missingLabels } from '@norduo/cms'
+import { missingLabels, unnamedLocales } from '@norduo/cms'
+import { vefstjornResources } from '@norduo/cms/admin'
 import { describe, expect, it } from 'vitest'
 
 import cms from '../cms.config'
@@ -14,6 +15,10 @@ function keysOf(node: object, prefix = ''): string[] {
 describe('translations', () => {
   it('have an Icelandic label for everything in cms.config.ts', () => {
     expect(missingLabels(cms, resources.is.cms)).toEqual([])
+  })
+
+  it('have an Icelandic name in Vefstjórn for each of the site’s languages', () => {
+    expect(unnamedLocales(cms, vefstjornResources.is)).toEqual([])
   })
 
   it('have the same public-site keys in Icelandic and English', () => {

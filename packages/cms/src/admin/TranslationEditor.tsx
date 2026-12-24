@@ -62,12 +62,6 @@ const machineKeys = (translations: Translations, name: string) =>
     .filter(([key, e]) => (key === name || key.startsWith(`${name}.`)) && e.state === 'machine')
     .map(([key]) => key)
 
-/** For a locale without a `locales.<code>` label: its name in Icelandic, as the admin is. */
-const languageName = (locale: string, display: string) => {
-  const name = new Intl.DisplayNames([display], { type: 'language' }).of(locale) ?? locale
-  return name.charAt(0).toUpperCase() + name.slice(1)
-}
-
 /**
  * The document editor with a language switch when the site has more than one locale and the
  * document has translatable fields. The default locale is edited in full; another locale only
@@ -111,7 +105,8 @@ export function LocalizedEditor(props: EditorProps) {
       }}
       className="vs-pill"
     >
-      {t(`locales.${l}`, { defaultValue: languageName(l, 'is') })}
+      {/* Without a name, the code. Not Intl: Chrome has no Icelandic data and answers in English. */}
+      {t(`locales.${l}`, { defaultValue: l.toUpperCase() })}
     </button>
   )
 
