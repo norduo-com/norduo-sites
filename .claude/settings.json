@@ -1,4 +1,7 @@
 {
+  "enabledPlugins": {
+    "model-advisor@claude-model-advisor": false
+  },
   "hooks": {
     "SessionStart": [
       {

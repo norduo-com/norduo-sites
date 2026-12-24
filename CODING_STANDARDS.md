@@ -25,6 +25,10 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 - **Outbound calls have a timeout.** Every `fetch` or binding call that can hang (Turnstile, email, translation, Access keys, Images) carries `AbortSignal.timeout(...)`, and a failure maps to a named reason that is logged and handled, not an unhandled rejection. (#117 brought the existing calls in line.)
 - **A `catch` is never silent.** `catch {}` needs a `console.warn` with a short code (see above), unless a comment says why the failure is expected.
 
+## Admin forms
+
+- **A response never overwrites input made after its request was sent.** Writing back after an `await` merges with the current form state, and is tested with a held response (as in `sites/berghald/e2e/typing-during-save.spec.ts`).
+
 ## Run mode
 
 - **One helper decides the run mode.** Development or production comes from `runMode` in `packages/cms/src/server/run-mode.ts`; nothing else compares `ENVIRONMENT`. Development mode is refused outside local dev (#116).

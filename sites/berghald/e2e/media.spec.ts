@@ -113,6 +113,19 @@ test('alt text is saved once and the Án lýsingar filter follows it', async ({ 
   await expect(card(page, filename)).toBeVisible()
   await page.reload()
   await expect(card(page, filename).getByLabel('Lýsing')).toHaveValue('Hlaðinn steinveggur')
+
+  // Under a filter it stays in, the button says Vistað until the text is edited again.
+  await filter.selectOption({ label: 'Ónotaðar' })
+  const saved = card(page, filename)
+  const save = saved.locator('button.vs-save')
+  const width = (await save.boundingBox())?.width
+  await saved.getByLabel('Lýsing').fill('Hlaðinn veggur')
+  await save.click()
+  await expect(save).toHaveAccessibleName('Vistað')
+  await expect(saved.getByRole('status')).toHaveText('Vistað')
+  expect((await save.boundingBox())?.width).toBe(width)
+  await saved.getByLabel('Lýsing').fill('Hlaðinn grjótveggur')
+  await expect(save).toHaveAccessibleName('Vista lýsingu')
 })
 
 test('library photos open full size, can be stepped through and closed three ways', async ({

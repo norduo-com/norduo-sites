@@ -93,8 +93,9 @@ The sidebar is 264px wide. A tag has a 6px radius.
 | Invalid     | `aria-invalid` gives a `danger` border; `vs-error` under the field                       |
 | Loading     | `Loading`: a ring spinner in a `role="status"` box that keeps the content's room         |
 | Empty       | One sentence in `muted` where the list would be, saying what is missing                  |
-| Busy        | The button is disabled and says what it is doing ("Vistar…")                             |
-| Saved       | A `role="status"` line by the button, `ok`; errors there in `danger`                     |
+| Busy        | The button is disabled and says what it is doing. A save button shows a spinner instead  |
+| Saved       | In the save button (`SaveButton`): `on` fill and "Vistað" with a check, until an edit    |
+| Save failed | A `role="status"` line by the button, `danger`. "Vistað" is read out from the same line  |
 | Load failed | A `role="alert"` sentence that says to try again                                         |
 | Confirm     | A `vs-box` in `danger-bg` or `warn-bg` in place, with the confirm and cancel buttons     |
 
@@ -143,6 +144,7 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 | `vs-loading` (`Loading`), `-card`, `-fill`, `-field`       | A spinner while data loads, sized to what replaces it |
 
 - Buttons are 44px tall (`-lg` 52, `-sm` 36) and lift 1px on hover.
+- Every button that saves a form is a `SaveButton`, and never adds a "saved" line of its own: a successful save must move nothing. Its form says "Vistað" in a `role="status"` element that is `sr-only` unless it holds an error.
 - Inputs are at least 46px tall.
 - Radios and checkboxes stay real inputs, restyled, so keyboards and screen readers work as before.
 - Icons are in `Icon.tsx` and are decoration: the control carries the name.

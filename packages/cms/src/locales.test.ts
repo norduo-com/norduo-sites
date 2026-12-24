@@ -139,10 +139,10 @@ describe('withFallback', () => {
   it('fills each untranslated field from the default locale', () => {
     expect(
       withFallback(
-        { title: 'Hellulögn', lead: 'Inngangur', phone: '691 8944' },
+        { title: 'Hellulögn', lead: 'Inngangur', phone: '555 0100' },
         { title: 'Paving', lead: '' },
       ),
-    ).toEqual({ title: 'Paving', lead: 'Inngangur', phone: '691 8944' })
+    ).toEqual({ title: 'Paving', lead: 'Inngangur', phone: '555 0100' })
   })
 
   it('uses the default locale when there is no translation at all', () => {

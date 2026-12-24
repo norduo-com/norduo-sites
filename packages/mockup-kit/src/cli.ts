@@ -1,0 +1,53 @@
+// pnpm mockup build <name>.src.html <name>.html [--ref origin/main] [--site berghald]
+// pnpm mockup check <folder> [--widths 390,1280] [--out <dir>] [--save-round]
+import { resolve } from 'node:path'
+import { parseArgs } from 'node:util'
+
+import { buildMockup } from './build'
+import { checkFolder, formatReport } from './check'
+
+const USAGE = `pnpm mockup build <name>.src.html <name>.html [--ref origin/main] [--site berghald]
+pnpm mockup check <folder> [--widths 390,1280] [--out <dir>] [--save-round]`
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    ref: { type: 'string' },
+    site: { type: 'string' },
+    out: { type: 'string' },
+    widths: { type: 'string' },
+    'save-round': { type: 'boolean' },
+  },
+})
+// pnpm runs the script from the repo root; paths are meant from where it was called.
+const path = (value: string) => resolve(process.env.INIT_CWD ?? process.cwd(), value)
+const [command, first, second] = positionals
+
+if (command === 'build' && first && second) {
+  const out = path(second)
+  const built = await buildMockup({
+    source: path(first),
+    out,
+    ...(values.ref && { ref: values.ref }),
+    ...(values.site && { site: values.site }),
+  })
+  console.log(`${out}: ${built.states} states, theme at ${built.commit}`)
+  if (built.clashes.length > 0) {
+    const names = built.clashes.map((name) => `.${name}`).join(', ')
+    console.warn(
+      `Warning: the site's public CSS also styles ${names}. Rename in the mock-up, unless you mean the site's look.`,
+    )
+  }
+} else if (command === 'check' && first) {
+  const report = await checkFolder({
+    dir: path(first),
+    ...(values.out && { out: path(values.out) }),
+    ...(values.widths && { widths: values.widths.split(',').map(Number) }),
+    saveRound: values['save-round'] ?? false,
+  })
+  console.log(formatReport(report))
+  if (report.errors.length + report.problems.length > 0) process.exitCode = 1
+} else {
+  console.error(USAGE)
+  process.exitCode = 1
+}
