@@ -448,6 +448,15 @@
     line-height: 1.5;
     resize: vertical;
   }
+  /* A small field for a short note, e.g. a photo's description: grows with its text. */
+  .vs-input.vs-input-sm {
+    min-height: 0;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    resize: none;
+    field-sizing: content;
+  }
   select.vs-input {
     appearance: none;
     padding-right: 44px;

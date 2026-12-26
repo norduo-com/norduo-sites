@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { type CmsConfig, PAGES_SCREEN } from '../define'
 import { VIDEO_TYPE } from '../gallery'
 import { collectionLabelKey, pageLabelKey, singletonLabelKey } from '../labels'
-import { imageUrl, videoUrl } from '../media'
+import { ALT_MAX, imageUrl, videoUrl } from '../media'
 import type { AdminMedia, MediaUseRef, MediaUses } from '../server'
 import { type AdminApi, ApiError, isConflict } from './api'
 import { Icon } from './Icon'
@@ -273,7 +273,12 @@ function MediaCard({
 }) {
   const { t } = useTranslation('vefstjorn')
   const altId = useId()
+  const countId = useId()
+  const tooLongId = useId()
   const [alt, setAlt] = useState(item.alt ?? '')
+  // Only a text saved under an older, longer limit can be over: it is shown whole and can't be
+  // saved until it is shortened.
+  const tooLong = alt.length > ALT_MAX
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   // Counts changes to the description, so one typed during a save isn't called saved.
@@ -395,22 +400,43 @@ function MediaCard({
         <label htmlFor={altId} className="vs-help">
           {t('media.alt')}
         </label>
-        <input
+        <textarea
           id={altId}
           value={alt}
-          maxLength={300}
+          rows={2}
+          maxLength={ALT_MAX}
+          aria-describedby={tooLong ? `${countId} ${tooLongId}` : countId}
+          aria-invalid={tooLong || undefined}
           onChange={(e) => {
-            setAlt(e.target.value)
+            // One line of text: pasted line breaks become spaces.
+            setAlt(e.target.value.replace(/\s*\n\s*/g, ' '))
             edits.current += 1
             setSaved(false)
           }}
-          className={inputClass}
+          onKeyDown={(e) => {
+            // Enter saves, as it did when this was a single-line field. Not while a save is
+            // running or when the key is held down: requestSubmit() skips the disabled button.
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              if (!busy && !e.repeat && !tooLong) e.currentTarget.form?.requestSubmit()
+            }
+          }}
+          className={`${inputClass} vs-input-sm`}
         />
+        <p id={countId} className={tooLong ? 'vs-error' : 'vs-help'}>
+          <span aria-hidden="true">{`${String(alt.length)}/${String(ALT_MAX)}`}</span>
+          <span className="sr-only">{t('media.altCount', { used: alt.length, max: ALT_MAX })}</span>
+        </p>
+        {tooLong && (
+          <p id={tooLongId} className="vs-error">
+            {t('media.altTooLong', { max: ALT_MAX })}
+          </p>
+        )}
         <div className="gap-2 flex flex-wrap items-center">
           <SaveButton
             state={saving ? 'saving' : saved ? 'saved' : 'idle'}
             label={t('media.saveAlt')}
-            disabled={busy}
+            disabled={busy || tooLong}
             className="vs-btn-sec vs-btn-sm"
           />
           <button

@@ -104,7 +104,11 @@ test('alt text is saved once and the Án lýsingar filter follows it', async ({ 
   const photo = card(page, filename)
   await expect(photo).toBeVisible()
   await expect(photo).toContainText('Ónotaðar')
+  await expect(photo.getByText('0/125', { exact: true })).toBeVisible()
   await photo.getByLabel('Lýsing').fill('Hlaðinn steinveggur')
+  await expect(photo.getByText('19/125', { exact: true })).toBeVisible()
+  // Screen readers get words rather than "19 slash 125".
+  await expect(photo.getByLabel('Lýsing')).toHaveAccessibleDescription('Stafir notaðir: 19 af 125')
   await photo.getByRole('button', { name: 'Vista lýsingu', exact: true }).click()
   // It has a description now, so it leaves this filter.
   await expect(card(page, filename)).toHaveCount(0)
@@ -126,6 +130,53 @@ test('alt text is saved once and the Án lýsingar filter follows it', async ({ 
   expect((await save.boundingBox())?.width).toBe(width)
   await saved.getByLabel('Lýsing').fill('Hlaðinn grjótveggur')
   await expect(save).toHaveAccessibleName('Vista lýsingu')
+})
+
+test('a description saved over the limit is shown whole and must be shortened to save', async ({
+  page,
+}) => {
+  await page.goto('/vefstjorn/media')
+  const filename = `${unique('hledsla')}.webp`
+  const id = await uploadPhoto(page, filename)
+  // The API refuses one this long, so it is put in the list as an older limit would have left it.
+  const long = 'a'.repeat(200)
+  await page.route('**/api/cms/admin/media', async (route) => {
+    const response = await route.fetch()
+    const items = (await response.json()) as { id: string; alt: string | null }[]
+    const json = items.map((i) => (i.id === id ? { ...i, alt: long } : i))
+    await route.fulfill({ response, json })
+  })
+  const patches: string[] = []
+  page.on('request', (r) => {
+    if (r.method() === 'PATCH') patches.push(r.url())
+  })
+  await page.reload()
+
+  const photo = card(page, filename)
+  const field = photo.getByLabel('Lýsing')
+  const save = photo.getByRole('button', { name: 'Vista lýsingu', exact: true })
+  await expect(field).toHaveValue(long)
+  await expect(photo.getByText('200/125', { exact: true })).toBeVisible()
+  await expect(field).toHaveAttribute('aria-invalid', 'true')
+  await expect(field).toHaveAccessibleDescription(/Hámarkið er 125 stafir/)
+  await expect(save).toBeDisabled()
+
+  // Editing takes off only what was deleted, and Enter doesn't send it either.
+  // The End key doesn't reach the end of a wrapped textarea on every platform.
+  await field.evaluate((el: HTMLTextAreaElement) => {
+    el.setSelectionRange(el.value.length, el.value.length)
+  })
+  await field.press('Backspace')
+  await expect(field).toHaveValue(long.slice(1))
+  await field.press('Enter')
+  await expect(save).toBeDisabled()
+  expect(patches).toEqual([])
+
+  await field.fill('Hlaðinn veggur')
+  await expect(field).not.toHaveAttribute('aria-invalid')
+  await save.click()
+  await expect(photo.getByRole('status')).toHaveText('Vistað')
+  expect(patches).toHaveLength(1)
 })
 
 test('library photos open full size, can be stepped through and closed three ways', async ({

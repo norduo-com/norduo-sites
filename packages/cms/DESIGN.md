@@ -132,6 +132,7 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 | `vs-btn`, `-sec`, `-danger`, `-danger-solid`, `-lg`, `-sm` | Buttons. One solid button per screen or card          |
 | `vs-link`, `-danger`                                       | A quiet action: move, remove, cancel                  |
 | `vs-input` (`inputClass`)                                  | Text fields, selects, textareas                       |
+| `vs-input-sm` (with `vs-input`)                            | Small textarea for a short note; grows with its text  |
 | `vs-label`, `vs-help`, `vs-error`                          | Around a field                                        |
 | `vs-fieldgrid`                                             | Fields side by side where there is room               |
 | `vs-search`                                                | A search field with its icon                          |
