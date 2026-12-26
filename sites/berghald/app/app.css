@@ -48,6 +48,11 @@ html:has([data-vefstjorn]) {
   --color-vs-info: #1f477f;
   --color-vs-danger: #a1332a;
   --color-vs-danger-bg: #f7e1de;
+  /* Áskrift's filled panels: the next payment and the card, then the unpaid ones. */
+  --vs-feature:
+    radial-gradient(55% 90% at 85% 10%, rgb(134 178 116 / 0.55) 0%, rgb(134 178 116 / 0) 70%),
+    linear-gradient(165deg, #4d7a47 0%, #2f5a36 55%, #1f3d27 100%);
+  --vs-feature-danger: linear-gradient(160deg, #8e2a22, #5e1b16);
 }
 
 @layer base {

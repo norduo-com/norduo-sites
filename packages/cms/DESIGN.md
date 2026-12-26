@@ -40,7 +40,13 @@ Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`). Never a hex value in
 | `ok`, `warn`, `info`   | green/orange/blue 900 | Birt, Drög and notices; each has a `-bg` (100) to sit on  |
 | `danger`, `danger-bg`  | red-700/100           | Deleting, errors                                          |
 
-The subscription screen needs one role that doesn't exist yet (**not built**): `feature` with `feature-ink`, the filled panel behind the next payment and the card picture. Default it to `ink` and white. A site may set a gradient, so apply it as a `background`, not a `background-color`.
+The subscription screen's filled panels are variables of their own, because a site may give them a gradient: they are backgrounds, not colours, so there is no `bg-vs-*` for them. Set them beside the colours.
+
+| Variable              | Default  | Behind                                |
+| --------------------- | -------- | ------------------------------------- |
+| `--vs-feature`        | `ink`    | The next payment and the card picture |
+| `--vs-feature-ink`    | white    | The text on `--vs-feature`            |
+| `--vs-feature-danger` | `danger` | A failed or locked payment (on white) |
 
 State never rests on colour alone: a tag says its state in words, and an error has a text message.
 
@@ -133,7 +139,7 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 | `vs-seg`                                                   | One of two or three (radios)                          |
 | `vs-pill`                                                  | Any of several (checkboxes), language tabs            |
 | `vs-rte`, `vs-tool`                                        | The rich text editor                                  |
-| `vs-badge`, `-ok`, `-warn`, `-info`                        | Tags                                                  |
+| `vs-badge`, `-ok`, `-warn`, `-info`, `-danger`             | Tags                                                  |
 | `vs-banner`, `-warn`, `-danger`                            | A notice above a screen's content                     |
 | `vs-box`                                                   | One item of a repeater, a confirmation inside a card  |
 | `vs-panel` + `vs-table`                                    | A table                                               |
@@ -153,7 +159,7 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 
 ## Áskrift
 
-The subscription screen (**not built**; [#201](https://github.com/norduo-com/norduo-sites/issues/201) onwards). Generic, turned on per site, with its data from billing. Norduo's card page, terms and emails are in [`apps/billing/DESIGN.md`](../../apps/billing/DESIGN.md).
+The subscription screen, in `src/admin/subscription`. Generic, turned on per site (`subscription: true`), with its data from billing. **Built, read only** ([#201](https://github.com/norduo-com/norduo-sites/issues/201)): the next payment, what happens next, the payment frequency, discounts and credits, history and cards, in the site's colours (its classes are under Áskrift in `theme.css`). **Not built:** everything below that acts (adding and managing cards, changing frequency, retrying, cancelling, PDFs), the overview banners and the menu dot. Norduo's card page, terms and emails are in [`apps/billing/DESIGN.md`](../../apps/billing/DESIGN.md).
 
 Order: `PageHead` ("Áskrift" and one sentence), the next-payment panel, "what happens next" while a payment is failing, then a main column (frequency, discounts and credits, history) and a 340px side column (cards, cancel).
 
@@ -165,11 +171,11 @@ The first state that fits wins:
 
 | State     | Panel                 | Large line                | Right side            |
 | --------- | --------------------- | ------------------------- | --------------------- |
+| Locked    | `feature-danger`      | Closed since a date       | What to pay to reopen |
 | Ended     | dashed outline, plain | The site is closed        | Start again           |
-| Locked    | `danger` fill, white  | Closed since a date       | What to pay to reopen |
 | Cancelled | dashed outline, plain | Ends on a date            | Undo the cancellation |
+| Failed    | `feature-danger`      | The date that failed      | Amount and card       |
 | No card   | dashed outline, plain | No payment scheduled      | Add a card            |
-| Failed    | `danger` fill, white  | The date that failed      | Amount and card       |
 | Active    | `feature`             | The next date, days to go | Amount and card       |
 
 An approximate amount in another currency may sit under the total, marked as approximate. It is for reference only.
@@ -181,7 +187,7 @@ A card with a vertical timeline, shown while failed or locked: three tries, the 
 - Failed try: `danger-bg` mark with a cross.
 - Next try: `ink` mark with its number.
 - Not yet: `chip` mark.
-- The closing step has a lock icon, filled `danger` once it has happened.
+- The closing step has a lock icon on `ink`, filled `danger` once it has happened.
 
 The card's subtitle says how to fix it: add a card, or top up the current one and try again.
 
@@ -237,7 +243,7 @@ Administrators (Stjórnandi) manage cards, frequency and cancelling. Editors (Ri
 - While the menu is open the page behind is inert and doesn't scroll, and Escape closes it. No motion under reduced motion.
 - A wide table scrolls inside its panel; the page never scrolls sideways. Long words wrap.
 - Touch targets are at least 44px where they are the main action.
-- Áskrift (**not built**): the side column drops under the main one, the frequency choices stack below about 200px each, and the next-payment panel stacks with its amounts left-aligned.
+- Áskrift: the side column drops under the main one, the frequency choices stack below about 200px each, and the next-payment panel stacks with its amounts left-aligned.
 
 ## Do and don't
 

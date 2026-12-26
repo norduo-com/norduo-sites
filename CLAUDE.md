@@ -8,7 +8,7 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 
 - **The CMS is generic.** `packages/cms` must never know about a specific site's pages, fields or wording. Site-specific things go in `sites/<name>/cms.config.ts` or the site's own components.
 - **Sites never share data.** Each site has its own Worker, D1 database and R2 bucket.
-- **Everything runs on Cloudflare's free tier, with no paid server.** Mind the 10 ms CPU limit per request on Workers Free.
+- **Sites run on Cloudflare's free tier, with no paid server.** Mind the 10 ms CPU limit per request on Workers Free. The one exception is billing (`apps/billing`), which runs on Workers Paid; sites reach it only through a service binding, and it isn't deployed yet (`docs/ops.md`, Billing).
 - **Wording is Icelandic.** Use Icelandic for all user-facing text in the site and the admin. Code, comments and commit messages are in English.
 - **This is a public repo.** Never commit secrets, `.dev.vars`, client photos or personal data. Content lives in D1 and R2. Test fixtures and examples use invented wording, never text from mock-ups or private folders. Private text removed from an unpushed commit needs that commit rewritten before pushing: a follow-up commit still publishes it. Git hooks refuse strings on a private list kept outside the repo, in staged changes and commit messages (`packages/config/check-private-strings.sh`); don't bypass them.
 - Spacing and radius come from the tokens in `docs/spacing-system.md`; `pnpm lint` flags arbitrary values in sites.
@@ -25,6 +25,7 @@ pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then 
 pnpm --filter @norduo/cms test:coverage # coverage report for the CMS (reported only, no threshold)
 pnpm --filter @norduo/mockup-kit test:e2e # the mock-up kit's in-page checker (pnpm check does not cover it)
 pnpm --filter berghald db:migrate:local
+pnpm --filter berghald billing:seed failed1 # local Áskrift data (states: docs/ops.md, Billing)
 pnpm --filter berghald db:migrate:preview # the PR-preview D1 (CI also runs it)
 pnpm --filter @norduo/cms db:generate   # after editing src/db/schema.ts
 UPDATE_CONTENT_SHAPE=1 pnpm --filter berghald test  # after adding fields to cms.config.ts

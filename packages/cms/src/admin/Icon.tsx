@@ -68,6 +68,38 @@ const PATHS = {
     </>
   ),
   upload: <path d="M12 16V4M7 9l5-5 5 5M4 17v3h16v-3" />,
+  card: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="M3 10h18M7 15h4" />
+    </>
+  ),
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="3" />
+      <path d="m4 8 8 6 8-6" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="4" y="5" width="16" height="16" rx="3" />
+      <path d="M4 10h16M8 3v4M16 3v4" />
+    </>
+  ),
+  tag: (
+    <>
+      <path d="M3 12V5a2 2 0 0 1 2-2h7l9 9-9 9z" />
+      <path d="M8 8h.01" />
+    </>
+  ),
+  gift: (
+    <>
+      <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13" />
+      <path d="M12 7C9 7 7 6 7 4.5S9 2 12 7c3-5 5-4 5-2.5S15 7 12 7Z" />
+    </>
+  ),
+  shield: <path d="M12 3 5 6v5c0 5 3 8 7 10 4-2 7-5 7-10V6z" />,
   link: (
     <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />
   ),

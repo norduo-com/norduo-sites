@@ -17,7 +17,7 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: { baseURL: `http://localhost:${port}` },
   webServer: {
-    command: `rm -rf ${state} && wrangler d1 migrations apply berghald --local --persist-to ${state} && tsx e2e-production/serve.ts`,
+    command: `rm -rf ${state} && wrangler d1 migrations apply berghald --local --persist-to ${state} && pnpm billing:seed active ${state} && tsx e2e-production/serve.ts`,
     env: { E2E_STATE: state, E2E_PORT: String(port) },
     port,
     // Never reuse: a dev-mode server on this port would make every check meaningless.

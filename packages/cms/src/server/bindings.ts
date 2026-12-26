@@ -39,4 +39,6 @@ export interface CmsBindings {
   ENQUIRY_SECRET?: string
   /** Signs draft preview links (Forskoða). Without it no preview link is made or accepted. */
   PREVIEW_SECRET?: string
+  /** Service binding to Norduo's billing Worker. Without it there is no subscription screen. */
+  BILLING?: Fetcher
 }

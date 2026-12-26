@@ -62,7 +62,7 @@ export default defineConfig({
   webServer: {
     // Each run starts from an empty D1 and R2 of its own, as on CI, so leftovers from a
     // previous run can't pass or fail a test. `pnpm dev` keeps its data in .wrangler/state.
-    command: `rm -rf ${e2eState} && wrangler d1 migrations apply berghald --local --persist-to ${e2eState} && pnpm preview --port ${String(port)} --strictPort`,
+    command: `rm -rf ${e2eState} && wrangler d1 migrations apply berghald --local --persist-to ${e2eState} && pnpm billing:seed active ${e2eState} && pnpm preview --port ${String(port)} --strictPort`,
     env: { E2E_STATE: e2eState },
     port,
     // Never reuse: a server this run didn't start may hold another checkout's build and data.

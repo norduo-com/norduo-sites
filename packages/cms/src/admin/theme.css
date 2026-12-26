@@ -859,6 +859,10 @@
     background: var(--color-vs-info-bg);
     color: var(--color-vs-info);
   }
+  .vs-badge-danger {
+    background: var(--color-vs-danger-bg);
+    color: var(--color-vs-danger);
+  }
   .vs-banner {
     display: flex;
     align-items: flex-start;
@@ -1308,6 +1312,368 @@
 @keyframes vs-save-pulse {
   50% {
     opacity: 0.35;
+  }
+}
+
+/*
+ * Áskrift. The next payment and the card picture are filled panels. A site may give them a
+ * gradient: --vs-feature and --vs-feature-danger are backgrounds rather than colours, with
+ * --vs-feature-ink on --vs-feature.
+ */
+@layer components {
+  .vs-feature {
+    background: var(--vs-feature, var(--color-vs-ink));
+    color: var(--vs-feature-ink, white);
+  }
+  .vs-feature-danger {
+    background: var(--vs-feature-danger, var(--color-vs-danger));
+    color: white;
+  }
+  /* A place still to be filled: no payment scheduled, no card. */
+  .vs-dashed {
+    border: 1.5px dashed color-mix(in srgb, var(--color-vs-border) 70%, var(--color-vs-muted));
+  }
+
+  /* The next payment: what and when on the left, how much on the right. */
+  .vs-pay {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 32px;
+    border-radius: var(--radius-card);
+    padding: var(--spacing-tp);
+  }
+  .vs-pay-plain {
+    background: var(--color-vs-surface);
+  }
+  .vs-pay-text {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .vs-pay-kicker {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .vs-pay-date {
+    font-size: clamp(26px, 3vw, 38px);
+    font-weight: 300;
+    line-height: 1.1;
+  }
+  .vs-pay-note {
+    font-size: 14px;
+    opacity: 0.85;
+  }
+  .vs-pay-plain .vs-pay-note {
+    color: var(--color-vs-muted);
+    opacity: 1;
+  }
+  .vs-pay-amount {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    text-align: right;
+  }
+  .vs-pay-total {
+    font-size: clamp(30px, 3.4vw, 44px);
+    font-weight: 300;
+    line-height: 1;
+  }
+  .vs-pay-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  /* The amount line by line, when there is more to it than the plan. */
+  .vs-bill {
+    display: flex;
+    min-width: min(300px, 100%);
+    flex: 0 1 360px;
+    flex-direction: column;
+    gap: 8px;
+    margin-left: auto;
+    border-radius: var(--radius-img);
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    padding: 18px 20px;
+    font-size: 15px;
+  }
+  .vs-bill li {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .vs-bill-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 2px;
+    border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    padding-top: 10px;
+  }
+  .vs-bill-total span:last-child {
+    font-size: clamp(26px, 2.6vw, 34px);
+    line-height: 1;
+  }
+  .vs-bill-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13px;
+  }
+  @media (max-width: 1320px) {
+    .vs-pay:has(.vs-bill) {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .vs-pay .vs-bill {
+      width: 100%;
+      max-width: 460px;
+      flex: none;
+      margin: 4px auto 0;
+    }
+  }
+  @media (max-width: 600px) {
+    .vs-pay-amount {
+      align-items: flex-start;
+      text-align: left;
+    }
+  }
+
+  /* What happens while a payment is unpaid: marks joined by a line. */
+  .vs-step {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 10px 0;
+  }
+  .vs-step:not(:last-child)::before {
+    position: absolute;
+    top: 42px;
+    bottom: -10px;
+    left: 15px;
+    width: 2px;
+    background: var(--color-vs-border);
+    content: '';
+  }
+  .vs-mark {
+    display: flex;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--color-vs-chip);
+    color: var(--color-vs-muted);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .vs-mark-failed {
+    background: var(--color-vs-danger-bg);
+    color: var(--color-vs-danger);
+  }
+  .vs-mark-next,
+  .vs-mark-closing {
+    background: var(--color-vs-ink);
+    color: white;
+  }
+  .vs-mark-closed {
+    background: var(--color-vs-danger);
+    color: white;
+  }
+
+  /* The ways to pay, side by side; the current one is framed and tinted. */
+  .vs-plans {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+    gap: 12px;
+  }
+  .vs-plan {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid var(--color-vs-border);
+    border-radius: var(--radius-img);
+    background: var(--color-vs-surface);
+    padding: 20px;
+  }
+  .vs-plan[aria-current='true'] {
+    border: 2px solid var(--color-vs-on);
+    background: color-mix(in srgb, var(--color-vs-ok-bg) 40%, var(--color-vs-surface));
+    box-shadow: 0 10px 24px color-mix(in srgb, var(--color-vs-on) 15%, transparent);
+    padding: 19px;
+  }
+  .vs-plan-top {
+    display: flex;
+    min-height: 26px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .vs-plan-current {
+    display: inline-flex;
+    min-height: 26px;
+    align-items: center;
+    gap: 5px;
+    border-radius: 6px;
+    background: var(--color-vs-on);
+    padding: 0 10px;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .vs-plan-price {
+    font-size: 34px;
+    font-weight: 300;
+    line-height: 1.15;
+  }
+  .vs-plan-price span {
+    color: var(--color-vs-muted);
+    font-size: 15px;
+    font-weight: 400;
+  }
+  .vs-plan-paid {
+    margin-top: 4px;
+    border-top: 1px solid var(--color-vs-line);
+    padding-top: 8px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .vs-plan[aria-current='true'] .vs-plan-paid {
+    border-top-color: color-mix(in srgb, var(--color-vs-on) 20%, var(--color-vs-surface));
+  }
+
+  /* A discount or credit: an icon tile, what it is, what it takes off. */
+  .vs-perk {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-radius: var(--radius-img);
+    background: var(--color-vs-bg);
+    padding: 14px 16px;
+  }
+  .vs-perk-tile {
+    display: flex;
+    width: 42px;
+    height: 42px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    background: var(--color-vs-ok-bg);
+    color: var(--color-vs-ok);
+  }
+  .vs-perk-tile-info {
+    background: var(--color-vs-info-bg);
+    color: var(--color-vs-info);
+  }
+  .vs-perk .vs-badge:not(.vs-badge-ok, .vs-badge-info) {
+    background: var(--color-vs-surface);
+  }
+
+  /* The payment history, as a table inside a padded card. */
+  .vs-history {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+  .vs-history :is(th, td) {
+    padding: 14px 8px 14px 0;
+    vertical-align: middle;
+  }
+  .vs-history :is(th, td):last-child {
+    padding-right: 0;
+  }
+  .vs-history th {
+    color: var(--color-vs-muted);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .vs-history td {
+    border-top: 1px solid var(--color-vs-line);
+    font-size: 14px;
+  }
+
+  /* The main card as a picture, and the same shape standing empty. */
+  .vs-cardface {
+    display: flex;
+    width: 100%;
+    max-width: 340px;
+    aspect-ratio: 1.586;
+    flex-direction: column;
+    justify-content: space-between;
+    border-radius: var(--radius-img);
+    padding: 20px 22px;
+    box-shadow: 0 14px 34px color-mix(in srgb, var(--color-vs-ink) 22%, transparent);
+  }
+  .vs-cardface-pill {
+    display: inline-flex;
+    min-height: 24px;
+    align-items: center;
+    gap: 5px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 20%, transparent);
+    padding: 0 9px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .vs-cardface-none {
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--color-vs-subtle);
+    box-shadow: none;
+    color: var(--color-vs-muted);
+    font-size: 14px;
+  }
+  .vs-cardrow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border: 1px solid var(--color-vs-border);
+    border-radius: var(--radius-img);
+    padding: 10px 12px;
+  }
+  .vs-cardrow-tile {
+    display: flex;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: var(--color-vs-bg);
+  }
+  .vs-consent {
+    display: flex;
+    gap: 8px;
+    border-radius: var(--radius-img);
+    background: color-mix(in srgb, var(--color-vs-ok-bg) 50%, var(--color-vs-surface));
+    padding: 10px 12px;
+    color: var(--color-vs-ok);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .vs-consent svg {
+    flex: none;
+    margin-top: 2px;
   }
 }
 
