@@ -13,6 +13,7 @@ import { basename, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import {
+  type Browser,
   type BrowserContext,
   chromium,
   type Page,
@@ -99,7 +100,7 @@ export interface Report {
 }
 
 /** What one load of one state found. */
-interface Result {
+export interface Result {
   text: string
   errors: string[]
   problems: string[]
@@ -116,8 +117,31 @@ interface Declared {
   kit: boolean
 }
 
+export const emptyResult = (): Result => ({
+  text: '',
+  errors: [],
+  problems: [],
+  notes: [],
+  fonts: [],
+})
+
+/** A browser context that nothing but Google Fonts leaves, whatever a mock-up asks for. */
+export async function offlineContext(
+  browser: Browser,
+  list: string | null,
+  serveFont: (route: Route) => Promise<void> = fromGoogle,
+) {
+  const context = await browser.newContext()
+  await context.route(/^(https?|wss?):/, async (route) => {
+    if (!isFont(route.request(), list)) return route.abort()
+    // Offline, or the page has moved on: the failed request is what gets reported.
+    await serveFont(route).catch(() => route.abort().catch(() => undefined))
+  })
+  return context
+}
+
 /** Collects what a page does wrong. Returns whether a font request is still on its way. */
-async function watch(page: Page, list: string | null, result: () => Result) {
+export async function watch(page: Page, list: string | null, result: () => Result) {
   const network = (url: string) => result().problems.push(`network: the page requests ${url}`)
   const pending = new Set<Request>()
   page.on('requestfailed', (request) => {
@@ -157,7 +181,8 @@ async function watch(page: Page, list: string | null, result: () => Result) {
   return () => pending.size > 0
 }
 
-async function look(page: Page, shot: string, result: Result, loading: () => boolean) {
+/** Stops animations, then waits for the page's first scripts, its fonts and its images. */
+export async function settle(page: Page, loading: () => boolean) {
   await page.addStyleTag({ content: SETTLE })
   // Long enough for a script's first timeout to throw, or to ask for a font.
   await page.waitForTimeout(100)
@@ -167,6 +192,10 @@ async function look(page: Page, shot: string, result: Result, loading: () => boo
     await document.fonts.ready
     await Promise.all([...document.images].map((image) => image.decode().catch(() => undefined)))
   })
+}
+
+async function look(page: Page, shot: string, result: Result, loading: () => boolean) {
+  await settle(page, loading)
   const source = readFileSync(join(import.meta.dirname, 'browser/inspect.js'), 'utf8')
   const found = await page.evaluate<Pick<Result, 'text' | 'problems' | 'notes'>>(source)
   result.text = found.text
@@ -210,8 +239,7 @@ async function checkFile(
 ): Promise<Checked> {
   const page = await context.newPage()
   page.setDefaultTimeout(10_000)
-  const empty = (): Result => ({ text: '', errors: [], problems: [], notes: [], fonts: [] })
-  let current = empty()
+  let current = emptyResult()
   const loading = await watch(page, list, () => current)
 
   const url = pathToFileURL(path).href
@@ -253,7 +281,7 @@ async function checkFile(
   const targets: Target[] = []
   for (const [width, height] of sizes) {
     for (const state of states) {
-      current = empty()
+      current = emptyResult()
       const target = { state, width, result: current }
       targets.push(target)
       try {
@@ -279,7 +307,7 @@ async function checkFile(
 }
 
 /** A file in the kit's source format: it is built, not opened. */
-function isSource(path: string): boolean {
+export function isSource(path: string): boolean {
   try {
     parseSource(readFileSync(path, 'utf8'))
     return true
@@ -368,14 +396,7 @@ export async function checkFolder(options: CheckOptions): Promise<Report> {
   let undeclared = 0
   const browser = await chromium.launch()
   try {
-    const context = await browser.newContext()
-    // Nothing but Google Fonts leaves the machine, whatever a mock-up asks for.
-    await context.route(/^(https?|wss?):/, async (route) => {
-      if (!isFont(route.request(), list)) return route.abort()
-      const serve = options.serveFont ?? fromGoogle
-      // Offline, or the page has moved on: the failed request is what gets reported.
-      await serve(route).catch(() => route.abort().catch(() => undefined))
-    })
+    const context = await offlineContext(browser, list, options.serveFont)
     for (const file of pages) {
       const stem = file.replace(/\.html?$/i, '')
       const { targets, unlisted } = await checkFile(
