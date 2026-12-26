@@ -122,7 +122,7 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 - **A collection**: a table in a card (`table` layout), or a list card beside the editor (`split`).
 - **Editor**: the main column holds cards of fields; a gallery, group or repeater has its own, and each block is a card. Neighbouring photo fields, or neighbouring one-line inputs, share the width where it fits (`rows.ts`), in config order. The side column starts with **Birting**: the status (Drög/Birt, where the collection has drafts), then Forskoða (a draft that has a preview), Vista and Eyða, always in that order. The heading has "Óvistaðar breytingar" beside it from the first edit to the next save; its room is always kept. A page or settings screen has Vista only. Under Birting come **Stillingar** (the yes/no fields and the address, when there are any), then relations and search engines. The English tab has the same card with Vista only.
 - **Birting's place**: in two columns it is the top of the side column, 340px wide, and scrolls away with the page (not sticky). In one column it is above the fields, at most 340px wide and the full width on a phone. It is one element: `EditorColumns` puts it first with `order`, so the keyboard reaches it after the fields in one column.
-- **Translation**: language pills over the editor; only texts can be edited. A machine translation says whether it is unchecked, waiting or failed, and can be approved. The line about machine translation shows on the default language's tab only and keeps its room on the others. Another language's form has its columns and Birting from the start, so nothing moves when the texts arrive.
+- **Translation**: language pills over the editor; only texts can be edited. A text says when it is waiting for translation or its translation failed, and otherwise carries no tag: nothing asks for a translation to be checked. The line about machine translation shows on the default language's tab only and keeps its room on the others. Another language's form has its columns and Birting from the start, so nothing moves when the texts arrive.
 - **Myndasafn**: upload as the main action, a filter and search, then a grid. Each photo or video has its description field, where it is used and Eyða.
 
 ## Components
@@ -134,6 +134,7 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 | `vs-btn`, `-sec`, `-danger`, `-danger-solid`, `-lg`, `-sm` | Buttons. One solid button per screen or card          |
 | `vs-link`, `-danger`                                       | A quiet action: move, remove, cancel                  |
 | `vs-input` (`inputClass`)                                  | Text fields, selects, textareas                       |
+| `vs-input-sm` (with `vs-input`)                            | Small textarea for a short note; grows with its text  |
 | `vs-label`, `vs-help`, `vs-error`                          | Around a field                                        |
 | `vs-fieldgrid`                                             | Fields side by side where there is room               |
 | `vs-search`                                                | A search field with its icon                          |

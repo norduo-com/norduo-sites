@@ -6,13 +6,7 @@ import type { CmsConfig } from '../define'
 import { type Fields, schemaOf } from '../fields'
 import { mediaIdsOf } from '../media'
 import { slugify, uniqueSlug } from '../slug'
-import {
-  editLocale,
-  type LocaleRow,
-  needsReview,
-  planLocale,
-  type Translations,
-} from '../translate'
+import { editLocale, type LocaleRow, planLocale, type Translations } from '../translate'
 import { bumpContentVersion } from './content-version'
 import { isConflict, nextVersion, type Seen, unlessChanged } from './guard'
 import { type Db, fieldsOfDocument, isIdentifier, PAGES_TYPE } from './types'
@@ -27,8 +21,6 @@ export const saveInput = z.object({
   locale: z.string().min(2).max(10).optional(),
   status: z.enum(['draft', 'published']).optional(),
   data: z.record(z.string(), z.unknown()),
-  /** Translated locales only: keys of machine translations an editor approved. */
-  approve: z.array(z.string().max(200)).max(500).optional(),
   /**
    * The `updatedAt` of the row the editor loaded. The save is refused with 409 `conflict` if
    * the row has changed since; null means the editor loaded none, so it must not exist yet.
@@ -148,11 +140,7 @@ const rowOf = (row: LocaleRow & { todo: string[] }, locale: string, fields: Fiel
   todo: row.todo,
 })
 
-const rowValues = (r: SaveRow) => ({
-  data: r.data,
-  translations: r.translations,
-  needsReview: r.translations ? needsReview(r.translations) : false,
-})
+const rowValues = (r: SaveRow) => ({ data: r.data, translations: r.translations })
 
 /**
  * Fills the `slug()` fields of a save. A slug is shared by every locale of a document. Until
@@ -313,7 +301,7 @@ async function planSave(
     const prev = own
       ? { data: own.data, translations: own.translations ?? {} }
       : planLocale(fields, source.data, null)
-    const edited = editLocale(fields, source.data, prev, input.data, input.approve)
+    const edited = editLocale(fields, source.data, prev, input.data)
     const data = schemaOf(fields).safeParse(edited.data)
     if (!data.success) return { error: 422, issues: z.treeifyError(data.error) }
     return {

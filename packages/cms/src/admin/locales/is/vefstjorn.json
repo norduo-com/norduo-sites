@@ -48,6 +48,8 @@
     "empty": "Engar myndir hér.",
     "usedIn": "Notuð í: {{list}}",
     "alt": "Lýsing (fyrir skjálesara og leitarvélar)",
+    "altCount": "Stafir notaðir: {{used}} af {{max}}",
+    "altTooLong": "Lýsingin er of löng til að vista hana. Hámarkið er {{max}} stafir.",
     "saveAlt": "Vista lýsingu",
     "blocked": "Ekki er hægt að eyða myndinni meðan hún er notuð hér. Skiptu henni út þar fyrst:",
     "confirmGalleries": "Myndin verður tekin úr myndaröðum á þessum stöðum. Viltu eyða henni?",
@@ -132,12 +134,8 @@
     "auto": "Textinn er vélþýddur yfir á ensku eftir hverja vistun.",
     "help": "Hér breytirðu bara textunum. Myndir og aðrar stillingar fylgja íslensku útgáfunni.",
     "saveSourceFirst": "Vistaðu íslenska textann fyrst. Þá verður til ensk vélþýðing.",
-    "approve": "Samþykkja",
-    "approveField": "Samþykkja þýðingu á „{{field}}“",
-    "approved": "Þýðing samþykkt",
     "changedMeanwhile": "Enska útgáfan breyttist á meðan, til dæmis við vélþýðingu. Þínar breytingar eru enn hér. Vistaðu aftur til að halda þeim.",
     "state": {
-      "machine": "Óyfirfarið",
       "pending": "Bíður þýðingar",
       "failed": "Þýðing tókst ekki"
     }
