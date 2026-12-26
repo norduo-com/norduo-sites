@@ -67,11 +67,7 @@ export async function subscriptionView(
       .where(and(eq(discounts.clientId, id), isNull(discounts.removedAt)))
       .orderBy(asc(discounts.id)),
     db.select().from(credits).where(eq(credits.clientId, id)).orderBy(asc(credits.id)),
-    db
-      .select()
-      .from(charges)
-      .where(and(eq(charges.clientId, id), eq(charges.status, 'failed')))
-      .orderBy(desc(charges.periodStart)),
+    db.select().from(charges).where(eq(charges.clientId, id)).orderBy(desc(charges.periodStart)),
     db.select().from(invoices).where(eq(invoices.clientId, id)).orderBy(desc(invoices.number)),
   ])
 
@@ -80,7 +76,22 @@ export async function subscriptionView(
   const active = discountRows.map((d) => ({ ...d }))
   const owned = creditRows.map((c) => ({ ...c, label: c.reason }))
   /** The unpaid charge, while one is owed. */
-  const owed = sub.failedSince ? chargeRows[0] : undefined
+  const owed = sub.failedSince ? chargeRows.find((c) => c.status === 'failed') : undefined
+
+  /*
+   * The exchange rate for amounts with no invoice of their own, and the day it is from. A
+   * charge stores the rate, so its day is the rate's; an invoice with no charge has only its
+   * own. A credit note repeats an older rate under a newer date, so it isn't asked.
+   */
+  const rate = ((): { iskRate: number; date: string } | null => {
+    if (owed?.iskRate != null) return { iskRate: owed.iskRate, date: owed.createdAt }
+    for (const i of invoiceRows) {
+      if (i.kind !== 'invoice' || i.iskRate === null) continue
+      const charge = chargeRows.find((c) => c.id === i.chargeId)
+      return { iskRate: i.iskRate, date: charge?.createdAt ?? i.issuedOn }
+    }
+    return null
+  })()
 
   const payment = ((): Payment | null => {
     // Money owed stays on screen after a cancellation too.
@@ -173,7 +184,8 @@ export async function subscriptionView(
   return {
     state,
     currency: 'DKK',
-    iskRate: owed?.iskRate ?? invoiceRows.find((i) => i.iskRate !== null)?.iskRate ?? null,
+    iskRate: rate?.iskRate ?? null,
+    iskRateDate: rate?.date.slice(0, 10) ?? null,
     billingEmail: client.billingEmail,
     holder: client.name,
     planMonths: asPlan(sub.planMonths),
