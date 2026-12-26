@@ -81,6 +81,10 @@ The data is made up. The seed replaces everything, and only works on a local dat
 
 5. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
 
+## Admin screenshots
+
+`pnpm --filter berghald screenshots:admin` pictures Vefstjórn's screens and every Áskrift state, at desktop and phone width, to compare side by side with the prototype. It builds the site and serves it as the e2e tests do (fresh local data from the fixtures, needs `.dev.vars`), writes PNGs to a new folder outside the repo and prints its path. They never go into the repo or a PR. It shares the e2e run's port and local data, so don't run both at once in one checkout. A screen or state it misses is one more test in `sites/berghald/e2e-screenshots/admin.spec.ts`.
+
 ## Uptime and alerts
 
 Sentry watches the site and sends email to the members of the `norduo-au` org. The free (Developer) plan has **one** uptime monitor, so it is on the deep health URL and `/` isn't checked on its own.

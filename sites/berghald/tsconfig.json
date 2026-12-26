@@ -6,6 +6,7 @@
     "workers/**/*",
     "e2e/**/*",
     "e2e-production/**/*",
+    "e2e-screenshots/**/*",
     "scripts/**/*",
     "*.ts",
     "*.js",
