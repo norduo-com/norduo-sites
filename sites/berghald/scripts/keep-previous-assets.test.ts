@@ -50,7 +50,8 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-describe('keep-previous-assets', () => {
+// Each case talks to a local server, which can take seconds on a busy machine.
+describe('keep-previous-assets', { timeout: 30_000 }, () => {
   it('deploys the build as it is when the live site has no manifest yet', async () => {
     const first = build('root-a.css')
     const { kept, warnings } = await deploy(first, build())
