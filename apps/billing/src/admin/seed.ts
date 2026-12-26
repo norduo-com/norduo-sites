@@ -254,8 +254,9 @@ export function seedAdminSql(variant: AdminSeed, today: string): string {
 
   if (variant !== 'empty') {
     // The first client has one of everything else: money off, a credit note, a long log.
-    const reversed = invoice(1, addMonths(thisMonth, -3), 1, PRICE_ORE)
-    invoice(1, addMonths(thisMonth, -3), 1, PRICE_ORE, reversed)
+    // This month, so that its numbers still follow the dates.
+    const reversed = invoice(1, thisMonth, 1, PRICE_ORE)
+    invoice(1, thisMonth, 1, PRICE_ORE, reversed)
     rows.push(
       insert('client_users', {
         client_id: 1,

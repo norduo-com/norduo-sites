@@ -1,7 +1,7 @@
 import type { ClientPage } from '@norduo/billing/admin'
 import { useTranslation } from 'react-i18next'
 
-import { date, dayOf, money } from '../format'
+import { date, dayOf, money, oneFullStop } from '../format'
 
 export function Invoices({ data }: { data: ClientPage }) {
   const { t } = useTranslation()
@@ -9,7 +9,7 @@ export function Invoices({ data }: { data: ClientPage }) {
     <section className="card">
       <div>
         <h2>{t('invoices.title')}</h2>
-        <p className="sub">{t('invoices.lead', { name: data.row.name })}</p>
+        <p className="sub">{oneFullStop(t('invoices.lead', { name: data.row.name }))}</p>
       </div>
       {data.invoices.length ? (
         <div className="scroll">

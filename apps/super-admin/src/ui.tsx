@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next'
 import { type ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { cardExpiry, dayOf } from './format'
+import { cardExpiry, dayOf, oneFullStop } from './format'
 
 const TONES: Record<ClientStatus, 'r' | 'o' | 'g' | 'i' | ''> = {
   locked: 'r',
@@ -51,6 +51,11 @@ export function Tile({
 
 /** What a thing to act on is called, and the sentence about it. */
 export function attentionText(t: TFunction, item: AttentionItem) {
+  const said = describe(t, item)
+  return { ...said, text: oneFullStop(said.text) }
+}
+
+function describe(t: TFunction, item: AttentionItem) {
   switch (item.kind) {
     case 'locked':
       return {

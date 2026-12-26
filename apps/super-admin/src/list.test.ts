@@ -1,7 +1,7 @@
 import type { ClientRow } from '@norduo/billing/admin'
 import { describe, expect, it } from 'vitest'
 
-import { number } from './format'
+import { number, oneFullStop } from './format'
 import { listClients, pageOf } from './list'
 
 const client = (id: number, name: string, more: Partial<ClientRow> = {}): ClientRow => ({
@@ -83,5 +83,15 @@ describe('amounts', () => {
       '75,50',
       '−80',
     ])
+  })
+})
+
+describe('a sentence that ends in a short date or a company name', () => {
+  it('keeps one full stop, and leaves an ellipsis alone', () => {
+    expect(oneFullStop('Ógreitt síðan 1. des..')).toBe('Ógreitt síðan 1. des.')
+    expect(oneFullStop('á Gúrka ehf.. Næsta tilraun 1. des..')).toBe(
+      'á Gúrka ehf. Næsta tilraun 1. des.',
+    )
+    expect(oneFullStop('Hleður...')).toBe('Hleður...')
   })
 })

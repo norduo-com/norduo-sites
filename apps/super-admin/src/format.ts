@@ -30,6 +30,12 @@ const named = (t: TFunction, value: string, months: 'months' | 'monthsShort') =>
   return { day, year, month: t(`${months}.${String(month)}`) }
 }
 
+/**
+ * A sentence whose last word may already end in a full stop, as short months and "ehf." do,
+ * keeps only one.
+ */
+export const oneFullStop = (sentence: string) => sentence.replace(/(?<!\.)\.\.(?!\.)/g, '.')
+
 /** "1. janúar 2027" */
 export const longDate = (t: TFunction, value: string) => t('date.long', named(t, value, 'months'))
 

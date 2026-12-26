@@ -3,7 +3,7 @@ import type { ClientPage } from '@norduo/billing/admin'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 
-import { dayOf, daysUntil, longDate, money, time } from '../format'
+import { date, dayOf, daysUntil, longDate, money, time } from '../format'
 import { attentionText, Tile } from '../ui'
 
 /** What is owed while a payment has failed. */
@@ -25,7 +25,7 @@ export function facts(t: TFunction, data: ClientPage): string {
       parts.push(t('client.owed', { amount: money(t, owedOre(data)) }))
     }
   } else if (row.status === 'ended' && endedOn) {
-    parts.push(t('client.ended', { date: dayOf(t, endedOn) }))
+    parts.push(t('client.ended', { date: date(t, endedOn) }))
   } else if (row.status === 'paused' && pausedOn) {
     parts.push(t('client.paused', { date: dayOf(t, pausedOn) }))
   } else {
