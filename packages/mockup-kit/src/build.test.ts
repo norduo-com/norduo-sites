@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,7 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import { buildMockup } from './build'
 import { usedClasses } from './source'
-import { classSelectors, gitShow, inlineAssets } from './theme'
+import { classSelectors, gitShow, inlineAssets, repoRoot } from './theme'
 
 const dir = mkdtempSync(join(tmpdir(), 'mockup-build-'))
 afterAll(() => {
@@ -28,6 +29,22 @@ describe('buildMockup', () => {
     const built = readFileSync(join(dir, 'new/out.html'), 'utf8')
     expect(built).toContain('--color-fuchsia-500:')
     expect(built).toContain('data-\\\\[on\\\\=true\\\\]')
+  })
+
+  it('names the commit of the theme once when the ref is its sha', async () => {
+    const source = join(dir, 'ref.html')
+    writeFileSync(source, '<template data-state="a" data-title="A" data-label="A">a</template>')
+    const themeLine = async (ref: string) => {
+      const out = join(dir, 'ref-out.html')
+      const { commit } = await buildMockup({ source, out, ref })
+      return { commit, line: /<small>(.*)<\/small>/.exec(readFileSync(out, 'utf8'))?.[1] }
+    }
+    const { commit, line } = await themeLine('HEAD')
+    expect(line).toBe(`theme: HEAD at ${commit}`)
+    const full = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot }).toString().trim()
+    for (const sha of [commit, commit.toUpperCase(), full]) {
+      expect((await themeLine(sha)).line).toBe(`theme: ${commit}`)
+    }
   })
 })
 

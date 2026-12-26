@@ -52,10 +52,11 @@ export async function buildMockup(options: BuildOptions) {
   if (missing.length > 0) {
     throw new Error(`Used by the theme at ${ref} but never defined: ${missing.join(', ')}`)
   }
-  const commit = execFileSync('git', ['rev-parse', '--short', ref], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-  }).trim()
+  const revParse = (...args: string[]) =>
+    execFileSync('git', ['rev-parse', ...args], { cwd: repoRoot, encoding: 'utf8' }).trim()
+  const commit = revParse('--short', ref)
+  // A ref that is a sha, long or short, would print the commit twice.
+  const theme = revParse(ref).startsWith(ref.toLowerCase()) ? commit : `${ref} at ${commit}`
 
   const data = {
     css,
@@ -83,7 +84,7 @@ export async function buildMockup(options: BuildOptions) {
 <select id="state" aria-label="State"></select>
 <span>${buttons}</span>
 <label><input type="checkbox" id="motion"> Reduced motion</label>
-<small>theme: ${escape(ref)} at ${commit}</small>
+<small>theme: ${escape(theme)}</small>
 <p id="label"></p>
 </header>
 <main><div id="stage"><iframe id="frame" title="Mock-up"></iframe></div></main>
