@@ -1,5 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
+import { Spinner } from './Spinner'
+
 /**
  * How much room a loading state keeps, so the content that replaces it moves little:
  * `card` stands in for a screen's main card, `fill` for a list inside a box that has its own
@@ -18,17 +20,16 @@ export type LoadingSize = 'card' | 'fill' | 'field'
 export function Loading({ size = 'card' }: { size?: LoadingSize }) {
   const { t } = useTranslation('vefstjorn')
   const label = t('list.loading')
-  const spinner = <span aria-hidden="true" className="vs-spinner" />
   return size === 'field' ? (
     <div role="progressbar" aria-label={label} className="vs-loading vs-loading-field">
-      {spinner}
+      <Spinner />
       <span aria-hidden="true" className="vs-loading-text">
         {label}
       </span>
     </div>
   ) : (
     <div role="status" className={`vs-loading vs-loading-${size}`}>
-      {spinner}
+      <Spinner />
       <span className="vs-loading-text">{label}</span>
     </div>
   )
