@@ -33,7 +33,7 @@ The CMS knows nothing about any site's pages or elements. Each site describes it
 1. **`packages/cms` (generic):**
    - admin shell, login, list and edit screens, Myndasafn (media library)
    - photo upload to R2, saving to D1, Hono routes
-   - field types: text, rich text, toggle, image, gallery, select, multi-select, relation (one or many), slug, month range, year, URL, email, phone, group, repeater, blocks
+   - field types: text, rich text, toggle, image, gallery, select, multi-select, relation (one or many), slug, month-year range, year, URL, email, phone, group, repeater, blocks
    - rich text is stored as a small JSON tree (paragraphs, headings, lists; bold, italic, links and the site's own marks), not HTML, so the Worker never sanitizes markup; `richTextToHtml` escapes it on output
    - a `slug()` is made from its `from` field while a draft and locked on first publish; the server owns it and editors can't type it
 2. **Site config (`sites/<name>/cms.config.ts`):** the site's
