@@ -143,9 +143,13 @@ export function workersAiTranslator(
   }
 }
 
-/** For local development and tests: "[en] " before each segment. */
+/**
+ * For local development and tests: "[en] " before each segment. A text holding "[fail]" gets
+ * no reply of its own, so the short reply fits nothing and the document's texts are marked
+ * failed.
+ */
 export const fakeTranslator: Translator = ({ segments, to }) =>
-  Promise.resolve(segments.map((s) => `[${to}] ${s}`))
+  Promise.resolve(segments.filter((s) => !s.includes('[fail]')).map((s) => `[${to}] ${s}`))
 
 /**
  * Translates the pending texts of one document into one locale and writes them, unless the
