@@ -161,7 +161,7 @@ describe('editLocale', () => {
     return p
   }
 
-  it('marks an edited text reviewed and ignores untranslatable values sent', () => {
+  it('marks an edited text as hand-written and ignores untranslatable values sent', () => {
     const edit = editLocale(fields, source, prev(), {
       ...prev().data,
       name: 'Our crane truck',
@@ -172,10 +172,8 @@ describe('editLocale', () => {
     expect(edit.translations.name?.state).toBe('reviewed')
   })
 
-  it('leaves an untouched machine translation Óyfirfarið, unless approved', () => {
+  it('leaves an untouched machine translation as it is', () => {
     expect(editLocale(fields, source, prev(), prev().data).translations.name?.state).toBe('machine')
-    const approved = editLocale(fields, source, prev(), prev().data, ['name'])
-    expect(approved.translations.name?.state).toBe('reviewed')
   })
 
   it('translates a cleared text again, showing the source meanwhile', () => {

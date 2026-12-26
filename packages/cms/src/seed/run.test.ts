@@ -169,7 +169,7 @@ describe('runSeed', () => {
       false,
     )
 
-    // English from the seed is reviewed; the rest is machine translated (Óyfirfarið).
+    // English from the seed counts as written by hand; the rest is machine translated.
     const english = await s.call<AdminDocument>(
       `/content/projects/${String(project?.slug)}?locale=en`,
     )

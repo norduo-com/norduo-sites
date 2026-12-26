@@ -7,7 +7,6 @@ import type { Fields } from '../fields'
 import {
   fromSegments,
   hashValue,
-  needsReview,
   segmentsOf,
   setAt,
   translatableLeaves,
@@ -234,7 +233,7 @@ export async function translateDocument(
     await db.batch([
       db
         .update(documents)
-        .set({ data, translations, needsReview: needsReview(translations), updatedAt: new Date() })
+        .set({ data, translations, updatedAt: new Date() })
         .where(
           and(
             eq(documents.type, doc.type),

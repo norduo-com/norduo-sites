@@ -120,7 +120,7 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 - **Yfirlit**: a banner while the site is locked, a count card per collection, then the latest edits beside the shortcuts.
 - **A collection**: a table in a card (`table` layout), or a list card beside the editor (`split`).
 - **Editor**: the main column holds cards of fields; a gallery, group or repeater has its own, and each block is a card. Neighbouring photo fields, or neighbouring one-line inputs, share the width where it fits (`rows.ts`), in config order. The side column starts with Birting (Drög/Birt, yes/no fields, the address, Vista, Forskoða, Eyða), then relations and search engines.
-- **Translation**: language pills over the editor; only texts can be edited. A machine translation says whether it is unchecked, waiting or failed, and can be approved.
+- **Translation**: language pills over the editor; only texts can be edited. A text says when it is waiting for translation or its translation failed, and otherwise carries no tag: nothing asks for a translation to be checked.
 - **Myndasafn**: upload as the main action, a filter and search, then a grid. Each photo or video has its description field, where it is used and Eyða.
 
 ## Components
