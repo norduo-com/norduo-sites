@@ -51,7 +51,7 @@ if (command === 'build' && first && second) {
   })
   console.log(formatReport(report))
   if (report.errors.length + report.problems.length > 0) process.exitCode = 1
-} else if (command === 'shot' && first) {
+} else if (command === 'shot' && first && /^[1-9]\d*$/.test(values.width ?? '760')) {
   const taken = await shootFolder({
     dir: path(first),
     ...(values.width && { width: Number(values.width) }),

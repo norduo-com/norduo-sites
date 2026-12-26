@@ -9,6 +9,21 @@ import { redact } from './text'
 
 /** The window's width: the email designs' own. A page wider than the window keeps its width. */
 const WIDTH = 760
+/** An ordinary window, so a page sized by its height (`100vh`) is laid out as a browser would. */
+const HEIGHT = 900
+
+/**
+ * The page's own size. `scrollHeight` is never less than the window, so a page shorter than
+ * that is measured by its root box instead.
+ */
+const SIZE = `(() => {
+  const root = document.documentElement
+  const box = Math.ceil(root.getBoundingClientRect().height)
+  return {
+    width: root.scrollWidth,
+    height: root.scrollHeight > innerHeight || box === 0 ? root.scrollHeight : box,
+  }
+})()`
 
 export interface ShotOptions {
   dir: string
@@ -47,8 +62,7 @@ export async function shootFolder(options: ShotOptions): Promise<Shots> {
       const result = emptyResult()
       const loading = await watch(page, list, () => result)
       try {
-        // As low as can be, so a full-page picture is as tall as the page and no taller.
-        await page.setViewportSize({ width: options.width ?? WIDTH, height: 1 })
+        await page.setViewportSize({ width: options.width ?? WIDTH, height: HEIGHT })
         await page.goto(pathToFileURL(join(dir, file)).href)
         if (await page.evaluate<boolean>('Boolean(window.mockupFrames)')) {
           taken.skipped.push(file)
@@ -56,7 +70,13 @@ export async function shootFolder(options: ShotOptions): Promise<Shots> {
         }
         await settle(page, loading)
         const shot = join(dir, file.replace(/\.html?$/i, '.png'))
-        await page.screenshot({ path: shot, fullPage: true, animations: 'disabled' })
+        const size = await page.evaluate<{ width: number; height: number }>(SIZE)
+        await page.screenshot({
+          path: shot,
+          fullPage: true,
+          clip: { x: 0, y: 0, ...size },
+          animations: 'disabled',
+        })
         taken.shots.push(shot)
       } catch (error) {
         result.errors.push(`no picture: ${String(error).split('\n')[0] ?? ''}`)

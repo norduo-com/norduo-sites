@@ -66,7 +66,7 @@ Run it on the folder of any mock-up or email design, built with the kit or not. 
 pnpm mockup shot <folder>
 ```
 
-Writes `<page>.png` beside each fixed-width page (an email design), as tall as the page and 760 px wide, or wider if the page is; `--width` changes the 760. Screen mock-ups, which have frames, are skipped.
+Writes `<page>.png` beside each fixed-width page (an email design), as tall as the page and 760 px wide, or wider if the page is; `--width` changes the 760. A page needs `<!doctype html>`, or its picture is at least 900 px tall. Screen mock-ups, which have frames, are skipped.
 
 ## Review, then report
 
