@@ -8,13 +8,26 @@ import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
-import norduo from './spacing-tokens.js'
+import { paletteColours } from './palette-colours.js'
+import { spacingTokens as spacingTokensRule } from './spacing-tokens.js'
+
+// One object: flat config refuses two different plugins under one name.
+const norduo = {
+  rules: { 'spacing-tokens': spacingTokensRule, 'palette-colours': paletteColours },
+}
 
 /**
- * @param {{ tsconfigRootDir: string, ignores?: string[], spacingTokens?: boolean }} options
+ * @param {{ tsconfigRootDir: string, ignores?: string[], spacingTokens?: boolean,
+ *   paletteColours?: boolean }} options
  *   `spacingTokens`: for sites, whose class names use the spacing and radius tokens.
+ *   `paletteColours`: for Vefstjórn, whose class names use its `vs-` colour roles.
  */
-export function config({ tsconfigRootDir, ignores = [], spacingTokens = false }) {
+export function config({
+  tsconfigRootDir,
+  ignores = [],
+  spacingTokens = false,
+  paletteColours = false,
+}) {
   return tseslint.config(
     {
       ignores: [
@@ -55,6 +68,7 @@ export function config({ tsconfigRootDir, ignores = [], spacingTokens = false })
       },
     },
     spacingTokens ? { plugins: { norduo }, rules: { 'norduo/spacing-tokens': 'error' } } : {},
+    paletteColours ? { plugins: { norduo }, rules: { 'norduo/palette-colours': 'error' } } : {},
     {
       // Playwright matches a text string as any substring, ignoring case: 'Mynd 1' also finds
       // "Hleður upp mynd 1 af 1…", and a tab named 'Enska' also finds "Íslenska". getByLabel

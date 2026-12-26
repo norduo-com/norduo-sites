@@ -24,7 +24,7 @@ Prefix every new class with `vs-`: the stylesheet shares a page with the site's 
 
 ## Colour roles
 
-Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`). Never a hex value in a screen.
+Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`). Never a hex value in a screen, nor a palette colour (`bg-neutral-100`, `bg-white`), which `pnpm lint` rejects.
 
 | Role                   | Default               | Used for                                                  |
 | ---------------------- | --------------------- | --------------------------------------------------------- |
