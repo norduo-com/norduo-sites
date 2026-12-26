@@ -25,6 +25,14 @@ function localImages(binding: ImagesBinding): ImagesBinding {
   }
 }
 
+/** The statements of one migration file, as drizzle-kit separates them. */
+export function sqlStatements(sql: string): string[] {
+  return sql
+    .split('--> statement-breakpoint')
+    .map((s) => s.trim())
+    .filter(Boolean)
+}
+
 /**
  * A real local D1 (via Miniflare) with the shared migrations applied, plus a local R2 bucket
  * and the local Images binding (Sharp-based: no blur, draw or quality). Tests only.
@@ -49,13 +57,7 @@ export async function testDatabase() {
   const files = (await readdir(MIGRATIONS)).filter((f) => f.endsWith('.sql')).sort()
   const statements: string[] = []
   for (const file of files) {
-    const sql = await readFile(join(MIGRATIONS, file), 'utf8')
-    statements.push(
-      ...sql
-        .split('--> statement-breakpoint')
-        .map((s) => s.trim())
-        .filter(Boolean),
-    )
+    statements.push(...sqlStatements(await readFile(join(MIGRATIONS, file), 'utf8')))
   }
   for (const statement of statements) await d1.prepare(statement).run()
 
