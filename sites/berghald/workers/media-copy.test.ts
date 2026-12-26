@@ -6,7 +6,7 @@ import { COPIES_PER_NIGHT, copyMedia } from './media-copy'
 
 /**
  * A test that times out keeps running, so each takes a database and buckets of its own to keep
- * its writes away from the next one. There must be a set for every test that calls `library`.
+ * its writes away from the next one.
  */
 const SETS = 5
 const sets = (name: string) => Array.from({ length: SETS }, (_, n) => `${name}_${String(n)}`)
@@ -36,6 +36,7 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks())
 
 async function library() {
+  if (taken >= SETS) throw new Error('No bindings left for this test: raise SETS')
   const n = String(taken++)
   const env = {
     DB: bindings[`DB_${n}`] as D1Database,

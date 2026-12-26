@@ -10,6 +10,7 @@ export default defineConfig({
     // that skips the whole file.
     hookTimeout: 60_000,
     // Many passing tests log expected errors, which buries a real failure's output.
+    // `--silent=false` shows them.
     silent: 'passed-only',
     // `pnpm --filter @norduo/cms test:coverage`. Reported only, never a gate: no thresholds.
     coverage: {
