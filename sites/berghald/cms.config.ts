@@ -181,6 +181,7 @@ export default defineCms({
       titleField: 'name',
       sortable: true,
       drafts: true,
+      layout: 'table',
       list: { notice: seasonNotice, badge: seasonBadges },
       fields: {
         name: text({ required: true, i18n: true, max: 40 }),
@@ -200,6 +201,7 @@ export default defineCms({
       titleField: 'name',
       sortable: true,
       drafts: true,
+      layout: 'table',
       fields: {
         name: text({ required: true }),
         role: text({ i18n: true }),
@@ -212,6 +214,7 @@ export default defineCms({
       titleField: 'name',
       sortable: true,
       drafts: true,
+      layout: 'table',
       fields: {
         name: text({ required: true, i18n: true }),
         description: text({ i18n: true, max: 120, multiline: true }),

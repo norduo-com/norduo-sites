@@ -23,7 +23,7 @@ async function waitForTranslation(page: Page, name: string) {
 test('saving Icelandic fills the English, which can be typed over by hand', async ({ page }) => {
   const name = unique('Kranabíll')
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Enska', exact: true })).toBeDisabled()
   await page.getByLabel('Heiti').fill(name)
   await page.getByRole('button', { name: 'Vista', exact: true }).click()
@@ -67,7 +67,7 @@ test('the English form has the Icelandic columns, and unsaved work in either lan
   // Wide enough for the form's second column.
   await page.setViewportSize({ width: 1800, height: 1000 })
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
   await page.getByRole('button', { name: 'Vista', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('Vistað')
@@ -108,7 +108,6 @@ test('the English form has the Icelandic columns, and unsaved work in either lan
   await tab('Íslenska').click()
   await expect(heiti(icelandic)).toHaveValue(`${name} breytt`)
   await page.reload()
-  await page.getByRole('button', { name: name, exact: false }).first().click()
   await expect(heiti(icelandic)).toHaveValue(name)
   await tab('Enska').click()
   await expect(heiti(english)).toHaveValue('Belt excavator')
@@ -119,7 +118,7 @@ test('English edits kept across a switch are not lost when saving Icelandic move
 }) => {
   const name = unique('Valtari')
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
   await page.getByRole('button', { name: 'Vista', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('Vistað')
@@ -186,7 +185,7 @@ test('a text still waiting for its translation says so', async ({ page }) => {
   expect(res.ok()).toBe(true)
 
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name, exact: false }).first().click()
+  await page.getByRole('link', { name, exact: true }).click()
   await page.getByRole('tab', { name: 'Enska', exact: true }).click()
   const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
   await expect(english.getByText('Bíður þýðingar', { exact: true })).toHaveCount(1)
