@@ -35,6 +35,7 @@ export function destructiveStatements(sql: string) {
 
 /** One message for each migration under `root` that drops or deletes without an approval. */
 export async function unapprovedMigrations(root: string) {
+  // No approvals file means nothing is approved.
   const approvals = await readFile(join(root, APPROVALS), 'utf8').catch((error: unknown) => {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') return ''
     throw error
