@@ -18,6 +18,8 @@
     "save": "Vista",
     "saving": "Vistar…",
     "delete": "Eyða",
+    "deleting": "Eyði…",
+    "deleted": "Eytt",
     "confirmDelete": "Já, eyða",
     "cancel": "Hætta við",
     "remove": "Fjarlægja",
@@ -60,10 +62,17 @@
   },
   "editor": {
     "publishing": "Birting",
+    "settings": "Stillingar",
+    "unsaved": "Óvistaðar breytingar",
     "new": "Nýtt atriði",
     "pick": "Veldu atriði í listanum eða búðu til nýtt.",
     "saved": "Vistað",
-    "confirmDelete": "Viltu eyða þessu atriði? Það er ekki hægt að afturkalla.",
+    "deleteTitle": "Eyða þessu atriði?",
+    "deleteBody": "„{{title}}“ verður eytt fyrir fullt og allt. Ekki er hægt að afturkalla það.",
+    "deleteTranslations": "Þýðingarnar á {{languages}} eyðast líka.",
+    "deleteTranslationsUnnamed": "Þýðingarnar eyðast líka.",
+    "deletePhotos": "Myndirnar verða áfram í myndasafninu.",
+    "deleteConfirm": "Já, eyða atriði",
     "unsupported": "Þessum reit er ekki hægt að breyta hér enn.",
     "notFound": "Þetta atriði fannst ekki. Því gæti hafa verið eytt."
   },
@@ -116,9 +125,13 @@
     "is": "Íslenska",
     "en": "Enska"
   },
+  "localesOn": {
+    "is": "íslensku",
+    "en": "ensku"
+  },
   "translation": {
     "language": "Tungumál",
-    "auto": "Enski textinn er vélþýddur eftir hverja vistun á íslensku.",
+    "auto": "Textinn er vélþýddur yfir á ensku eftir hverja vistun.",
     "help": "Hér breytirðu bara textunum. Myndir og aðrar stillingar fylgja íslensku útgáfunni.",
     "saveSourceFirst": "Vistaðu íslenska textann fyrst. Þá verður til ensk vélþýðing.",
     "changedMeanwhile": "Enska útgáfan breyttist á meðan, til dæmis við vélþýðingu. Þínar breytingar eru enn hér. Vistaðu aftur til að halda þeim.",

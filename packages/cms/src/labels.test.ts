@@ -45,10 +45,13 @@ const cms = defineCms({
   singletons: { settings: { fields: { phone: text() } } },
 })
 
+/** The wording before an item is deleted, which every collection needs. */
+const del = { deleteTitle: 'Eyða þessu?', deleteConfirm: 'Já, eyða' }
+
 const complete = {
   collections: {
-    equipment: { label: 'Tæki', fields: { name: { label: 'Heiti' } } },
-    posts: { label: 'Síður', fields: { sections: { label: 'Hlutar' } } },
+    equipment: { ...del, label: 'Tæki', fields: { name: { label: 'Heiti' } } },
+    posts: { ...del, label: 'Síður', fields: { sections: { label: 'Hlutar' } } },
   },
   singletons: { settings: { label: 'Stillingar', fields: { phone: { label: 'Sími' } } } },
   blocks: { intro: { label: 'Inngangur', fields: { steps: { label: 'Skref' } } } },
@@ -82,6 +85,8 @@ describe('missingLabels', () => {
     const resources = without(
       complete,
       'collections.equipment.label',
+      'collections.equipment.deleteTitle',
+      'collections.posts.deleteConfirm',
       'collections.equipment.fields.name',
       'fields.kind.choices.digger',
       'fields.title',
@@ -92,6 +97,8 @@ describe('missingLabels', () => {
     expect(missingLabels(cms, resources).sort()).toEqual(
       [
         'collections.equipment.label',
+        'collections.equipment.deleteTitle',
+        'collections.posts.deleteConfirm',
         'collections.equipment.fields.name.label',
         'collections.equipment.fields.kind.choices.digger',
         'blocks.intro.fields.steps.fields.title.label',
@@ -119,7 +126,7 @@ describe('rich text marks', () => {
     },
   })
   const base = {
-    collections: { projects: { label: 'Verkefni' } },
+    collections: { projects: { ...del, label: 'Verkefni' } },
     fields: { body: { label: 'Texti' } },
   }
 
@@ -144,7 +151,7 @@ describe('pages', () => {
     },
   })
   const base = {
-    collections: { projects: { label: 'Verkefni' } },
+    collections: { projects: { ...del, label: 'Verkefni' } },
     blocks: { intro: { label: 'Inngangur' } },
     fields: { title: { label: 'Titill' }, heading: { label: 'Fyrirsögn' } },
   }
@@ -168,7 +175,7 @@ describe('notes and shortcuts', () => {
     pages: { cookies: { route: '/', note: true, fields: {}, seo: seo(), blocks: ['steps'] } },
   })
   const base = {
-    collections: { projects: { label: 'Verkefni' } },
+    collections: { projects: { ...del, label: 'Verkefni' } },
     singletons: { settings: { label: 'Stillingar' } },
     pages: { cookies: { label: 'Vafrakökur' } },
     blocks: { steps: { label: 'Skref' } },
