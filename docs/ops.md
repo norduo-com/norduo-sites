@@ -81,6 +81,23 @@ The data is made up. The seed replaces everything, and only works on a local dat
 
 5. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
 
+## Super admin
+
+`apps/super-admin` (admin.norduo.com) is local only, like billing.
+
+```sh
+pnpm --filter @norduo/super-admin dev        # or: dev many, dev empty
+pnpm --filter @norduo/super-admin test:e2e   # after pnpm build
+```
+
+Both run it in front of the built billing Worker with made-up clients in an in-memory database, signed in by a throwaway Access team (`scripts/local.ts`). The app reloads as you edit; after changing billing or the app's Worker, start the command again. The e2e server takes a port of its own for each checkout, or `E2E_PORT` plus 2.
+
+**Before it goes live** ([#226](https://github.com/norduo-com/norduo-sites/issues/226), owner, after billing's own steps above):
+
+1. Put an Access application over admin.norduo.com that allows only Norduo.
+2. Set `ACCESS_TEAM_DOMAIN` and that application's `ACCESS_AUD` as `vars` in `apps/billing/wrangler.jsonc`, and deploy billing. Without both, every admin route answers 503.
+3. Give `apps/super-admin` its route and a `deploy` script, and change the test in `worker/config.test.ts` that forbids them.
+
 ## Uptime and alerts
 
 Sentry watches the site and sends email to the members of the `norduo-au` org. The free (Developer) plan has **one** uptime monitor, so it is on the deep health URL and `/` isn't checked on its own.
