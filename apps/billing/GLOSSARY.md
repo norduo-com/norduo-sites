@@ -81,7 +81,7 @@ _Avoid_: Credit, reversal, chargeback
 ### Where a subscription stands
 
 **Subscription status**:
-A client's one tag: the first of these that applies. **Ended** (UI: _Áskrift lokið_), **Locked** (_Lokaður_), **Cancelled** (_Segir upp_), **Failed** (_Mistókst n/3_), **No card** (_Vantar kort_), **Paused** (_Pásuð_) or **Active** (_Virk_).
+A client's one tag: the first of these that applies. **Locked** (UI: _Lokaður_), **Ended** (_Áskrift lokið_), **Unpaid** (_Ógreitt_), **Cancelled** (_Segir upp_), **Failed** (_Mistókst n/3_), **Processing** (_Í vinnslu_), **No card** (_Vantar kort_), **Paused** (_Pásuð_) or **Active** (_Virk_).
 _Avoid_: State in user-facing wording
 
 **Locked** (UI: _Lokaður_):
