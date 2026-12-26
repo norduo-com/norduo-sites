@@ -1,12 +1,34 @@
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import type { SubscriptionView } from '../../subscription'
+import type { AdminApi } from '../api'
 import { Icon } from '../Icon'
+import { Spinner } from '../Spinner'
 import { day, expiry } from './format'
 
-/** The cards on file, main one first, and the consent behind them. */
-export function Cards({ view }: { view: SubscriptionView }) {
+/** The cards on file, main one first, the consent behind them, and a way to add one. */
+export function Cards({ view, api }: { view: SubscriptionView; api: AdminApi }) {
   const { t } = useTranslation('vefstjorn')
+  const [opening, setOpening] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  /** Asks billing for a link and goes to the card page, which comes back to this screen. */
+  const add = () => {
+    setOpening(true)
+    setFailed(false)
+    // The way back is this screen, without anything the last visit left in the address.
+    const here = `${window.location.origin}${window.location.pathname}`
+    api.cardLink(here).then(
+      ({ url }) => {
+        window.location.assign(url)
+      },
+      () => {
+        setOpening(false)
+        setFailed(true)
+      },
+    )
+  }
   const text = (key: string, values: Record<string, string> = {}) =>
     t(`subscription.cards.${key}`, values)
   const main = view.cards.find((c) => c.primary)
@@ -63,6 +85,31 @@ export function Cards({ view }: { view: SubscriptionView }) {
           <p className="vs-help">{text('order')}</p>
         </div>
       )}
+
+      {failed && (
+        <p role="alert" className="vs-error">
+          {text('addFailed')}
+        </p>
+      )}
+      <button
+        type="button"
+        className={`vs-btn vs-btn-lg w-full${view.cards.length > 0 ? 'vs-btn-sec' : ''}`}
+        disabled={opening}
+        onClick={add}
+      >
+        {opening ? (
+          <>
+            <Spinner />
+            {text('opening')}
+          </>
+        ) : (
+          <>
+            <Icon name="plus" size={18} />
+            {text('add')}
+            <Icon name="external" size={15} />
+          </>
+        )}
+      </button>
 
       {view.consent && (
         <p className="vs-consent">

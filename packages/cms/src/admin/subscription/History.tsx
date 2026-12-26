@@ -7,6 +7,7 @@ const tones: Record<HistoryRow['status'], string> = {
   paid: 'vs-badge-ok',
   failed: 'vs-badge-danger',
   credit: 'vs-badge-info',
+  pending: 'vs-badge-info',
 }
 
 const COLUMNS = ['number', 'date', 'period', 'amount', 'reference', 'statusLabel']

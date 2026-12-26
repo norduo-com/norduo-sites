@@ -1,5 +1,6 @@
 import {
   createCmsApi,
+  createDevPayRoute,
   createImageRoute,
   createShareRoute,
   createVideoRoute,
@@ -49,6 +50,9 @@ app.route(
     reportError: (error) => void Sentry.captureException(error),
   }),
 )
+
+// Local dev and e2e only: billing's card page, until it has an address of its own.
+app.route('/__dev/pay', createDevPayRoute())
 
 // Photos at the fixed widths, made from the master and cached at the edge.
 app.route('/img', createImageRoute())

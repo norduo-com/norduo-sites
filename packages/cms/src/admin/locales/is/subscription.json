@@ -145,6 +145,7 @@
     "statusLabel": "Staða",
     "paid": "Greitt",
     "failed": "Mistókst",
+    "pending": "Í vinnslu",
     "credit": "Endurgreitt",
     "creditNote": "Kreditreikningur"
   },
@@ -156,6 +157,18 @@
     "expires": "Gildir til {{exp}}",
     "order": "Greitt er af aðalkortinu. Ef það hafnar greiðslu eru hin kortin reynd í röð.",
     "consent": "Heimild til skuldfærslu skráð {{date}}, skilmálar {{version}}.",
-    "safe": "Aðeins síðustu fjórir stafir kortanúmersins eru geymdir."
+    "safe": "Aðeins síðustu fjórir stafir kortanúmersins eru geymdir.",
+    "add": "Bæta við korti",
+    "opening": "Opna kortasíðu…",
+    "addFailed": "Ekki tókst að opna kortasíðuna. Reyndu aftur."
+  },
+  "cardReturn": {
+    "saved": "Kort vistað sem aðalkort.",
+    "backup": "Kort vistað sem varakort.",
+    "paid": "Greiðsla tókst.",
+    "owed": "Kort vistað. Ekkert var tekið af því. Ógreidda upphæðin, {{amount}}, stendur enn.",
+    "owedLocked": "Kort vistað. Ekkert var tekið af því. Ógreidda upphæðin, {{amount}}, stendur enn og vefurinn er lokaður þar til hún er greidd.",
+    "unpaid": "Kort vistað en greiðslan mistókst. Ógreidda upphæðin, {{amount}}, stendur enn.",
+    "pending": "Greiðsla í vinnslu. Ekki greiða aftur."
   }
 }

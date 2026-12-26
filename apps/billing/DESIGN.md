@@ -2,7 +2,7 @@
 
 How Norduo's own surfaces look: the super admin (admin.norduo.com), the card page and terms page (pay.norduo.com), the billing emails and the invoice PDF. Written from the private prototype and email designs (both kept outside this repo).
 
-- **None of these surfaces is built yet.** The billing Worker in this folder only answers Vefstjórn's subscription screen ([#201](https://github.com/norduo-com/norduo-sites/issues/201)).
+- **Built so far:** the card page and the terms page ([#202](https://github.com/norduo-com/norduo-sites/issues/202), `src/pay`), against a fake card provider. The super admin, the emails and the invoice PDF are not built.
 - **The prototype is normative for the look; the [billing PRD](https://github.com/norduo-com/norduo-sites/issues/194) is normative for behaviour.** Where they disagree, see [Known differences](#known-differences).
 - The client's side of billing is Vefstjórn › Áskrift, specified in [`packages/cms/DESIGN.md`](../../packages/cms/DESIGN.md). It wears the site's colours, not these.
 - The invite email is the exception below: it wears the site's brand.
@@ -147,18 +147,18 @@ An error is one `danger` sentence by the form (`role="alert"`), and focus moves 
 
 ## 6. States
 
-| State    | How it looks                                                                              |
-| -------- | ----------------------------------------------------------------------------------------- |
-| Focus    | 2px `ink` ring, offset 2px. Inputs: `acc` border and the ring, never the border alone     |
-| Hover    | Buttons lift 1px; rows and tabs tint                                                      |
-| Current  | Main tab `ink` fill; subtab `acc` underline; row `bg`                                     |
-| Disabled | Half opacity, `not-allowed`; no lift                                                      |
-| Busy     | The button is disabled, with a spinner and what it is doing                               |
-| Loading  | "Hleður…" where the content will be                                                       |
-| Empty    | One `muted` sentence in the card or the table body                                        |
-| Error    | A `role="alert"` sentence; a whole page that can't be shown keeps its header and says why |
-| Success  | A toast in the super admin; a full success box on the card page                           |
-| Confirm  | A dialog before anything that moves money, closes a site or removes a person              |
+| State    | How it looks                                                                                                           |
+| -------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Focus    | 2px `ink` ring, offset 2px. Inputs: `acc` border and the ring, never the border alone                                  |
+| Hover    | Buttons lift 1px; rows and tabs tint                                                                                   |
+| Current  | Main tab `ink` fill; subtab `acc` underline; row `bg`                                                                  |
+| Disabled | Half opacity, `not-allowed`; no lift                                                                                   |
+| Busy     | The button is disabled, with a spinner and what it is doing                                                            |
+| Loading  | A spinner where the content will be, named for screen readers ("Hleður…"); no visible words (owner, 26 Dec 2026, #221) |
+| Empty    | One `muted` sentence in the card or the table body                                                                     |
+| Error    | A `role="alert"` sentence; a whole page that can't be shown keeps its header and says why                              |
+| Success  | A toast in the super admin; a full success box on the card page                                                        |
+| Confirm  | A dialog before anything that moves money, closes a site or removes a person                                           |
 
 ## 7. Screens
 
@@ -192,6 +192,10 @@ Reached only by a signed link from Áskrift.
 Success replaces the box: a check in a ringed circle, the heading, the masked card, what was paid, and a button back to Vefstjórn, which it also does by itself after a moment. A refused or expired link shows the same box with a `danger` message and the way back.
 
 Footer: the seller's legal line, the terms and the contact address.
+
+The card page is made on the server (`src/pay`), with one script (`client.ts`) for the card field and the save. The card field is the provider's: `src/gateway.ts` is the one interface, and `src/fake-gateway.ts` stands in until the Revolut sandbox is connected (#226). Every page carries a striped bar saying nothing is real while the provider isn't live.
+
+States built: link refused (made up, expired, used, expired while the form was open), card field loading and failing to load, consent missing, the provider's own field errors, busy, the bank's window (3-D Secure) cancelled or done, declined (a general sentence, plus "not enough funds" or "card expired" only when the provider says exactly that), saved but payment failed, no answer after 30 seconds, connection lost, a payment already with the bank, first card, backup card, money owed paid at once, and a closed site with money owed (saved, nothing taken). The result page names the card and what was taken, and goes back to Áskrift by itself after 6 seconds, except when the payment failed or is pending.
 
 ### Terms page
 
@@ -284,6 +288,22 @@ Don't
 - Don't put a client's name, price or address in fixtures, snapshots or this repo.
 
 ## Known differences
+
+Card page, built from the approved states ([#221](https://github.com/norduo-com/norduo-sites/issues/221), 26 Dec 2026):
+
+| Design                                                                 | Build                                                                                                                                                                   |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Checking the link" skeleton (K1)                                      | Not drawn: the server checks the link before it sends the page, so there is no such moment                                                                              |
+| The client's site address in the heading line and the consent sentence | The client's name: billing doesn't know the site's address                                                                                                              |
+| Logo, and the seller's legal line in the footer                        | The word "Norduo", and no legal line, until the real ones are given                                                                                                     |
+| Bricolage Grotesque                                                    | The system font, until the font is self-hosted with the page's other assets                                                                                             |
+| "Kvittun kemur í tölvupósti" on the paid pages                         | Left out: receipts are sent by the daily charge ([#204](https://github.com/norduo-com/norduo-sites/issues/204))                                                         |
+| "Greitt – vefurinn er opinn" and "opnast innan nokkurra mínútna"       | Not built: a closed site is not charged here; reopening it with a payment is [#207](https://github.com/norduo-com/norduo-sites/issues/207)                              |
+| "Reyna annað kort" after "saved but payment failed"                    | Only the way back: the link is used up by the save, and a new one comes from Áskrift                                                                                    |
+| Closed by Norduo, opened without payment, reactivation                 | Not built: billing has no manual lock or "opened without payment" yet (super admin, [#213](https://github.com/norduo-com/norduo-sites/issues/213)), and no reactivation |
+| Receipt wording on Áskrift's "Greiðsla tókst."                         | "Greiðsla tókst." alone, for the same reason                                                                                                                            |
+
+Prototype and PRD:
 
 The PRD or the public tickets win over the prototype.
 

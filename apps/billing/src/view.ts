@@ -7,7 +7,7 @@ import type {
   SubscriptionState,
   SubscriptionView,
 } from '@norduo/cms/subscription'
-import { and, asc, desc, eq, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
 
 import { afterPaying, chargeAmount, PLAN_DISCOUNT_PERCENT, PLAN_MONTHS, planAmount } from './amount'
@@ -70,7 +70,8 @@ export async function subscriptionView(
     db
       .select()
       .from(charges)
-      .where(and(eq(charges.clientId, id), eq(charges.status, 'failed')))
+      // A payment being tried on the card page is still owed until the bank answers.
+      .where(and(eq(charges.clientId, id), inArray(charges.status, ['failed', 'pending'])))
       .orderBy(desc(charges.periodStart)),
     db.select().from(invoices).where(eq(invoices.clientId, id)).orderBy(desc(invoices.number)),
   ])
@@ -158,7 +159,7 @@ export async function subscriptionView(
           periodEnd: owed.periodEnd,
           amount: owed.amountOre,
           reference: owed.providerOrderId,
-          status: 'failed',
+          status: owed.status === 'pending' ? 'pending' : 'failed',
           iskRate: owed.iskRate,
         },
       ]

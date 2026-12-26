@@ -66,6 +66,17 @@ The data is made up. The seed replaces everything, and only works on a local dat
 
 **Switching state with `pnpm dev` running.** Reseeding works while the dev server runs, without a restart: billing's local D1 is read per request, so the next load of Áskrift shows the new data. `pnpm billing:seed <state>` does it from another terminal, and Áskrift has a bar with a dropdown (Prufustaða) that does the same and reloads the screen (about 3 seconds). The bar exists only under `vite dev` in a checkout with `.dev.vars`: the route behind it is a Vite plugin (`scripts/billing-dev.ts`), and the screen renders the bar only behind `import.meta.env.DEV`, which a build replaces with `false`. So no build, PR preview or deploy has either, and the production-mode smoke test checks that. The dropdown starts on the state this dev server last seeded, or blank. A reseed through `billing:seed` is not seen by the dropdown until the next switch.
 
+**The card page.** "Bæta við korti" in Áskrift asks billing for a 15-minute link and opens the card page, which billing serves. Locally the site serves it under `/__dev/pay` (a route that answers only in development mode, through a second binding, `BILLING_PAY`); the provider is a fake, so nothing is real and no key is needed. Try it:
+
+```sh
+pnpm --filter berghald billing:seed noCard   # or active, failed1, failed3, locked, ended
+pnpm --filter berghald dev                   # then Vefstjórn › Áskrift › Bæta við korti
+```
+
+The fake card field lists its test cards under the form: `4242 4242 4242 4242` is saved (and paid), and a number ending `0002` is declined, `9995` has too little money, `0069` is expired, `3220` asks for the bank's window, `0341` is kept although the payment fails, `1000` gets no answer and `0119` loses the connection. Any expiry in the future and any three digits do. Add `&fake=slow` or `&fake=fail` to the card page's address to see the card field loading or failing to load. `GATEWAY=fake-hold` (in `vite.config.ts`) shows the text for a card check that is a small hold instead of a 0 DKK check.
+
+Billing's public side and its private side are two entrypoints of one Worker: the default one serves only the card page (`src/pay`), and Áskrift's routes are in `Internal`, which only a service binding that names it can reach (`apps/billing/src/index.ts`). The card page's address, secret and provider are billing's `PAY_BASE_URL` (var), `LINK_SECRET` (secret) and `GATEWAY` (var); with no `LINK_SECRET` or `GATEWAY` the button and the page refuse, so nothing works by accident.
+
 **Before billing goes live** (owner, in this order):
 
 1. Turn on Workers Paid ([#199](https://github.com/norduo-com/norduo-sites/issues/199)).
@@ -74,7 +85,7 @@ The data is made up. The seed replaces everything, and only works on a local dat
 4. Deploy billing once. **Only then** add the binding to the site, or the site's deploy fails:
 
    ```jsonc
-   "services": [{ "binding": "BILLING", "service": "norduo-billing" }],
+   "services": [{ "binding": "BILLING", "service": "norduo-billing", "entrypoint": "Internal" }],
    ```
 
    Add it to the top level of `sites/<name>/wrangler.jsonc`. PR previews stay without it unless a preview billing Worker is made.

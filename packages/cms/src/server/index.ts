@@ -49,6 +49,7 @@ import { completeVideo, presignVideo, putLocalVideo } from './video'
 export { hasMetadata, stripMetadata } from '../metadata'
 export type { CmsBindings } from './bindings'
 export { contentVersion } from './content-version'
+export { createDevPayRoute } from './dev-pay'
 export { type AdminDocument } from './documents'
 export {
   deleteEnquiry,
