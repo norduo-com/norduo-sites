@@ -41,4 +41,9 @@ export interface CmsBindings {
   PREVIEW_SECRET?: string
   /** Service binding to Norduo's billing Worker. Without it there is no subscription screen. */
   BILLING?: Fetcher
+  /**
+   * Local dev and e2e only: billing's public side (the card page), which the site serves under
+   * `/__dev/pay` because there is no pay.norduo.com there. Never bound in production.
+   */
+  BILLING_PAY?: Fetcher
 }

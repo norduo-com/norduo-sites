@@ -16,14 +16,24 @@ const hasDevVars = existsSync(new URL('.dev.vars', import.meta.url))
 const localBilling: Pick<PluginConfig, 'config' | 'auxiliaryWorkers'> = hasDevVars
   ? {
       config: (worker) => {
-        if (!worker.services?.some((s) => s.binding === 'BILLING')) {
-          worker.services = [
-            ...(worker.services ?? []),
-            { binding: 'BILLING', service: 'norduo-billing' },
-          ]
-        }
+        const services = (worker.services ?? []).filter(
+          (s) => s.binding !== 'BILLING' && s.binding !== 'BILLING_PAY',
+        )
+        worker.services = [
+          ...services,
+          // Áskrift's private routes, by name; the public entry is the card page, which the
+          // site serves under /__dev/pay for as long as pay.norduo.com doesn't exist.
+          { binding: 'BILLING', service: 'norduo-billing', entrypoint: 'Internal' },
+          { binding: 'BILLING_PAY', service: 'norduo-billing' },
+        ]
       },
-      auxiliaryWorkers: [{ configPath: '../../apps/billing/wrangler.jsonc' }],
+      auxiliaryWorkers: [
+        {
+          configPath: '../../apps/billing/wrangler.jsonc',
+          // Local only, like the binding: the fake card provider, and a secret for its links.
+          config: { vars: { GATEWAY: 'fake', LINK_SECRET: 'local-link-secret' } },
+        },
+      ],
     }
   : {}
 

@@ -1,3 +1,4 @@
+import type { SQL } from 'drizzle-orm'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
 
 import { auditLog, consents, invoices } from './schema'
@@ -14,8 +15,11 @@ type Db = DrizzleD1Database
 export const appendInvoice = (db: Db, row: typeof invoices.$inferInsert) =>
   db.insert(invoices).values(row)
 
-export const appendConsent = (db: Db, row: typeof consents.$inferInsert) =>
-  db.insert(consents).values(row)
+/** `paymentMethodId` may be a subquery, so the card and its consent can go in one batch. */
+export const appendConsent = (
+  db: Db,
+  row: Omit<typeof consents.$inferInsert, 'paymentMethodId'> & { paymentMethodId: number | SQL },
+) => db.insert(consents).values(row)
 
 export const appendAudit = (db: Db, row: typeof auditLog.$inferInsert) =>
   db.insert(auditLog).values(row)
