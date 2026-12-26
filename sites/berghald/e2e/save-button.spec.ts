@@ -3,7 +3,8 @@ import { expect, type Locator, type Page, test } from '@playwright/test'
 /** The local D1 persists between runs, so every item gets a name no other run uses. */
 const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
 
-const save = (page: Page | Locator) => page.locator('button.vs-save:visible')
+// Eyða has the same animation, so it has the class too.
+const save = (page: Page | Locator) => page.locator('button.vs-save:not(.vs-save-delete):visible')
 
 /** Holds the next save until the returned function is called, so saving can be looked at. */
 async function holdSaves(page: Page) {
@@ -66,6 +67,27 @@ test('the save button says Vistað itself, moves nothing, and returns to Vista o
   await expect(button).toHaveAttribute('data-state', 'saved')
   await expect(page.getByRole('status')).toHaveText('Vistað')
   expect(await layout()).toEqual(before)
+})
+
+test('after a moment Vistað is Vista again, ready for another save', async ({ page }) => {
+  await page.clock.install()
+  await newItem(page)
+  await page.getByLabel('Lýsing').fill('Fyrsta útgáfa')
+  // Time stands still from here, so the moment can be stepped through.
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1000))
+  const button = save(page)
+  await button.click()
+  await expect(button).toHaveAccessibleName('Vistað')
+
+  await page.clock.runFor(2000)
+  await expect(button).toHaveAccessibleName('Vistað')
+  await page.clock.runFor(2000)
+  await expect(button).toHaveAccessibleName('Vista')
+  await expect(button).toHaveAttribute('data-state', 'idle')
+
+  // A second save, with nothing edited, shows the same again.
+  await button.click()
+  await expect(button).toHaveAccessibleName('Vistað')
 })
 
 test('a failed save goes back to Vista and shows why', async ({ page }) => {

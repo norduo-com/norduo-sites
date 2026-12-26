@@ -756,10 +756,103 @@
     flex-direction: column;
     gap: var(--spacing-grid);
   }
+  /*
+   * Birting comes first. In one column its card sits above the fields, no wider than 340px (the
+   * side column's width; the whole width on a phone) and the other side cards follow the fields:
+   * the side column dissolves into the grid and `order` sets the sequence. In two columns it is
+   * the top of the side column.
+   */
+  .vs-editor-side {
+    display: contents;
+  }
+  .vs-editor-side > * {
+    order: 1;
+  }
+  .vs-editor-side > .vs-birting {
+    order: -1;
+    max-width: 340px;
+  }
+  @container (max-width: 36rem) {
+    .vs-editor-side > .vs-birting {
+      max-width: none;
+    }
+  }
   @container (min-width: 56rem) {
     .vs-editor-cols {
       grid-template-columns: minmax(0, 1fr) 340px;
     }
+    .vs-editor-side {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: var(--spacing-grid);
+    }
+    .vs-editor-side > * {
+      order: 0;
+    }
+    .vs-editor-side > .vs-birting {
+      max-width: none;
+    }
+  }
+  .vs-birting-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  /* Takes its room even when hidden, so a first edit moves nothing. */
+  .vs-dirty {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-vs-muted);
+    font-size: 13px;
+    visibility: hidden;
+    white-space: nowrap;
+  }
+  .vs-dirty::before {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--color-vs-warn);
+    content: '';
+  }
+  .vs-dirty[data-dirty='true'] {
+    visibility: visible;
+  }
+  /* The confirmation before an item is deleted. */
+  .vs-dialog {
+    width: min(100% - 32px, 440px);
+    max-width: none;
+    /* The reset takes the browser's own `margin: auto`, which is what centres a modal. */
+    max-height: calc(100dvh - 32px);
+    margin: auto;
+    overflow-y: auto;
+    border: 0;
+    border-radius: var(--radius-card);
+    background: var(--color-vs-surface);
+    padding: var(--spacing-tp);
+    color: var(--color-vs-ink);
+    box-shadow: 0 24px 60px rgb(0 0 0 / 0.3);
+  }
+  /* Only while open: a `display` on the element itself would show it before `showModal`. */
+  .vs-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .vs-dialog::backdrop {
+    background: rgb(20 24 26 / 0.5);
+  }
+  .vs-dialog-mark {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--color-vs-danger-bg);
+    color: var(--color-vs-danger);
   }
   /* A field with several parts that has a card to itself: its legend is the card's title. */
   .vs-section > fieldset:only-child > legend {
@@ -1173,8 +1266,13 @@
  */
 @layer components {
   .vs-save {
+    --vs-save-fill: var(--color-vs-on);
     position: relative;
     overflow: hidden;
+  }
+  /* Eyða: the same animation, swept in red. */
+  .vs-save-delete {
+    --vs-save-fill: var(--color-vs-danger);
   }
   .vs-save[aria-disabled='true'] {
     cursor: progress;
@@ -1182,7 +1280,7 @@
   .vs-save-fill {
     position: absolute;
     inset: -1px;
-    background: var(--color-vs-on);
+    background: var(--vs-save-fill);
     pointer-events: none;
     transform: scaleX(0);
     transform-origin: left;
@@ -1233,18 +1331,23 @@
     stroke: none;
     transform-origin: center;
   }
+  /* Editor.tsx waits for the check to be drawn (DELETED_MS) before it leaves a deleted item. */
   .vs-save .vs-save-check {
-    stroke: var(--color-vs-on);
+    stroke: var(--vs-save-fill);
     stroke-width: 2.8;
     stroke-dasharray: 100 200;
   }
   .vs-save[data-state='saved'],
   .vs-save[data-state='saved']:hover:not(:disabled) {
-    border-color: var(--color-vs-on);
+    border-color: var(--vs-save-fill);
     color: white;
   }
   .vs-save[data-state='saved'].vs-btn-sec .vs-save-saving {
     color: var(--color-vs-ink);
+  }
+  /* A red outline button keeps its red spinner until the sweep has covered it. */
+  .vs-save[data-state='saved'].vs-save-delete .vs-save-saving {
+    color: var(--color-vs-danger);
   }
   @media (prefers-reduced-motion: no-preference) {
     .vs-save-spinner {
