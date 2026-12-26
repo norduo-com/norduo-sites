@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import is from '../locales/is/subscription.json'
-import { day, daysUntil, dkk, expiry, isk, isSingular, monthsBetween } from './format'
+import { day, daysUntil, decimal, dkk, expiry, isk, isSingular, monthsBetween } from './format'
 
 const t = (key: string) => {
   const [, group, month] = key.split('.') as [string, 'months' | 'monthsShort', '1']
@@ -18,6 +18,10 @@ describe('subscription formats', () => {
 
   it('writes the approximate amount in krónur', () => {
     expect(isk(50_000, 19.87)).toBe('9.935 ISK')
+  })
+
+  it('writes an exchange rate with a decimal comma', () => {
+    expect([decimal(19.87), decimal(20)]).toEqual(['19,87', '20'])
   })
 
   it('writes Icelandic dates from a date or a timestamp', () => {
