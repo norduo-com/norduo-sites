@@ -39,6 +39,8 @@ The output is one HTML file: the admin theme as it is on `origin/main`, the font
 </script>
 ```
 
+**To change an approved page, build with `--ref <sha>`**, the commit in the `theme:` line at its top. First rebuild the unchanged source that way and compare it with the approved file, so the look doesn't move with `main`.
+
 Inside a double-quoted label, write the owner's quote marks as `&quot;`. Use the admin's classes (`.vs-*` and Tailwind). Images and fonts referenced by a relative path are inlined. `--ref` reads the theme from another commit and `--site` from another site.
 
 The build warns when a class of yours is also styled by the site's public CSS (`sites/<site>/app/app.css`), whose rules then apply to the mock-up too: rename it, unless you mean the site's look.
@@ -54,6 +56,7 @@ Run it on the folder of any mock-up or email design, built with the kit or not. 
 - At 1280 and wider, a box that scrolls sideways and holds more than its width is a note. Look at it: it may be a cut-off table column.
 - Google Fonts (`fonts.googleapis.com`, `fonts.gstatic.com`) load and are listed as a note; one that fails to load is a problem. Every other request is blocked and reported.
 - A hand-built page with several states sets `window.mockupStates = ['a', 'b']` and shows state `a` at `#a`. Without the list only the opening view is checked, and a page that goes by the URL hash (`location.hash`, `hashchange`, `:target`) is then a problem. If the hash doesn't switch states there, set `window.mockupStates = []`.
+- When you save a page to another folder, copy its `review.js` along. An older copy already there made the check test only the first view.
 - `--widths` sets the widths for pages without frames (default 1280). Screen mock-ups take `390,1280`; leave it off for fixed-width email pages.
 - **Rounds:** each run prints what changed in every state's text since the saved round. After you report a round, run it with `--save-round`. That writes `round-text.json` beside the mock-ups; keep it with them.
 
