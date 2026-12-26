@@ -482,6 +482,63 @@ describe('money owed', () => {
     expect(await rows('consents')).toHaveLength(1) // only the seed's own
     // The link is not used up: the answer is still to come.
     expect((await pay(`/card?t=${t}`)).status).toBe(200)
+
+    // The charge keeps the provider's order, so a new link doesn't free it.
+    await db.run(["update card_links set expires_at = '2000-01-01T00:00:00.000Z'"])
+    await token()
+    expect(await one("select status from charges where id = 'prufa_charge_failed'")).toEqual({
+      status: 'pending',
+    })
+  })
+
+  it('frees a charge a try took and walked away from, once no link can finish it', async () => {
+    await seed('failed1')
+    const t = await token()
+    expect((await post('/card/start', { t, consent: true, primary: true })).status).toBe(200)
+
+    // The first link can still finish the try: a second link leaves the charge alone.
+    await token()
+    expect(await one("select status from charges where id = 'prufa_charge_failed'")).toEqual({
+      status: 'pending',
+    })
+
+    await db.run(["update card_links set expires_at = '2000-01-01T00:00:00.000Z'"])
+    const fresh = await token()
+    expect(await one("select status from charges where id = 'prufa_charge_failed'")).toEqual({
+      status: 'failed',
+    })
+    expect(((await tryCard(fresh, GOOD_CARD)) as Tried).complete.status).toBe('done')
+  })
+
+  it('keeps the card primary that was charged, whatever the page sends when it finishes', async () => {
+    await seed('failed1')
+    const t = await token()
+    const start = await post('/card/start', { t, consent: true, primary: true })
+    const { session } = await start.json<{ session: string }>()
+    const answer = await confirm(session, GOOD_CARD)
+    const complete = await post('/card/complete', {
+      t,
+      handle: answer.body.handle,
+      consent: true,
+      primary: false,
+    })
+    expect((await complete.json<{ status: string }>()).status).toBe('done')
+    const primary = (await rows('payment_methods')).filter((m) => m.is_primary === 1)
+    expect(primary.map((m) => m.last4)).toEqual(['4242'])
+  })
+
+  it('takes a card the client removed earlier back as the same row', async () => {
+    const first = (await tryCard(await token(), GOOD_CARD)) as Tried
+    expect(first.complete.status).toBe('done')
+    await db.run([
+      "update payment_methods set removed_at = '2030-03-01T00:00:00.000Z', is_primary = 0",
+    ])
+
+    const again = (await tryCard(await token(), GOOD_CARD)) as Tried
+    expect(again.complete.status).toBe('done')
+    const cards = await rows('payment_methods')
+    expect(cards).toHaveLength(1)
+    expect(cards[0]).toMatchObject({ removed_at: null, is_primary: 1 })
   })
 
   it('does not charge a locked site: it saves the card and says what is still owed', async () => {

@@ -153,6 +153,11 @@ export const charges = sqliteTable(
     lines: text('lines', { mode: 'json' }).$type<AmountLine[]>().notNull(),
     status: text('status', { enum: ['pending', 'succeeded', 'failed'] }).notNull(),
     providerOrderId: text('provider_order_id'),
+    /**
+     * Set while a try on the card page holds this charge (pending), so a try that was walked away
+     * from can be told from a payment the provider has not answered: that one clears it.
+     */
+    tryStartedAt: text('try_started_at'),
     paymentMethodId: integer('payment_method_id').references(() => paymentMethods.id),
     /** ISK per DKK that day, so the invoice never changes. null: none was to be had. */
     iskRate: real('isk_rate'),

@@ -28,8 +28,8 @@ export type CardOutcome =
   | { status: 'declined'; reason: DeclineReason }
   /** The bank's confirmation (3-D Secure) was not completed. */
   | { status: 'cancelled' }
-  /** No answer yet: the payment may still go through. */
-  | { status: 'pending' }
+  /** No answer yet: the payment may still go through, so its order is kept to be looked up. */
+  | { status: 'pending'; orderId: string }
 
 export interface BeginInput {
   /** Our charge id when money is taken, so the provider's order carries it as its reference. */

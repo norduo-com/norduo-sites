@@ -1,5 +1,5 @@
 import type { AmountLine, Payment, SubscriptionView } from '@norduo/cms/subscription'
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
 
@@ -115,7 +115,7 @@ export async function startTry(
     // Only one try gets the charge: the other sees it pending and is refused.
     const taken = await db
       .update(charges)
-      .set({ status: 'pending' })
+      .set({ status: 'pending', tryStartedAt: new Date().toISOString() })
       .where(and(eq(charges.id, charge.id), eq(charges.status, 'failed')))
       .run()
     if (taken.meta.changes !== 1) return { status: 'unavailable' }
@@ -137,11 +137,30 @@ export async function startTry(
 /** The reference of a try that takes no money. */
 export const checkReference = (linkId: string) => `check_${linkId}`
 
-const releaseCharge = (db: DrizzleD1Database, id: string, orderId: string | null = null) =>
+const releaseCharge = (db: DrizzleD1Database, id: string) =>
   db
     .update(charges)
-    .set({ status: 'failed', ...(orderId ? { providerOrderId: orderId } : {}) })
+    .set({ status: 'failed', tryStartedAt: null })
     .where(and(eq(charges.id, id), eq(charges.status, 'pending')))
+    .run()
+
+/**
+ * Frees an owed charge that a try took and never finished (the tab was closed after the card
+ * page started it). It counts as abandoned once no link of the client can still finish a try.
+ * A charge the provider has taken over (see `tryStartedAt`) waits for the provider instead.
+ */
+export const releaseAbandoned = (db: DrizzleD1Database, clientId: number, now = new Date()) =>
+  db
+    .update(charges)
+    .set({ status: 'failed', tryStartedAt: null })
+    .where(
+      and(
+        eq(charges.clientId, clientId),
+        eq(charges.status, 'pending'),
+        isNotNull(charges.tryStartedAt),
+        sql`not exists (select 1 from card_links where client_id = ${clientId} and used_at is null and expires_at > ${now.toISOString()})`,
+      ),
+    )
     .run()
 
 /** What the client sees after a try, apart from a card that was refused. */
@@ -226,7 +245,16 @@ export async function finishTry(
   if (paying && report.amountOre !== paying.amountOre) return { status: 'refused' }
 
   const { result } = report
-  if (result.status === 'pending') return { status: 'done', done: { kind: 'pending' } }
+  if (result.status === 'pending') {
+    // The provider has the payment now: it stays pending, with its order, until the provider says.
+    if (paying) {
+      await db
+        .update(charges)
+        .set({ providerOrderId: result.orderId, tryStartedAt: null })
+        .where(and(eq(charges.id, paying.id), eq(charges.status, 'pending')))
+    }
+    return { status: 'done', done: { kind: 'pending' } }
+  }
   if (result.status === 'declined' || result.status === 'cancelled') {
     if (paying) await releaseCharge(db, paying.id)
     return {
@@ -236,7 +264,9 @@ export async function finishTry(
   }
 
   const { card } = result
-  const primary = result.status === 'savedUnpaid' || willBePrimary(ctx, choice)
+  // A try that took the owed payment began as the primary card: the page's later choice can't
+  // move the card away from the money it was charged for.
+  const primary = paying !== undefined || willBePrimary(ctx, choice)
   const at = now.toISOString()
   const owedNow = dueOf(ctx)
   const owedOre = owedNow.kind === 'owed' ? owedNow.payment.total : 0
@@ -251,16 +281,31 @@ export async function finishTry(
             .where(eq(paymentMethods.clientId, client.id)),
         ]
       : []),
-    db.insert(paymentMethods).values({
-      clientId: client.id,
-      providerId: card.providerId,
-      brand: card.brand,
-      last4: card.last4,
-      expMonth: card.expMonth,
-      expYear: card.expYear,
-      isPrimary: primary,
-      createdAt: at,
-    }),
+    // A card the client already had, or removed earlier, comes back as the same row; a backup
+    // choice never takes the primary mark off a card that has it.
+    db
+      .insert(paymentMethods)
+      .values({
+        clientId: client.id,
+        providerId: card.providerId,
+        brand: card.brand,
+        last4: card.last4,
+        expMonth: card.expMonth,
+        expYear: card.expYear,
+        isPrimary: primary,
+        createdAt: at,
+      })
+      .onConflictDoUpdate({
+        target: [paymentMethods.clientId, paymentMethods.providerId],
+        set: {
+          brand: card.brand,
+          last4: card.last4,
+          expMonth: card.expMonth,
+          expYear: card.expYear,
+          removedAt: null,
+          isPrimary: primary ? true : sql`${paymentMethods.isPrimary}`,
+        },
+      }),
     appendConsent(db, {
       clientId: client.id,
       paymentMethodId: cardId,
@@ -281,6 +326,7 @@ export async function finishTry(
         .update(charges)
         .set({
           status: 'succeeded',
+          tryStartedAt: null,
           paidAt: at,
           providerOrderId: result.orderId,
           paymentMethodId: cardId,
@@ -308,7 +354,7 @@ export async function finishTry(
     statements.push(
       db
         .update(charges)
-        .set({ status: 'failed', providerOrderId: result.orderId })
+        .set({ status: 'failed', tryStartedAt: null, providerOrderId: result.orderId })
         .where(eq(charges.id, paying.id)),
     )
     done = { kind: 'savedUnpaid', card: cardText(card), amountOre: paying.amountOre }
