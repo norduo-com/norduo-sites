@@ -70,8 +70,8 @@ The data is made up. The seed replaces everything, and only works on a local dat
 
 1. Turn on Workers Paid ([#199](https://github.com/norduo-com/norduo-sites/issues/199)).
 2. Create the database: `npx wrangler d1 create norduo-billing --jurisdiction eu`, and put its id in `apps/billing/wrangler.jsonc` in place of the zeros.
-3. Give `apps/billing` a `deploy` script (migrations, then `wrangler deploy`) behind the protected environment ([#216](https://github.com/norduo-com/norduo-sites/issues/216)), and change the test in `src/config.test.ts` that forbids one. CI's deploy job runs every package's `deploy`.
-4. Deploy billing once. **Only then** add the binding to the site, or the site's deploy fails:
+3. Do steps 1–3 and 5 of the [deploy guard](#deploy-guard).
+4. Deploy billing once by hand, from `apps/billing`: `npx wrangler d1 migrations apply norduo-billing --remote`, then `npx wrangler deploy`. **Only then** add the binding to the site, or the site's deploy fails:
 
    ```jsonc
    "services": [{ "binding": "BILLING", "service": "norduo-billing" }],
@@ -79,7 +79,31 @@ The data is made up. The seed replaces everything, and only works on a local dat
 
    Add it to the top level of `sites/<name>/wrangler.jsonc`. PR previews stay without it unless a preview billing Worker is made.
 
-5. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
+5. Make billing's CI token (deploy guard, step 4), then give CI a billing deploy: a job of its own on the protected environment that runs `pnpm --filter @norduo/billing test`, the migrations and `wrangler deploy`. Run the test in that job: the check job only tests what a push touched, so it can miss an unapproved migration from an earlier push. Don't add a `deploy` script (`src/config.test.ts` forbids one): **Deploy sites** runs every package's `deploy`.
+6. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
+
+### Deploy guard
+
+The repo asks for the owner's review and checks billing's migrations. A ruleset on `main` requires the CI checks, so a failing migration check blocks the merge. It does not require code-owner review yet.
+
+- **Review:** `.github/CODEOWNERS` asks the owner to review a PR that touches `apps/billing`. GitHub never asks a PR's own author, so a PR opened from the owner's account gets no request.
+- **Migrations:** [destructive ones](#destructive-migrations) fail CI until approved.
+
+**Owner steps** (GitHub and Cloudflare settings):
+
+1. Have agents open PRs from their own GitHub account or App, not yours.
+2. After step 1, in the `main` ruleset (Settings → Rules → Rulesets), turn on "Require a pull request before merging" with "Require review from Code Owners". Before step 1 you couldn't approve your own PRs.
+3. Protect the environment billing will deploy from. `production` exists without protection, and **Deploy sites** runs in it, so a required reviewer there holds every site deploy too. To hold only billing, create `billing-production` instead. Either way: yourself as required reviewer, "Prevent self-review" off, deployment branches `main` only. Create it before a workflow names it: GitHub creates a missing environment with no protection.
+4. Once `norduo-billing` exists: Cloudflare → Manage account → Account API tokens, a token with the Workers Editor role on `norduo-billing` only, plus D1 write. Save it in that environment as `CLOUDFLARE_API_TOKEN` (under another name if the environment is `production`, which holds the sites' token).
+5. Narrow the tokens in `production` and `preview` so they can't deploy `norduo-billing` or write its database. `preview` matters most: any branch of this repo can use it. Berghald's custom domain may not work with a token limited to one Worker, so keep the old token until a deploy passes with the new one.
+
+In step 4, see whether D1 write can be limited to one database. If it can't, every token that runs migrations can also write billing's data. Cloudflare's docs name no D1 permission that allows migrations but no other SQL, so a token only limits where CI writes, and the check below limits what a migration does.
+
+### Destructive migrations
+
+`apps/billing/src/migrations.test.ts`, part of `pnpm check` and CI, fails when a billing migration says `DROP` or `DELETE`, in any case. Comments, strings, quoted names and a foreign key's `ON DELETE no action` or `restrict` don't count. drizzle-kit writes a `DROP TABLE` when it rebuilds a table to change a column, so read the SQL. Other ways to lose data, such as `UPDATE` or `REPLACE INTO`, are not checked, and neither are `packages/cms` migrations.
+
+**To approve one** (owner only; an agent never does): read the migration, then add the approval line from the failed run to `apps/billing/approved-destructive-migrations.txt` on the PR's branch (GitHub's web editor will do). Or, from `apps/billing`: `shasum -a 256 migrations/<file>.sql >> approved-destructive-migrations.txt`. It covers that file's exact content, so any change needs a new line. Nothing stops a PR from adding the line itself until the ruleset requires code-owner review ([deploy guard](#deploy-guard), step 2).
 
 ## Uptime and alerts
 
