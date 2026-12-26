@@ -21,13 +21,13 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,mjs}": [
-      "eslint --fix --flag v10_config_lookup_from_file",
+      "eslint --fix",
       "prettier --write"
     ],
     "*.{json,jsonc,md,css,yml,yaml}": "prettier --write"
   },
   "devDependencies": {
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "husky": "^9.1.7",
     "lint-staged": "^17.7.1",
     "prettier": "^3.10.3",

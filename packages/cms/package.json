@@ -32,7 +32,7 @@
     "@types/react": "^19.3.4",
     "@vitest/coverage-v8": "5.1.2",
     "drizzle-kit": "^0.31.11",
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "i18next": "27.2.16",
     "jsdom": "31.0.1",
     "miniflare": "5.20261217.1",
