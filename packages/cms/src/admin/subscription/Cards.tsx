@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import type { SubscriptionView } from '../../subscription'
 import type { AdminApi } from '../api'
 import { Icon } from '../Icon'
+import { Spinner } from '../Spinner'
 import { day, expiry } from './format'
 
 /** The cards on file, main one first, the consent behind them, and a way to add one. */
@@ -98,7 +99,7 @@ export function Cards({ view, api }: { view: SubscriptionView; api: AdminApi }) 
       >
         {opening ? (
           <>
-            <span aria-hidden="true" className="vs-spinner" />
+            <Spinner />
             {text('opening')}
           </>
         ) : (
