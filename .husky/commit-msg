@@ -1,0 +1,1 @@
+sh packages/config/check-private-strings.sh --message "$1"

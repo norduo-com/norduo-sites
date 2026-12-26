@@ -4,12 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { type CmsConfig, PAGES_SCREEN } from '../define'
 import { VIDEO_TYPE } from '../gallery'
 import { collectionLabelKey, pageLabelKey, singletonLabelKey } from '../labels'
-import { imageUrl, videoUrl } from '../media'
+import { ALT_MAX, imageUrl, videoUrl } from '../media'
 import type { AdminMedia, MediaUseRef, MediaUses } from '../server'
 import { type AdminApi, ApiError, isConflict } from './api'
 import { Icon } from './Icon'
+import { Lightbox, ZoomButton } from './Lightbox'
 import { Loading } from './Loading'
 import { PageHead } from './PageHead'
+import { SaveButton } from './SaveButton'
 import { inputClass } from './styles'
 import { IMAGE_ACCEPT, UploadError, type UploadErrorCode, uploadImage } from './upload'
 
@@ -97,6 +99,11 @@ export function MediaScreen({
     if (!needle) return true
     return [m.filename, m.alt ?? ''].some((s) => s.toLocaleLowerCase('is').includes(needle))
   })
+
+  // The lightbox steps through what is on screen, in the order shown; videos have no full-size view.
+  const [zoomedId, setZoomedId] = useState<string | null>(null)
+  const photos = shown.filter(isPhoto).map((m) => ({ mediaId: m.id, alt: m.alt ?? m.filename }))
+  const zoomedAt = photos.findIndex((p) => p.mediaId === zoomedId)
 
   async function upload(files: File[]) {
     setUploading(true)
@@ -210,6 +217,9 @@ export function MediaScreen({
                 item={m}
                 labelOf={labelOf}
                 hrefOf={(ref) => `${base}/${ownerOf(config, ref).path}`}
+                onOpen={() => {
+                  setZoomedId(m.id)
+                }}
                 onChanged={(alt) => {
                   setItems((list) => list?.map((i) => (i.id === m.id ? { ...i, alt } : i)) ?? null)
                 }}
@@ -221,9 +231,23 @@ export function MediaScreen({
           </ul>
         )}
       </div>
+      {zoomedAt >= 0 && (
+        <Lightbox
+          images={photos}
+          index={zoomedAt}
+          onIndex={(i) => {
+            setZoomedId(photos[i]?.mediaId ?? null)
+          }}
+          onClose={() => {
+            setZoomedId(null)
+          }}
+        />
+      )}
     </section>
   )
 }
+
+const isPhoto = (m: AdminMedia) => m.mime !== VIDEO_TYPE
 
 interface Asking {
   kind: 'blocked' | 'galleries' | 'plain'
@@ -235,6 +259,7 @@ function MediaCard({
   item,
   labelOf,
   hrefOf,
+  onOpen,
   onChanged,
   onDeleted,
 }: {
@@ -242,13 +267,22 @@ function MediaCard({
   item: AdminMedia
   labelOf: (ref: { type: string; slug: string }) => string
   hrefOf: (ref: { type: string; slug: string }) => string
+  onOpen: () => void
   onChanged: (alt: string | null) => void
   onDeleted: () => void
 }) {
   const { t } = useTranslation('vefstjorn')
   const altId = useId()
+  const countId = useId()
+  const tooLongId = useId()
   const [alt, setAlt] = useState(item.alt ?? '')
+  // Only a text saved under an older, longer limit can be over: it is shown whole and can't be
+  // saved until it is shortened.
+  const tooLong = alt.length > ALT_MAX
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  // Counts changes to the description, so one typed during a save isn't called saved.
+  const edits = useRef(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [asking, setAsking] = useState<Asking | null>(null)
@@ -257,17 +291,20 @@ function MediaCard({
     ref.title ? `${labelOf(ref)}: ${ref.title}` : labelOf(ref)
 
   async function saveAlt() {
+    const editsBefore = edits.current
     setBusy(true)
+    setSaving(true)
     setError(null)
     setSaved(false)
     try {
       await api.setAlt(item.id, alt)
       onChanged(alt.trim() || null)
-      setSaved(true)
+      setSaved(edits.current === editsBefore)
     } catch {
       setError(t('errors.saveFailed'))
     } finally {
       setBusy(false)
+      setSaving(false)
     }
   }
 
@@ -326,15 +363,19 @@ function MediaCard({
           className="vs-photo"
         />
       ) : (
-        <img
-          src={imageUrl(item.id, 480)}
-          alt={item.alt ?? ''}
-          width={item.width ?? undefined}
-          height={item.height ?? undefined}
-          loading="lazy"
-          style={item.lqip ? { backgroundImage: `url(${item.lqip})`, backgroundSize: 'cover' } : {}}
-          className="vs-photo"
-        />
+        <ZoomButton label={t('lightbox.open')} onClick={onOpen}>
+          <img
+            src={imageUrl(item.id, 480)}
+            alt={item.alt ?? ''}
+            width={item.width ?? undefined}
+            height={item.height ?? undefined}
+            loading="lazy"
+            style={
+              item.lqip ? { backgroundImage: `url(${item.lqip})`, backgroundSize: 'cover' } : {}
+            }
+            className="vs-photo"
+          />
+        </ZoomButton>
       )}
       <div>
         <p className="text-sm font-medium truncate" title={item.filename}>
@@ -359,20 +400,45 @@ function MediaCard({
         <label htmlFor={altId} className="vs-help">
           {t('media.alt')}
         </label>
-        <input
+        <textarea
           id={altId}
           value={alt}
-          maxLength={300}
+          rows={2}
+          maxLength={ALT_MAX}
+          aria-describedby={tooLong ? `${countId} ${tooLongId}` : countId}
+          aria-invalid={tooLong || undefined}
           onChange={(e) => {
-            setAlt(e.target.value)
+            // One line of text: pasted line breaks become spaces.
+            setAlt(e.target.value.replace(/\s*\n\s*/g, ' '))
+            edits.current += 1
             setSaved(false)
           }}
-          className={inputClass}
+          onKeyDown={(e) => {
+            // Enter saves, as it did when this was a single-line field. Not while a save is
+            // running or when the key is held down: requestSubmit() skips the disabled button.
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              if (!busy && !e.repeat && !tooLong) e.currentTarget.form?.requestSubmit()
+            }
+          }}
+          className={`${inputClass} vs-input-sm`}
         />
+        <p id={countId} className={tooLong ? 'vs-error' : 'vs-help'}>
+          <span aria-hidden="true">{`${String(alt.length)}/${String(ALT_MAX)}`}</span>
+          <span className="sr-only">{t('media.altCount', { used: alt.length, max: ALT_MAX })}</span>
+        </p>
+        {tooLong && (
+          <p id={tooLongId} className="vs-error">
+            {t('media.altTooLong', { max: ALT_MAX })}
+          </p>
+        )}
         <div className="gap-2 flex flex-wrap items-center">
-          <button type="submit" disabled={busy} className="vs-btn vs-btn-sec vs-btn-sm">
-            {t('media.saveAlt')}
-          </button>
+          <SaveButton
+            state={saving ? 'saving' : saved ? 'saved' : 'idle'}
+            label={t('media.saveAlt')}
+            disabled={busy || tooLong}
+            className="vs-btn-sec vs-btn-sm"
+          />
           <button
             type="button"
             disabled={busy}
@@ -381,7 +447,7 @@ function MediaCard({
           >
             {t('actions.delete')}
           </button>
-          <span role="status" className="vs-help">
+          <span role="status" className="sr-only">
             {saved ? t('editor.saved') : ''}
           </span>
         </div>

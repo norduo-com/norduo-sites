@@ -8,6 +8,8 @@ The CMS (Vefstjórn) is a shared package so future client sites can reuse it. Ea
 
 ```
 /
+├─ apps/
+│  └─ billing/      # Norduo's billing Worker: its own D1, reached only by service binding
 ├─ packages/
 │  ├─ cms/          # Vefstjórn: admin UI (React), Hono API routes, generic D1 schema (Drizzle)
 │  ├─ ui/           # shared components, Tailwind preset, spacing tokens
@@ -97,6 +99,14 @@ The CMS knows nothing about any site's pages or elements. Each site describes it
 
 Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB, R2 10 GB, 5,000 unique image transformations/month, a daily Workers AI allowance). The only fixed cost is the .is domain.
 
+**Billing is the exception: it runs on Workers Paid** (needed to send email, [#194](https://github.com/norduo-com/norduo-sites/issues/194)). Sites stay on the free tier.
+
+- One Worker (`apps/billing`) serves every client, with its own D1 `norduo-billing`. It has no route, `workers.dev` address or preview URL: a site's Worker reaches it through the `BILLING` service binding.
+- It is the only place client, payment and user-role data lives, so it works everything out: amounts, dunning dates and who is an administrator. The CMS passes on the address Cloudflare Access signed in and shows the answer (`packages/cms/src/subscription.ts` is the contract). Editors don't get Áskrift.
+- Opening Vefstjórn tells billing the user was seen (`client_users.last_seen_at`).
+- Money is integers in øre. `invoices`, `consents` and `audit_log` are append-only: `src/db/append.ts` is their one writer and only inserts.
+- **Nothing of it is deployed yet**, so no site's `wrangler.jsonc` has the binding and no live or preview site shows Áskrift. Local dev and e2e add it (`vite.config.ts`). Turning it on: `docs/ops.md`, Billing.
+
 ## 5. Images & uploads
 
 - **Photo upload** (`packages/cms/src/admin/upload.ts`, `src/server/media.ts`), one file at a time, retried on a 503:
@@ -126,19 +136,19 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 - **react-i18next**: Icelandic first, English machine translated on save. Content translations are stored in D1, per locale.
 - **Editing other locales:** the Íslenska / Enska switch in each Vefstjórn editor (§6); the site has no `/en` routes until #32.
 - **Namespaces:**
-  - `vefstjorn`: Vefstjórn's own generic strings, in `packages/cms/src/admin/locales/<lng>/vefstjorn.json`. Sites can't override them in v1.
+  - `vefstjorn`: Vefstjórn's own generic strings, in `packages/cms/src/admin/locales/<lng>/vefstjorn.json`. Sites can't override them in v1. Language names are here as `locales.<code>`: a site adding a language adds its Icelandic name (a unit test checks it), since Chrome's `Intl` has no Icelandic.
   - `cms`: the site's content-model labels (collections, fields, blocks, choices, help), in `sites/<name>/locales/<lng>/cms.json`. `cms.config.ts` holds no labels; keys follow config paths (`collections.equipment.label`, `collections.equipment.fields.name.label` → site-wide `fields.name.label`).
   - `site`: the public site's fixed strings, in `sites/<name>/locales/<lng>/site.json`, `is` and `en`, written by hand.
   - The admin loads `vefstjorn` + `cms`, Icelandic only in v1.
 - JSON is bundled statically and i18next starts synchronously, also on SSR. A missing key renders as the raw key and never crashes; a unit test fails `pnpm check` on a missing `is` label and on `site` key sets that differ between `is` and `en`.
 - **Files vs D1:** text an editor would plausibly reword lives in D1 (page headers, block text, nav labels, settings). Microcopy tied to code lives in files (form labels and errors, buttons, aria labels, the language switch, the cookie banner, season and month names).
-- **English content = machine draft on save, then edited** (`packages/cms/src/translate.ts`, `src/server/translate.ts`; the model test is on issue #31):
+- **English content = machine translation on save, typed over by hand if wanted; nothing is approved** (`packages/cms/src/translate.ts`, `src/server/translate.ts`; the model test is on issue #31):
   - Saving the Icelandic version writes it to D1 first. Every other locale's row is then rebuilt from it: the same structure and untranslated values (photos, phone, links), with each translatable text (`i18n: true`, also inside groups, repeaters, blocks and `seo()`) replaced by its translation. A text with no translation yet keeps the Icelandic, so the public English page falls back field by field.
-  - The row's `translations` column holds, per text (keyed by its path, e.g. `seo.title`, `blocks.0.data.heading`), a hash of its Icelandic source and its state: `machine` (shown as "Óyfirfarið"), `reviewed`, `pending` or `failed`. Only texts whose source changed are translated again; a text that only moved (a reordered block) keeps its translation. `needs_review` is set while any text is `machine`.
+  - The row's `translations` column holds, per text (keyed by its path, e.g. `seo.title`, `blocks.0.data.heading`), a hash of its Icelandic source and its state: `machine`, `reviewed` (written by hand), `pending` or `failed`. Only texts whose source changed are translated again, a hand-written one included; a text that only moved (a reordered block) keeps its translation. The `needs_review` column is unused since approval was removed (#251) and is not dropped yet.
   - After the response (`waitUntil`), the pending texts of a save go to Workers AI in **one** call as a JSON array: `@cf/google/gemma-4-26b-a4b-it` with thinking off, about 10 neurons for 12 strings. `@cf/qwen/qwen3.8-27b` is the fallback for segments Gemma gets wrong or when it is busy (`3040`). The site's `translation` config (a line about the site and a glossary) goes into the system prompt.
   - Rich text is sent one block or list item per segment, with formatting as numbered placeholders (`[1]…[/1]`), so links and marks never go to the model. A reply whose segment count or placeholders don't match is not used; if the fallback fails as well, the text is marked `failed` and keeps the Icelandic.
   - When the daily allowance runs out (`3036`), texts stay `pending`. The nightly cron (03:00 UTC, after the 00:00 reset) retries them (`retryTranslations`).
-  - In Vefstjórn, each editor has an Íslenska / Enska switch. The English tab shows only the translatable texts, each flagged "Óyfirfarið" until someone edits it or clicks Samþykkja. Clearing an English text has it translated again. English can't be saved before the Icelandic, and Drög/Birt follow the Icelandic version.
+  - In Vefstjórn, each editor has an Íslenska / Enska switch. The English tab shows only the translatable texts; one says "Bíður þýðingar" or "Þýðing tókst ekki" when it is `pending` or `failed`, and otherwise nothing. Clearing an English text has it translated again. English can't be saved before the Icelandic, and Drög/Birt follow the Icelandic version.
   - Local dev and e2e have no AI binding (`remoteBindings: false`); `TRANSLATOR=fake` in `.dev.vars` writes `[en] <Icelandic>` instead. The real model runs on the PR preview and the live site.
   - The site loaders (`listPublished`, `getPage`, `getSingleton`, `pageHeaders`) also lay each locale's row over the Icelandic one field by field (`withFallback`), so an English text left empty, or an item with no English row, shows the Icelandic.
 - **URLs:** Icelandic at the root (`/verkefni`), English under `/en` (`/en/projects`). Each page's path per locale is fixed in `cms.config.ts`; document slugs are shared, so the language switch (`switchLocalePath`) swaps the prefix and page segment, keeps the slug and the query, and is a plain link. `<html lang>` comes from the path. No redirect by `Accept-Language` or cookie.
@@ -172,7 +182,7 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 
 - **Environments:** local development (`wrangler`/Vite dev with local D1/R2), PR previews and production. No staging.
 - **PR previews:** every PR from this repo uploads a version of a separate `berghald-preview` Worker (wrangler env `preview`) with its own D1 (`berghald-preview`) and R2 (`berghald-preview-media-eu`; media buckets are in the EU jurisdiction), so a PR never touches live content. It is served only at `pr-<n>-berghald-preview.<subdomain>.workers.dev`, behind Cloudflare Access (the whole preview, not just the admin), and linked from the PR as the `preview` deployment. The preview D1 starts empty and is migrated on each upload. Fork PRs get no preview.
-- **Seed content** (`packages/cms/src/seed`, issue #37): a generic Node runner loads a folder (one JSON file per collection, singleton and page, shaped like `cms.config.ts`, plus `media/`) through the admin API, so validation, `media_refs`, previews and translation are the same as for typed-in content. Photos get the browser's master step with Sharp. English in the folder is saved as reviewed; the rest is machine translated (`?translate=0` defers it). Local runs wipe first (`POST /admin/reset`, development only); a prod run refuses once any document exists. e2e seeds the committed fixtures (`sites/<name>/seed/fixtures`, invented text and generated images) in Playwright's `globalSetup`; the real content stays in a private folder. Commands: `docs/ops.md`.
+- **Seed content** (`packages/cms/src/seed`, issue #37): a generic Node runner loads a folder (one JSON file per collection, singleton and page, shaped like `cms.config.ts`, plus `media/`) through the admin API, so validation, `media_refs`, previews and translation are the same as for typed-in content. Photos get the browser's master step with Sharp. English in the folder is saved as written by hand; the rest is machine translated (`?translate=0` defers it). Local runs wipe first (`POST /admin/reset`, development only); a prod run refuses once any document exists. e2e seeds the committed fixtures (`sites/<name>/seed/fixtures`, invented text and generated images) in Playwright's `globalSetup`; the real content stays in a private folder. Commands: `docs/ops.md`.
 - **Secrets:** GitHub Actions secrets for CI/deploy (Cloudflare API token and account ID, in the `production` environment), and `wrangler secret` for runtime secrets (Sentry DSN, Turnstile secret, etc.). Nothing secret is committed; this is a public repo.
 - **Backups:**
   - D1 Time Travel gives 30 days of point-in-time restore.
@@ -226,7 +236,7 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
   - Yfirlit, Verkefni, Myndasafn, Þjónusta, Teymi, Tæki, Síður og textar, Stillingar
   - Áskrift: a generic screen, turned on per site (issue #18)
   - Drafts
-  - English machine-translation drafts on save, flagged "Óyfirfarið"
+  - English machine translation on save
   - Enquiries saved to D1, with no inbox screen yet
 - **Out:** GA on Yfirlit, SEO overview/score, tutorial videos, users screen/invites, Google/Apple login, admin language switch, a separate reviews screen (reviews are edited in the Umsagnir block), enquiries inbox.
 

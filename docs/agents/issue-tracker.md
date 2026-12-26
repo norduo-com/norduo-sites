@@ -4,15 +4,17 @@ Issues and specs for this repo live as GitHub issues on `norduo-com/norduo-sites
 
 **This repo is public, and so are its issues.** Issues hold build decisions only: never client pricing, business details, personal data, credentials or client photos.
 
+**Check text before posting it** (issue, PR or comment): write the body, and any title, to files, run `sh packages/config/check-private-strings.sh <file>...`, and once that passes post with `--body-file <file>`.
+
 ## Conventions
 
-- **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
+- **Create an issue**: `gh issue create --title "..." --body-file <file>`.
 - **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`. Before building on it, rebase on `origin/main`: a closed blocker's code must be in your base, or you build a second copy of it.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Make an issue a sub-issue of a parent**: `gh issue create --parent <parent> ...`, or `gh issue edit <parent> --add-sub-issue <child>` afterwards (`gh` 2.94+). Older `gh`: `gh api --method POST repos/<owner>/<repo>/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` (database id, as in **Blocking** below). Without sub-issues, put `Part of #<parent>` at the top of the child body.
-- **Comment on an issue**: `gh issue comment <number> --body "..."`
+- **Comment on an issue**: `gh issue comment <number> --body-file <file>`
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
-- **Close**: `gh issue close <number> --comment "..."`
+- **Close**: `gh issue close <number>`, after any closing comment (`--comment` skips the check).
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 
@@ -20,8 +22,11 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 
 1. Rebase on `origin/main` first (`git fetch && git rebase origin/main`), then push.
 2. After `gh pr create`, check `gh pr view <n> --json mergeable`. GitHub runs no `pull_request` workflow on a `CONFLICTING` PR: no checks, no preview, and nothing says why. Right after a push the answer can be stale: if it says `CONFLICTING` but `git merge-base --is-ancestor origin/main HEAD` succeeds, check again once `gh run list --branch <branch>` shows a run.
-3. Wait with `gh pr checks <n> --watch`. The preview link is the bot's comment on the PR (`gh pr view <n> --comments`).
-4. After the merge, watch the main run quietly: `gh run list --branch main --limit 1`, then `gh run watch <id> --exit-status > /dev/null; gh run view <id> --json conclusion,jobs --jq '.conclusion, (.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .name)'` (a bare `gh run watch` reprints every job each refresh). The change is live only once "Deploy sites" is green; a red main run deploys nothing.
+3. Write `Closes #<issue>` only if merging meets the ticket's "Done when"; while any of it is unmet, write `Refs #<issue>`.
+4. Steps only the owner can do (secrets, dashboard settings, DNS, a check on the live site) go as a checklist in an open `ready-for-human` issue before the merge, new or existing. A PR body or a closed ticket is not enough: nobody reads them again.
+5. After pushing commits that change what ships, update the PR's title and body to match (`gh pr edit <n>`).
+6. Wait with `gh pr checks <n> --watch > /dev/null; gh pr checks <n>` (a bare `--watch` reprints the whole table every few seconds). If `gh pr checks` reports no checks right after a push, it is not a failure: wait for the run to appear in `gh run list --commit <sha>` (the full hash, from `git rev-parse HEAD`), then check again (if none appears, see step 2). The preview link is the bot's comment on the PR (`gh pr view <n> --comments`).
+7. After the merge, watch the main run quietly: `gh run list --branch main --limit 1`, then `gh run watch <id> --exit-status > /dev/null; gh run view <id> --json conclusion,jobs --jq '.conclusion, (.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .name)'` (a bare `gh run watch` reprints every job each refresh). The change is live only once "Deploy sites" is green; a red main run deploys nothing.
 
 ## Pull requests as a triage surface
 
@@ -52,4 +57,4 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Blocking**: GitHub's **native issue dependencies**, the canonical, UI-visible representation. Add an edge with `gh api --method POST repos/<owner>/<repo>/issues/<child>/dependencies/blocked_by -F issue_id=<blocker-db-id>`, where `<blocker-db-id>` is the blocker's numeric **database id** (`gh api repos/<owner>/<repo>/issues/<n> --jq .id`, _not_ the `#number` or `node_id`). GitHub reports `issue_dependencies_summary.blocked_by` (open blockers only, the live gate). Where dependencies aren't available, fall back to a `Blocked by: #<n>, #<n>` line at the top of the child body. A ticket is unblocked when every blocker is closed.
 - **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (`issue_dependencies_summary.blocked_by > 0`, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
-- **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+- **Resolve**: `gh issue comment <n> --body-file <answer-file>`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.

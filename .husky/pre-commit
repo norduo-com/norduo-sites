@@ -1,1 +1,2 @@
 pnpm exec lint-staged
+sh packages/config/check-private-strings.sh

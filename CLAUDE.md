@@ -8,12 +8,13 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 
 - **The CMS is generic.** `packages/cms` must never know about a specific site's pages, fields or wording. Site-specific things go in `sites/<name>/cms.config.ts` or the site's own components.
 - **Sites never share data.** Each site has its own Worker, D1 database and R2 bucket.
-- **Everything runs on Cloudflare's free tier, with no paid server.** Mind the 10 ms CPU limit per request on Workers Free.
+- **Sites run on Cloudflare's free tier, with no paid server.** Mind the 10 ms CPU limit per request on Workers Free. The one exception is billing (`apps/billing`), which runs on Workers Paid; sites reach it only through a service binding, and it isn't deployed yet (`docs/ops.md`, Billing).
 - **Wording is Icelandic.** Use Icelandic for all user-facing text in the site and the admin. Code, comments and commit messages are in English.
-- **This is a public repo.** Never commit secrets, `.dev.vars`, client photos or personal data. Content lives in D1 and R2.
+- **This is a public repo.** Never commit secrets, `.dev.vars`, client photos or personal data. Content lives in D1 and R2. Test fixtures and examples use invented wording, never text from mock-ups or private folders. Private text removed from an unpushed commit needs that commit rewritten before pushing: a follow-up commit still publishes it. Git hooks refuse strings on a private list kept outside the repo, in staged changes and commit messages (`packages/config/check-private-strings.sh`); don't bypass them.
 - Spacing and radius come from the tokens in `docs/spacing-system.md`; `pnpm lint` flags arbitrary values in sites.
 - Before building or changing Berghald UI (colours, type, sections, buttons, motion), read `sites/berghald/DESIGN.md`.
 - Before building or changing Vefstjórn UI, read `packages/cms/DESIGN.md`.
+- Before making a design mock-up, prototype or email design, or building a screen from one, read `docs/agents/design-mockups.md`.
 
 ## Commands
 
@@ -22,13 +23,15 @@ pnpm check                              # lint + typecheck + unit tests, all pac
 pnpm --filter berghald dev              # site at :5173, admin at /vefstjorn
 pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then the production-mode smoke (e2e-production/)
 pnpm --filter @norduo/cms test:coverage # coverage report for the CMS (reported only, no threshold)
+pnpm --filter @norduo/mockup-kit test:e2e # the mock-up kit's in-page checker (pnpm check does not cover it)
 pnpm --filter berghald db:migrate:local
+pnpm --filter berghald billing:seed failed1 # local Áskrift data (states: docs/ops.md, Billing)
 pnpm --filter berghald db:migrate:preview # the PR-preview D1 (CI also runs it)
 pnpm --filter @norduo/cms db:generate   # after editing src/db/schema.ts
 UPDATE_CONTENT_SHAPE=1 pnpm --filter berghald test  # after adding fields to cms.config.ts
 ```
 
-Run `pnpm check` before calling work done, and the `code-review` skill against `main` before opening a PR. Logs, R2, D1, the PR preview URL, getting past Access and the Cloudflare MCP: `docs/ops.md`. CI runs lint, typecheck, test and build only for affected packages (Turborepo `--affected`).
+Run `pnpm check` before calling work done. Before opening a PR, run `code-review medium origin/main` with the built-in `code-review` skill (not `mattpocock-skills:code-review`): a lower effort does not check the rules in this file, and a local `main` falls behind in worktrees. Every review of a diff also applies `CODING_STANDARDS.md`. Logs, R2, D1, the PR preview URL, getting past Access and the Cloudflare MCP: `docs/ops.md`. CI runs lint, typecheck, test and build only for affected packages (Turborepo `--affected`).
 
 ## Stack
 

@@ -100,6 +100,7 @@ export interface PageConfig<F extends Fields = Fields> {
 /** Built-in Vefstjórn screens; no content may take their names. */
 export const PAGES_SCREEN = 'pages'
 export const MEDIA_SCREEN = 'media'
+export const SUBSCRIPTION_SCREEN = 'subscription'
 /** The path segment of a new item on a table layout's edit page; never a valid slug. */
 export const NEW_ITEM = '_new'
 const RESERVED_FIELDS = ['seo', 'blocks']
@@ -150,6 +151,11 @@ export interface CmsConfig {
     /** Source term → the term to use in the translation. */
     glossary?: Record<string, string>
   }
+  /**
+   * The subscription screen (Áskrift), for a site Norduo bills. Only administrators see it,
+   * and only where the Worker has the `BILLING` binding.
+   */
+  subscription?: boolean
 }
 
 /** An `seo()` field's fallbacks must name fields of the same owner. */
@@ -236,7 +242,7 @@ export function pageFields(config: CmsConfig, name: string): Fields {
 
 /** Identity helper that keeps the literal types of the config. */
 export function defineCms<const C extends CmsConfig>(config: C): C {
-  const screens: string[] = [PAGES_SCREEN, MEDIA_SCREEN]
+  const screens: string[] = [PAGES_SCREEN, MEDIA_SCREEN, SUBSCRIPTION_SCREEN]
   for (const [name, collection] of Object.entries(config.collections)) {
     if (!/^[a-z][a-z0-9-]*$/.test(name)) {
       throw new Error(`Collection name "${name}" must be lowercase letters, digits and dashes`)

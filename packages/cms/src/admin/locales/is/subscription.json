@@ -1,0 +1,161 @@
+{
+  "title": "Áskrift",
+  "intro": "Hýsing, viðhald og uppfærslur á vefnum.",
+  "forbidden": "Aðeins stjórnendur sjá áskriftina.",
+  "none": "Engin áskrift er skráð enn.",
+  "dev": {
+    "label": "Prufustaða",
+    "choose": "Veldu stöðu",
+    "busy": "Hleð prufugögnum…",
+    "failed": "Tókst ekki að hlaða prufugögnum. Sjá þróunarþjóninn.",
+    "note": "Aðeins í þróun. Staðbundin prufugögn."
+  },
+  "months": {
+    "1": "janúar",
+    "2": "febrúar",
+    "3": "mars",
+    "4": "apríl",
+    "5": "maí",
+    "6": "júní",
+    "7": "júlí",
+    "8": "ágúst",
+    "9": "september",
+    "10": "október",
+    "11": "nóvember",
+    "12": "desember"
+  },
+  "monthsShort": {
+    "1": "jan.",
+    "2": "feb.",
+    "3": "mars",
+    "4": "apr.",
+    "5": "maí",
+    "6": "júní",
+    "7": "júlí",
+    "8": "ág.",
+    "9": "sep.",
+    "10": "okt.",
+    "11": "nóv.",
+    "12": "des."
+  },
+  "status": {
+    "locked": "Lokaður",
+    "ended": "Áskrift lokið",
+    "cancelled": "Segir upp",
+    "failed": "Mistókst {{n}}/3",
+    "noCard": "Vantar kort",
+    "paused": "Pásuð",
+    "active": "Virk"
+  },
+  "panel": {
+    "nextPayment": "Næsta greiðsla",
+    "nothingScheduled": "Engin greiðsla á dagskrá",
+    "today": "Í dag, sjálfvirkt af kortinu",
+    "oneDay": "Eftir {{days}} dag, sjálfvirkt af kortinu",
+    "days": "Eftir {{days}} daga, sjálfvirkt af kortinu",
+    "noCard": "Ekkert greiðslukort er skráð.",
+    "failedKicker": "Greiðsla sem mistókst",
+    "nextTry": "Tilraun {{n}} af 3 mistókst. Næst reynum við {{date}}.",
+    "lastTry": "Allar þrjár tilraunirnar mistókust. Vefnum verður lokað {{date}}.",
+    "lockedKicker": "Vefurinn er lokaður",
+    "lockedSince": "Síðan {{date}}",
+    "lockedMonthly": "Greiða þarf ógreidda mánuðinn og þann nýja.",
+    "lockedPeriod": "Greiða þarf ógreidda tímabilið.",
+    "cancelledKicker": "Uppsögn skráð",
+    "cancelledOn": "Áskrift lýkur {{date}}",
+    "cancelledNote": "Engar frekari greiðslur. Vefurinn er uppi út tímabilið, svo er honum lokað og efnið geymt í 2 ár.",
+    "endedKicker": "Áskrift lokið",
+    "ended": "Vefurinn er lokaður",
+    "keptUntil": "Efnið er geymt til {{date}}.",
+    "pausedKicker": "Áskrift í pásu",
+    "pausedNote": "Ekkert er tekið af kortinu á meðan.",
+    "total": "Samtals",
+    "due": "Til greiðslu",
+    "noCardShort": "Ekkert kort",
+    "approx": "≈ {{amount}} til viðmiðunar"
+  },
+  "line": {
+    "1": "Mánaðaráskrift frá {{date}}",
+    "6": "6 mánaða áskrift frá {{date}}",
+    "12": "Ársáskrift frá {{date}}"
+  },
+  "steps": {
+    "title": "Hvað gerist næst",
+    "hintRetry": "Ef kortið vantar inneign má bæta á það. Næsta tilraun er sjálfvirk.",
+    "hintLast": "Sjálfvirkum tilraunum er lokið. Hafðu samband við Norduo áður en vefnum er lokað.",
+    "hintLocked": "Hafðu samband við Norduo til að opna vefinn aftur.",
+    "try": "Greiðslutilraun {{n}} af 3",
+    "failed": "mistókst",
+    "next": "næsta tilraun, sjálfvirkt",
+    "planned": "á dagskrá",
+    "warning": "Lokaviðvörun",
+    "warningNote": "tveimur dögum fyrir lokun",
+    "lock": "Vefnum lokað",
+    "locked": "Vefnum var lokað",
+    "lockNote": "Einum mánuði eftir fyrstu tilraun. Efnið er geymt og ekkert tapast."
+  },
+  "plans": {
+    "title": "Greiðsluleið",
+    "intro": "Afsláttur er veittur þegar greitt er fyrir lengra tímabil í einu.",
+    "name": {
+      "1": "Mánaðarlega",
+      "6": "Á 6 mánaða fresti",
+      "12": "Árlega"
+    },
+    "paid": {
+      "1": "Greitt mánaðarlega",
+      "6": "Greitt {{amount}} á 6 mánaða fresti",
+      "12": "Greitt {{amount}} einu sinni á ári"
+    },
+    "saved": {
+      "6": "Þú sparar {{amount}} á 6 mánuðum",
+      "12": "Þú sparar {{amount}} á ári"
+    },
+    "perMonth": "/ mán.",
+    "current": "Núverandi",
+    "pending": "Frá {{date}}",
+    "pendingNote": "Breytist {{date}} í: {{plan}}. Fram að því gildir: {{current}}.",
+    "pendingUndated": "Tekur við",
+    "pendingNoteUndated": "Breytist við næstu greiðslu í: {{plan}}. Fram að því gildir: {{current}}.",
+    "currency": "Greitt er í dönskum krónum (DKK). Upphæðir í íslenskum krónum eru til viðmiðunar."
+  },
+  "perks": {
+    "title": "Afslættir og inneign",
+    "intro": "Dregið sjálfkrafa frá greiðslum.",
+    "percent": "{{value}}% afsláttur",
+    "amount": "{{amount}} afsláttur",
+    "forever": "gildir ótímabundið",
+    "payments": "gildir á {{total}} greiðslur, {{used}} notaðar",
+    "active": "Virkur",
+    "done": "Lokið",
+    "credit": "Inneign",
+    "creditNext": "Á næstu greiðslu",
+    "creditUsed": "Notuð",
+    "creditUnused": "Ónotuð"
+  },
+  "history": {
+    "title": "Greiðslusaga",
+    "contact": "Netfang fyrir reikninga: {{email}}",
+    "empty": "Engar greiðslur enn.",
+    "number": "Nr.",
+    "date": "Dagsetning",
+    "period": "Tímabil",
+    "amount": "Upphæð",
+    "reference": "Tilvísun",
+    "statusLabel": "Staða",
+    "paid": "Greitt",
+    "failed": "Mistókst",
+    "credit": "Endurgreitt",
+    "creditNote": "Kreditreikningur"
+  },
+  "cards": {
+    "title": "Greiðslukort",
+    "main": "Aðalkort",
+    "none": "Ekkert kort skráð",
+    "others": "Önnur kort",
+    "expires": "Gildir til {{exp}}",
+    "order": "Greitt er af aðalkortinu. Ef það hafnar greiðslu eru hin kortin reynd í röð.",
+    "consent": "Heimild til skuldfærslu skráð {{date}}, skilmálar {{version}}.",
+    "safe": "Aðeins síðustu fjórir stafir kortanúmersins eru geymdir."
+  }
+}

@@ -3,6 +3,7 @@ import { join, normalize, sep } from 'node:path'
 
 import { type CmsConfig, pageFields, PAGES_SCREEN } from '../define'
 import { type BlockConfig, type Field, type Fields, schemaOf } from '../fields'
+import { ALT_MAX } from '../media'
 
 /*
  * A seed folder: one JSON file per collection, singleton and page, shaped like the site's
@@ -15,7 +16,7 @@ import { type BlockConfig, type Field, type Fields, schemaOf } from '../fields'
  * In `data`, a photo is `{ "src": "media/x.jpg", "alt"? }` instead of `{ "mediaId" }` (gallery
  * items too; a video is `{ "kind": "video", "src": "media/x.mp4", "poster"? }`), and a
  * relation names the other item's `key`. `locales` holds texts already written in another
- * locale; they are saved as reviewed. Everything is checked before anything is written.
+ * locale; they are saved as written by hand. Everything is checked before anything is written.
  */
 
 export class SeedError extends Error {
@@ -289,6 +290,11 @@ export async function loadSeed(config: CmsConfig, dir: string): Promise<Seed> {
         issues.push(`${at}${path}: ${src} is outside the seed folder`)
         return 'missing'
       }
+      // The API would refuse it only after the uploads had started.
+      if (typeof alt === 'string' && alt.trim().length > ALT_MAX)
+        issues.push(
+          `${at}${path.replace(/\.src$/, '.alt')}: at most ${String(ALT_MAX)} characters, has ${String(alt.trim().length)}`,
+        )
       const known = media.get(src)
       if (known) {
         if (known.kind !== kind) issues.push(`${at}${path}: ${src} is used as a photo and a video`)

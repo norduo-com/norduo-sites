@@ -13,7 +13,7 @@ import type { RichTextInline, RichTextValue } from './richtext'
  * the model again.
  */
 
-/** `machine`: Óyfirfarið. `reviewed`: written or approved by a person. */
+/** `machine`: written by the model. `reviewed`: written by hand (the name stored rows use). */
 export type TranslationState = 'machine' | 'reviewed' | 'pending' | 'failed'
 export interface TranslationEntry {
   /** Hash of the source text this translation belongs to. */
@@ -247,15 +247,14 @@ export function planLocale(
 
 /**
  * A locale's row after an editor saved it. Only translatable texts are taken from `sent`;
- * everything else follows the source. A changed text counts as reviewed; one cleared is
- * translated again; `approve` marks machine translations as reviewed.
+ * everything else follows the source. A changed text counts as written by hand; one cleared
+ * is translated again.
  */
 export function editLocale(
   fields: Fields,
   source: Record<string, unknown>,
   prev: LocaleRow,
   sent: Record<string, unknown>,
-  approve: readonly string[] = [],
 ): LocaleRow & { todo: string[] } {
   const plan = planLocale(fields, source, prev)
   for (const leaf of translatableLeaves(fields, source)) {
@@ -274,12 +273,7 @@ export function editLocale(
         plan.translations[leaf.key] = { src: entry.src, state: 'reviewed' }
         plan.todo = plan.todo.filter((k) => k !== leaf.key)
       }
-    } else if (approve.includes(leaf.key) && entry.state === 'machine') {
-      plan.translations[leaf.key] = { ...entry, state: 'reviewed' }
     }
   }
   return plan
 }
-
-/** Some translation is still a machine draft nobody has checked. */
-export const needsReview = (t: Translations) => Object.values(t).some((e) => e.state === 'machine')

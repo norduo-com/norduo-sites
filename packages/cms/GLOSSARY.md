@@ -48,6 +48,10 @@ _Avoid_: Dashboard, home
 What a site pays Norduo for, with its payment history and invoices. Every site has one. [Billing's glossary](../../apps/billing/GLOSSARY.md) defines its terms.
 _Avoid_: Account, plan (say payment frequency), billing (that is Norduo's system behind it)
 
+**Administrator** and **Editor** (UI: _Stjórnandi_, _Ritstjóri_):
+The two kinds of Vefstjórn user, as billing records them. Both edit content; only an administrator sees the subscription.
+_Avoid_: Owner, member, role names in other words
+
 **Site lock** (UI: _Vefnum hefur verið lokað_):
 Norduo's switch that closes a site's public pages until it is turned off. Visitors see that the site is temporarily closed; editors keep using Vefstjórn.
 _Avoid_: Maintenance mode, suspension, offline
@@ -64,6 +68,6 @@ _Avoid_: Lead, message, submission, ticket
 An enquiry the site owner has marked as having led to work. Marking it lengthens how long it is kept.
 _Avoid_: Order, conversion, won
 
-**Machine translation** (UI: _Óyfirfarið_ until reviewed):
-An English text the CMS wrote from the Icelandic after a save. It is flagged Óyfirfarið in Vefstjórn until someone edits or approves it (_Samþykkja_), and shown on the public site meanwhile.
-_Avoid_: Auto-translate, draft translation
+**Machine translation** (UI: _Vélþýðing_):
+An English text the CMS wrote from the Icelandic after a save. It is shown on the public site as it is; nobody approves it. An editor may type over it, and the hand-written text stays until its Icelandic changes. One not yet written is waiting (_Bíður þýðingar_) or failed (_Þýðing tókst ekki_).
+_Avoid_: Auto-translate, draft translation, unreviewed, approved
