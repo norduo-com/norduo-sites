@@ -21,7 +21,7 @@ async function holdSaves(page: Page) {
 
 async function newItem(page: Page) {
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(unique('Hjólaskófla'))
   await save(page).click()
   await expect(page.getByRole('status')).toHaveText('Vistað')

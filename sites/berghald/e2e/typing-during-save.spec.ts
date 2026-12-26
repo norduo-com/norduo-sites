@@ -51,20 +51,22 @@ async function startSave(button: Locator) {
   await expect(button).toHaveAttribute('data-state', 'saving')
 }
 
+/** A saved item, left open on its own page. */
 async function newEquipment(page: Page) {
   const name = unique('Valtari')
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
   // English is only stored for fields that have Icelandic text.
   await page.getByLabel('Lýsing').fill('Lítill valtari')
   await save(page).click()
   await expect(save(page)).toHaveAccessibleName('Vistað')
+  await expect(page).toHaveURL(/\/vefstjorn\/equipment\/[0-9a-f-]{36}$/)
   return name
 }
 
 test('text typed while a save is running is kept and can be saved', async ({ page }) => {
-  const name = await newEquipment(page)
+  await newEquipment(page)
   const description = page.getByLabel('Lýsing')
   await description.fill('Fyrst')
 
@@ -80,7 +82,6 @@ test('text typed while a save is running is kept and can be saved', async ({ pag
   await expect(save(page)).toHaveAccessibleName('Vistað')
   await expect(unsaved(page)).toBeHidden()
   await page.reload()
-  await page.getByRole('button', { name }).click()
   await expect(description).toHaveValue('Fyrst og svo meira')
 })
 
@@ -126,7 +127,7 @@ async function englishForm(page: Page) {
 }
 
 test('the English form keeps text typed while a save is running', async ({ page }) => {
-  const { name, heiti, lysing, reopen } = await englishForm(page)
+  const { heiti, lysing, reopen } = await englishForm(page)
   await heiti.fill('Road roller')
 
   const release = await delaySaves(page)
@@ -146,7 +147,6 @@ test('the English form keeps text typed while a save is running', async ({ page 
   await save(page).click()
   await expect(save(page)).toHaveAccessibleName('Vistað')
   await page.reload()
-  await page.getByRole('button', { name }).click()
   await page.getByRole('tab', { name: 'Enska', exact: true }).click()
   await expect(heiti).toHaveValue('Road roller, small')
   await expect(lysing).toHaveValue('Typed during the save')
