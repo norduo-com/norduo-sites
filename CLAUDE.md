@@ -14,7 +14,7 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 - Spacing and radius come from the tokens in `docs/spacing-system.md`; `pnpm lint` flags arbitrary values in sites.
 - Before building or changing Berghald UI (colours, type, sections, buttons, motion), read `sites/berghald/DESIGN.md`.
 - Before building or changing Vefstjórn UI, read `packages/cms/DESIGN.md`.
-- Before making a design mock-up, prototype or email design, or building a screen from one, read `docs/agents/design-mockups.md`.
+- Before making or changing a design mock-up, prototype or email design, or building a screen from one, read `docs/agents/design-mockups.md`.
 
 ## Commands
 

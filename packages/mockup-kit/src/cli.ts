@@ -1,13 +1,16 @@
 // pnpm mockup build <name>.src.html <name>.html [--ref origin/main] [--site berghald]
 // pnpm mockup check <folder> [--widths 390,1280] [--out <dir>] [--save-round]
+// pnpm mockup shot <folder> [--width 760]
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
 import { buildMockup } from './build'
 import { checkFolder, formatReport } from './check'
+import { shootFolder } from './shot'
 
 const USAGE = `pnpm mockup build <name>.src.html <name>.html [--ref origin/main] [--site berghald]
-pnpm mockup check <folder> [--widths 390,1280] [--out <dir>] [--save-round]`
+pnpm mockup check <folder> [--widths 390,1280] [--out <dir>] [--save-round]
+pnpm mockup shot <folder> [--width 760]`
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -16,6 +19,7 @@ const { values, positionals } = parseArgs({
     site: { type: 'string' },
     out: { type: 'string' },
     widths: { type: 'string' },
+    width: { type: 'string' },
     'save-round': { type: 'boolean' },
   },
 })
@@ -47,6 +51,15 @@ if (command === 'build' && first && second) {
   })
   console.log(formatReport(report))
   if (report.errors.length + report.problems.length > 0) process.exitCode = 1
+} else if (command === 'shot' && first && /^[1-9]\d*$/.test(values.width ?? '760')) {
+  const taken = await shootFolder({
+    dir: path(first),
+    ...(values.width && { width: Number(values.width) }),
+  })
+  for (const shot of taken.shots) console.log(shot)
+  for (const file of taken.skipped) console.log(`${file}: skipped, it has frames.`)
+  for (const problem of taken.problems) console.error(problem)
+  if (taken.problems.length > 0) process.exitCode = 1
 } else {
   console.error(USAGE)
   process.exitCode = 1
