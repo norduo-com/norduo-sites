@@ -23,6 +23,16 @@ Every deploy and PR preview compares these names with the secrets the site needs
 - **URL of a PR's preview**, from its branch (quote the URL: zsh treats `?` as a glob):
   `gh api "repos/norduo-com/norduo-sites/deployments?ref=<branch>" --jq '.[0].statuses_url' | xargs gh api --jq '.[0].environment_url'`
 
+## CI
+
+**One failed job's log while other jobs still run.** The job id ends its link in `gh pr checks <n>` (`…/job/<id>`):
+
+```sh
+gh api --allow-escape-sequences repos/norduo-com/norduo-sites/actions/jobs/<id>/logs > <file>
+```
+
+Then search the file for `##[error]` and `FAIL`.
+
 ## Logs
 
 - **Why a request failed, after the fact:** Cloudflare dashboard → Workers & Pages → `berghald` → Logs. Observability is on, so every `console.warn` is kept, e.g. `media upload refused { route, error, status }`.
@@ -266,6 +276,12 @@ A bad deploy is two things: the Worker code and, since a deploy applies D1 migra
 
 - **Local:** start `pnpm --filter berghald dev` first. The seed wipes all documents, photos and videos (`POST /admin/reset`, development only) and loads the folder; run it as often as needed.
 - **Prod, once:** `pnpm --filter berghald seed:prod --source <private dir>`. It reads the service token from `.env.access` (see **Behind Access**) and refuses if any document exists. English is machine translated on each save; a quota error leaves texts pending for the nightly retry. `SEED_API` overrides the target URL (e.g. `https://berghald.is/api/cms` after launch).
+- **Already seeded?** This only reads. It answers with a count per collection (one row per document and language) and for media, each with its newest time in UTC; an empty database gives just `(media)` 0. Run it from `sites/<name>` (`--local` for the dev database). It groups by `type` rather than joining a `union all` per collection, because D1 limits the terms in a compound SELECT.
+
+  ```sh
+  npx wrangler d1 execute berghald --remote --command "select type, count(*) as rows, datetime(max(updated_at) / 1000, 'unixepoch') as newest from documents group by type union all select '(media)', count(*), datetime(max(created_at) / 1000, 'unixepoch') from media"
+  ```
+
 - The folder is checked against `cms.config.ts` before anything is written. Photos are made into masters with Sharp (≤ 2560 px, EXIF dropped), so HEIC isn't supported: convert it first.
 
 ## Enquiry email

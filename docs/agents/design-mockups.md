@@ -65,7 +65,7 @@ Run it on the folder of any mock-up or email design, built with the kit or not. 
 A clean check does not show a wrong label or two answers that contradict each other. Before the report:
 
 1. Look at the screenshots, not the source.
-2. Read the issue and its comments again. Every quote matches, everything else says `My reading`, and no two states contradict.
+2. Read the issue and its comments again, and the decision sections of its parent PRD when it has one. Every quote matches, everything else says `My reading`, and no state contradicts another or a decision there.
 3. Every bullet of the issue has a state.
 4. List the changed states from the check's text difference, not from memory.
 
