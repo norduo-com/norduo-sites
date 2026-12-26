@@ -84,7 +84,7 @@ The data is made up. The seed replaces everything, and only works on a local dat
 
 ### Deploy guard
 
-The repo asks for the owner's review and checks billing's migrations. **Neither blocks a merge yet:** `main` has no ruleset.
+The repo asks for the owner's review and checks billing's migrations. A ruleset on `main` requires the CI checks, so a failing migration check blocks the merge. It does not require code-owner review yet.
 
 - **Review:** `.github/CODEOWNERS` asks the owner to review a PR that touches `apps/billing`. GitHub never asks a PR's own author, so a PR opened from the owner's account gets no request.
 - **Migrations:** [destructive ones](#destructive-migrations) fail CI until approved.
@@ -92,7 +92,7 @@ The repo asks for the owner's review and checks billing's migrations. **Neither 
 **Owner steps** (GitHub and Cloudflare settings):
 
 1. Have agents open PRs from their own GitHub account or App, not yours.
-2. Repository → Settings → Rules → Rulesets: on `main`, require a pull request and the check "Lint, typecheck, test, build". After step 1, also "Require review from Code Owners" (before it, you couldn't approve your own PRs).
+2. After step 1, in the `main` ruleset (Settings → Rules → Rulesets), turn on "Require a pull request before merging" with "Require review from Code Owners". Before step 1 you couldn't approve your own PRs.
 3. Protect the environment billing will deploy from. `production` exists without protection, and **Deploy sites** runs in it, so a required reviewer there holds every site deploy too. To hold only billing, create `billing-production` instead. Either way: yourself as required reviewer, "Prevent self-review" off, deployment branches `main` only. Create it before a workflow names it: GitHub creates a missing environment with no protection.
 4. Once `norduo-billing` exists: Cloudflare → Manage account → Account API tokens, a token with the Workers Editor role on `norduo-billing` only, plus D1 write. Save it in that environment as `CLOUDFLARE_API_TOKEN` (under another name if the environment is `production`, which holds the sites' token).
 5. Narrow the tokens in `production` and `preview` so they can't deploy `norduo-billing` or write its database. `preview` matters most: any branch of this repo can use it. Berghald's custom domain may not work with a token limited to one Worker, so keep the old token until a deploy passes with the new one.
