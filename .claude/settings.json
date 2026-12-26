@@ -3,13 +3,9 @@
     "allow": [
       "Bash(gh pr view *)",
       "Bash(gh pr diff *)",
-      "Bash(git diff *)",
-      "Bash(git show *)",
-      "Bash(git log *)",
       "Bash(git ls-tree *)",
       "Bash(ao review submit *)"
-    ],
-    "ask": ["Bash(git diff *--output*)", "Bash(git log *--output*)", "Bash(git show *--output*)"]
+    ]
   },
   "enabledPlugins": {
     "model-advisor@claude-model-advisor": false
