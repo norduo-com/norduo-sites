@@ -95,7 +95,8 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-describe('sourcemaps.sh', () => {
+// Each case starts a shell and its tools, which can take seconds on a busy machine.
+describe('sourcemaps.sh', { timeout: 30_000 }, () => {
   it('uploads both projects once and deletes only the client maps', () => {
     const dir = site()
     const result = run(dir)

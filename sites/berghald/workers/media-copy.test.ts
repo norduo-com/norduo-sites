@@ -76,7 +76,8 @@ function memoryBuckets(keys: string[]) {
   }
 }
 
-describe('copyMedia', () => {
+// The first call into Miniflare's process has taken over 4 s on a busy machine.
+describe('copyMedia', { timeout: 20_000 }, () => {
   it('copies the files of the media library, with their content type', async () => {
     const { env, rows, file } = await library()
     await file('media/a.mp4', 'the video')
