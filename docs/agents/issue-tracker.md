@@ -21,7 +21,7 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 ## Opening a pull request
 
 1. Rebase on `origin/main` first (`git fetch && git rebase origin/main`), then push.
-2. After `gh pr create`, check `gh pr view <n> --json mergeable`. GitHub runs no `pull_request` workflow on a `CONFLICTING` PR: no checks, no preview, and nothing says why. Right after a push the answer can be stale: if it says `CONFLICTING` but `git merge-base --is-ancestor origin/main HEAD` succeeds, check again once `gh run list --branch <branch>` shows a run.
+2. After `gh pr create`, check `gh pr view <n> --json mergeable`. GitHub runs no `pull_request` workflow on a `CONFLICTING` PR: no checks, no preview, and nothing says why. Right after a push the answer can be stale: if it says `CONFLICTING` but `git merge-base --is-ancestor origin/main HEAD` succeeds, check again once `gh run list --commit <sha>` (the full hash, from `git rev-parse HEAD`) shows a run: by branch it can show the previous push's.
 3. Write `Closes #<issue>` only if merging meets the ticket's "Done when"; while any of it is unmet, write `Refs #<issue>`.
 4. Steps only the owner can do (secrets, dashboard settings, DNS, a check on the live site) go as a checklist in an open `ready-for-human` issue before the merge, new or existing. A PR body or a closed ticket is not enough: nobody reads them again.
 5. After pushing commits that change what ships, update the PR's title and body to match (`gh pr edit <n>`).
