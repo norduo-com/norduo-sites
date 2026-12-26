@@ -38,7 +38,7 @@ export function richTextSchema(siteMarks: readonly string[], required: boolean) 
     z.object({ type: z.enum(['ul', 'ol']), items: z.array(z.array(inline)) }),
   ])
   const value = z.array(block) as z.ZodType<RichTextValue>
-  return required ? value.refine(hasWords, { message: 'Empty' }) : value
+  return required ? value.refine(hasWords, { error: 'Empty' }) : value
 }
 
 // ---------- to HTML ----------

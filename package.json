@@ -29,11 +29,11 @@
   "devDependencies": {
     "eslint": "^9.39.5",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.1",
-    "prettier": "^3.10.1",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3",
     "prettier-plugin-tailwindcss": "^0.8.1",
-    "tsx": "^4.23.15",
-    "turbo": "^2.11.11",
+    "tsx": "^4.23.16",
+    "turbo": "^2.11.17",
     "typescript": "~6.0.3"
   }
 }
