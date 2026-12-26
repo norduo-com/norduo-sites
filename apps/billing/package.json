@@ -5,6 +5,8 @@
   "type": "module",
   "description": "Norduo's billing Worker, reached only through a service binding.",
   "exports": {
+    "./admin": "./src/admin/contract.ts",
+    "./admin-seed": "./src/admin/seed.ts",
     "./seed": "./src/seed.ts"
   },
   "scripts": {
@@ -15,13 +17,13 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@norduo/cms": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.19",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261117.1",
-    "@norduo/cms": "workspace:*",
     "@norduo/config": "workspace:*",
     "@types/node": "^22.20.5",
     "drizzle-kit": "^0.31.11",
