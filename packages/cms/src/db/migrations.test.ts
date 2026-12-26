@@ -1,12 +1,20 @@
 import { execFileSync } from 'node:child_process'
-import { cp, mkdtemp, readdir, rm } from 'node:fs/promises'
+import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
+import { sqlStatements } from '../test/sql'
+
 const cmsDir = join(import.meta.dirname, '../..')
 const drizzleKit = join(cmsDir, 'node_modules/.bin/drizzle-kit')
+
+/**
+ * The SQL `db:generate` may still want to write: the drop or rename half of a change whose
+ * migration comes in a later PR (docs/architecture.md §2). Empty unless one is under way.
+ */
+const PENDING_CONTRACT: string[] = ['ALTER TABLE `documents` DROP COLUMN `needs_review`;']
 
 /** Runs drizzle-kit in the package, with no stdin so a rename prompt fails instead of hanging. */
 function kit(...args: string[]) {
@@ -26,7 +34,7 @@ describe('migrations', () => {
   // `drizzle-kit check` only compares the snapshots with each other, not with schema.ts. A
   // schema edit with no `pnpm --filter @norduo/cms db:generate` shows up here: generate would
   // write a new migration. It runs on a copy, so the real migrations are never touched.
-  it('match src/db/schema.ts, so `db:generate` has nothing to add', async () => {
+  it('match src/db/schema.ts, apart from the pending contract statements', async () => {
     const copy = await mkdtemp(join(tmpdir(), 'cms-migrations-'))
     try {
       await cp(join(cmsDir, 'migrations'), copy, { recursive: true })
@@ -41,11 +49,16 @@ describe('migrations', () => {
         '--out',
         relative(cmsDir, copy),
       )
+      const added = (await readdir(copy)).filter((file) => !before.includes(file))
+      const pending: string[] = []
+      for (const file of added)
+        pending.push(...sqlStatements(await readFile(join(copy, file), 'utf8')))
       expect(
-        await readdir(copy),
-        'schema.ts changed without a migration: run `pnpm --filter @norduo/cms db:generate`',
-      ).toEqual(before)
-      expect(out).toContain('No schema changes')
+        pending,
+        'schema.ts and the migrations differ by something other than PENDING_CONTRACT: read docs/architecture.md §2 before running `db:generate`',
+      ).toEqual(PENDING_CONTRACT)
+      // A possible rename makes generate stop and ask, writing nothing: check it got to the end.
+      expect(out).toContain(added.length ? 'Your SQL migration file' : 'No schema changes')
     } finally {
       await rm(copy, { recursive: true, force: true })
     }
