@@ -13,7 +13,9 @@ const STATE = '.wrangler/e2e'
 const PHONE = { width: 390, height: 844 }
 const SIZES = { desktop: { width: 1280, height: 800 }, phone: PHONE }
 
+// playwright.screenshots.config.ts makes it. Without one the pictures would land in the repo.
 const directory = process.env.SCREENSHOTS_DIR ?? ''
+if (!directory) throw new Error('SCREENSHOTS_DIR is not set; run pnpm screenshots:admin')
 
 test.afterAll(() => {
   console.log(`Screenshots: ${directory}`)

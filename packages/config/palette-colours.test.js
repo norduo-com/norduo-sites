@@ -26,6 +26,9 @@ tester.run('palette-colours', paletteColours, {
     jsx("{tone === 'error' ? 'vs-error' : 'sr-only'}"),
     // Outside className a string is only a string.
     "const a = 'bg-neutral-100'",
+    // A member's name is not the constant of the same name.
+    "const base = 'bg-neutral-100'; const a = (styles) => <p className={styles.base} />",
+    "const base = 'bg-neutral-100'; const a = <p className={cx({ base: true })} />",
   ],
   invalid: [
     { code: jsx('"p-2 bg-neutral-100"'), errors: [palette('bg-neutral-100')] },
@@ -42,6 +45,10 @@ tester.run('palette-colours', paletteColours, {
     },
     { code: jsx("{on && 'border-red-700'}"), errors: [palette('border-red-700')] },
     { code: jsx("{cx('p-2', { 'bg-white': on })}"), errors: [palette('bg-white')] },
+    {
+      code: "const warn = 'bg-red-100'; const a = <p className={cx({ warn })} />",
+      errors: [palette('bg-red-100')],
+    },
     // Classes kept in a constant, reported once however often it is used.
     {
       code: `const TONE = 'bg-orange-100'

@@ -8,12 +8,12 @@ import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
-import { paletteColours } from './palette-colours.js'
+import { paletteColours as paletteColoursRule } from './palette-colours.js'
 import { spacingTokens as spacingTokensRule } from './spacing-tokens.js'
 
 // One object: flat config refuses two different plugins under one name.
 const norduo = {
-  rules: { 'spacing-tokens': spacingTokensRule, 'palette-colours': paletteColours },
+  rules: { 'spacing-tokens': spacingTokensRule, 'palette-colours': paletteColoursRule },
 }
 
 /**

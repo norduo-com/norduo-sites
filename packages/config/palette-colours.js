@@ -42,6 +42,14 @@ export const paletteColours = {
       return null
     }
 
+    /** The `base` of `styles.base` or `{ base: x }` names a member, not the variable `base`. */
+    const isMemberName = (node) => {
+      const { parent } = node
+      if (parent.computed) return false
+      if (parent.type === 'MemberExpression') return parent.property === node
+      return parent.type === 'Property' && !parent.shorthand && parent.key === node
+    }
+
     /** Every string in the expression: both sides of a ternary, `${…}` parts, clsx keys. */
     const visit = (node) => {
       if (!node || seen.has(node)) return
@@ -49,8 +57,10 @@ export const paletteColours = {
       if (node.type === 'Literal') {
         if (typeof node.value === 'string') check(node, node.value)
       } else if (node.type === 'TemplateElement') check(node, node.value.cooked ?? '')
-      else if (node.type === 'Identifier') visit(declared(node))
-      else {
+      // A constant is followed to its value in this file; an imported one isn't.
+      else if (node.type === 'Identifier') {
+        if (!isMemberName(node)) visit(declared(node))
+      } else {
         for (const key of sourceCode.visitorKeys[node.type] ?? []) {
           for (const child of [node[key]].flat()) visit(child)
         }
