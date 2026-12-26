@@ -69,7 +69,7 @@ function resultFor(last4: string, amountOre: number, card: SavedCard): CardOutco
     case '0069':
       return { status: 'declined', reason: 'expired' }
     case '1000':
-      return { status: 'pending' }
+      return { status: 'pending', orderId }
     case '0341':
       // The provider keeps the card but the payment is refused: only possible if money was asked.
       return amountOre > 0
@@ -143,8 +143,13 @@ export function fakeRoutes() {
     // The answer never reaches the browser, as when a connection drops after the card is sent.
     if (last4 === '0119') return c.json({ status: 'error' }, 503)
 
+    // The same card is the same saved card, as at a real provider that knows a card it has seen.
+    const seen = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(`${secret}:${number}`),
+    )
     const card: SavedCard = {
-      providerId: `fake_pm_${hex(6)}`,
+      providerId: `fake_pm_${Array.from(new Uint8Array(seen).slice(0, 6), (b) => b.toString(16).padStart(2, '0')).join('')}`,
       brand: brandOf(number),
       last4,
       expMonth: Number(expiry.slice(0, 2)),

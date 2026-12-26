@@ -1,0 +1,1 @@
+ALTER TABLE `charges` ADD `try_started_at` text;

@@ -3,6 +3,7 @@ import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { releaseAbandoned } from './card'
 import { makeLink } from './card-link'
 import { clients, clientUsers, subscriptions } from './db/schema'
 import type { Env } from './env'
@@ -97,6 +98,8 @@ app.post('/sites/:site/card-link', async (c) => {
     .where(eq(subscriptions.clientId, found.client.id))
   if (!subscription) return c.json({ error: 'Not found' }, 404)
 
+  // A try that was started and walked away from would otherwise keep the owed payment pending.
+  await releaseAbandoned(db, found.client.id)
   const token = await makeLink(db, secret, {
     clientId: found.client.id,
     email: found.user.email,
