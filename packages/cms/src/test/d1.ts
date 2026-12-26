@@ -3,6 +3,8 @@ import { join } from 'node:path'
 
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare'
 
+import { sqlStatements } from './sql'
+
 const MIGRATIONS = join(import.meta.dirname, '../../migrations')
 
 /**
@@ -23,14 +25,6 @@ function localImages(binding: ImagesBinding): ImagesBinding {
       return binding.hosted
     },
   }
-}
-
-/** The statements of one migration file, as drizzle-kit separates them. */
-export function sqlStatements(sql: string): string[] {
-  return sql
-    .split('--> statement-breakpoint')
-    .map((s) => s.trim())
-    .filter(Boolean)
 }
 
 /**

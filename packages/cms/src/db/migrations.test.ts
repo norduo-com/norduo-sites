@@ -5,7 +5,7 @@ import { join, relative } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { sqlStatements } from '../test/d1'
+import { sqlStatements } from '../test/sql'
 
 const cmsDir = join(import.meta.dirname, '../..')
 const drizzleKit = join(cmsDir, 'node_modules/.bin/drizzle-kit')
@@ -55,7 +55,7 @@ describe('migrations', () => {
         pending.push(...sqlStatements(await readFile(join(copy, file), 'utf8')))
       expect(
         pending,
-        'schema.ts changed without a migration (`pnpm --filter @norduo/cms db:generate`), or PENDING_CONTRACT is out of date: see docs/architecture.md §2',
+        'schema.ts and the migrations differ by something other than PENDING_CONTRACT: read docs/architecture.md §2 before running `db:generate`',
       ).toEqual(PENDING_CONTRACT)
       // A possible rename makes generate stop and ask, writing nothing: check it got to the end.
       expect(out).toContain(added.length ? 'Your SQL migration file' : 'No schema changes')
