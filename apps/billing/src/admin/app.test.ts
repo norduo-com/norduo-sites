@@ -197,6 +197,15 @@ describe('GET /admin/overview', () => {
     })
   })
 
+  it('keeps a locked client tagged locked once its subscription has ended too', async () => {
+    await db.d1
+      .prepare(`update subscriptions set ended_on = '2030-03-01' where client_id = 4`)
+      .run()
+    const { clients: rows } = await overview()
+    expect(rows.find((c) => c.id === 4)?.status).toBe('locked')
+    await seed('clients')
+  })
+
   it('lists failed payments, locks, missing cards and expiring cards', async () => {
     const { attention } = await overview()
     expect(attention.map((a) => [a.clientId, a.kind])).toEqual([

@@ -36,10 +36,12 @@ export function storePageSize(size: PageSize) {
 
 /* Icelandic alphabetical order, spelled out because many browsers lack its collation data. */
 const ALPHABET = ' -0123456789_.aábcdðeéfghiíjklmnoópqrstuúvwxyýzþæö'
-const sortable = (text: string) =>
-  Array.from(text.toLowerCase(), (letter) =>
-    String.fromCharCode(48 + ALPHABET.indexOf(letter) + 1),
-  ).join('')
+/** A letter's place; one the alphabet lacks, as a Danish ø, goes after it in code order. */
+const rank = (letter: string) => {
+  const at = ALPHABET.indexOf(letter)
+  return String.fromCharCode(at < 0 ? 0x1000 + letter.charCodeAt(0) : 48 + at)
+}
+const sortable = (text: string) => Array.from(text.toLowerCase(), rank).join('')
 
 const compare = (a: string | number, b: string | number) => (a > b ? 1 : a < b ? -1 : 0)
 

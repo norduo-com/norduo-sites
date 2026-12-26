@@ -44,6 +44,11 @@ describe('the client list', () => {
     ])
   })
 
+  it('sorts a letter the Icelandic alphabet lacks after it', () => {
+    const rows = [client(1, 'Øre ApS'), client(2, 'Ösp ehf.'), client(3, 'Ás ehf.')]
+    expect(names(listClients(rows, all))).toEqual(['Ás ehf.', 'Ösp ehf.', 'Øre ApS'])
+  })
+
   it('sorts a client with no price first, and the other way round', () => {
     const by = (direction: 1 | -1) =>
       listClients(clients, { ...all, sort: { key: 'perMonthOre', direction } }).map((c) => c.id)

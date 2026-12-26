@@ -16,7 +16,9 @@ export default {
     const url = new URL(request.url)
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
     // The super admin only reads.
-    if (request.method !== 'GET') return new Response(null, { status: 405 })
+    if (request.method !== 'GET') {
+      return new Response(null, { status: 405, headers: { allow: 'GET' } })
+    }
 
     // Only the token goes on: nothing else a browser sends can matter to billing.
     const token = request.headers.get(ACCESS_HEADER)

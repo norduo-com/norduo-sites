@@ -186,6 +186,7 @@ export async function loadOverview(db: DrizzleD1Database, today: string): Promis
     attention.push(...attentionOf(client, sub, primary, theirs, today))
   }
 
+  // Monthly revenue counts, as the prototype did, those who cancelled: they pay until the end.
   const running = rows.filter((r) => r.status === 'active' || r.status === 'cancelled')
   const subscriptionIncomeOre = sum(invoiceRows.map(signed))
   return {

@@ -8,7 +8,8 @@ import { dirname, join } from 'node:path'
 import { TOKEN_FILE } from '../e2e/token'
 import { startLocal } from './local'
 
-const { url, token } = await startLocal({ port: Number(process.env.E2E_PORT), seed: 'many' })
+const port = Number(process.env.E2E_PORT ?? 4180)
+const { url, token } = await startLocal({ port, seed: 'many' })
 
 const file = join(import.meta.dirname, '..', TOKEN_FILE)
 await mkdir(dirname(file), { recursive: true })
