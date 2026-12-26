@@ -29,7 +29,8 @@ afterEach(() => {
   for (const dir of sites.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-describe('predeploy.sh', () => {
+// Each case starts a shell, which can take seconds on a busy machine.
+describe('predeploy.sh', { timeout: 30_000 }, () => {
   it('passes a clean checkout with a production build', () => {
     const dir = site({ 'build/server/wrangler.json': '{"vars":{"ENVIRONMENT":"production"}}' })
     expect(run(dir).status).toBe(0)
