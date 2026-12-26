@@ -7,6 +7,7 @@ import { expect, type Route, test } from '@playwright/test'
 
 import { buildMockup } from '../src/build'
 import { checkFolder, type CheckOptions } from '../src/check'
+import { shootFolder } from '../src/shot'
 import { repoRoot } from '../src/theme'
 
 const SOURCE = `<title>Prufa</title>
@@ -56,6 +57,33 @@ test('a built mock-up passes at all three widths', async () => {
   expect(report.errors).toEqual([])
   expect(report.problems).toEqual([])
   expect(report.states).toBe(2)
+})
+
+test('a fixed-width page gets a PNG beside it, as tall as the page', async () => {
+  const tall = (height: number) =>
+    `<meta charset="utf-8"><body style="margin:0"><div style="height:${String(height)}px">Hæ</div>`
+  const { dir } = folder({
+    'long.html': tall(1400),
+    'short.html': tall(40),
+    'wide.html': `${tall(40)}<div style="width:900px;height:10px"></div>`,
+    'screen.html': `${tall(40)}<script>window.mockupFrames = { phone: [390, 844] }</script>`,
+    'broken.html': `${tall(40)}<img src="missing.png" alt="">`,
+    'long.src.html': SOURCE,
+  })
+  const taken = await shootFolder({ dir, privateList: inTest('no-list') })
+  expect(taken.shots).toEqual(
+    ['broken.png', 'long.png', 'short.png', 'wide.png'].map((name) => join(dir, name)),
+  )
+  expect(taken.skipped).toEqual(['screen.html'])
+  expect(taken.problems).toEqual(['broken.html: file: missing.png did not load'])
+  // A PNG's width and height stand at bytes 16 and 20.
+  const size = (name: string) => {
+    const png = readFileSync(join(dir, name))
+    return [png.readUInt32BE(16), png.readUInt32BE(20)]
+  }
+  expect(size('long.png')).toEqual([760, 1400])
+  expect(size('short.png')).toEqual([760, 40])
+  expect(size('wide.png')).toEqual([900, 50])
 })
 
 test('the frame switches state, width and motion', async ({ page }) => {

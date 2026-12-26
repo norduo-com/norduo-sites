@@ -60,6 +60,14 @@ Run it on the folder of any mock-up or email design, built with the kit or not. 
 - `--widths` sets the widths for pages without frames (default 1280). Screen mock-ups take `390,1280`; leave it off for fixed-width email pages.
 - **Rounds:** each run prints what changed in every state's text since the saved round. After you report a round, run it with `--save-round`. That writes `round-text.json` beside the mock-ups; keep it with them.
 
+## Pictures
+
+```sh
+pnpm mockup shot <folder>
+```
+
+Writes `<page>.png` beside each fixed-width page (an email design), as tall as the page and 760 px wide, or wider if the page is; `--width` changes the 760. Screen mock-ups, which have frames, are skipped.
+
 ## Review, then report
 
 A clean check does not show a wrong label or two answers that contradict each other. Before the report:
