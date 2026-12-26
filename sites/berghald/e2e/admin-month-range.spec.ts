@@ -33,3 +33,46 @@ test('a month and year is picked with the keyboard, in Icelandic', async ({ page
   await expect(from).toBeFocused()
   await expect(from).toContainText(/^maí \d{4}$/)
 })
+
+// The panel floats: the card behind it keeps its height, and the panel is never cut off by the
+// card or the screen, for the start and the end alike.
+for (const end of ['Frá', 'Til'] as const) {
+  test(`the ${end} panel floats over the card and fits on screen`, async ({ page }) => {
+    await page.goto('/vefstjorn/projects/_new')
+    const period = page.getByRole('group', { name: 'Verktími', exact: true })
+    const card = page.locator('.vs-card', { has: period }).last()
+    await card.scrollIntoViewIfNeeded()
+    const closed = await card.boundingBox()
+
+    await period.getByRole('button', { name: new RegExp(`^${end} `) }).click()
+    const panel = period.getByRole('group', { name: /^Mánuðir ársins / })
+    await expect(panel).toBeVisible()
+
+    expect((await card.boundingBox())?.height).toBe(closed?.height)
+    const box = await panel.boundingBox()
+    const screen = page.viewportSize()
+    expect(box?.x).toBeGreaterThanOrEqual(0)
+    expect(box?.y).toBeGreaterThanOrEqual(0)
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(screen?.width ?? 0)
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(screen?.height ?? 0)
+    // Nothing covers the last month: a press on it picks it.
+    await panel.getByRole('button', { name: 'desember', exact: true }).click({ trial: true })
+
+    // Both year arrows have their icon in the middle of the round button.
+    for (const name of ['Fyrra ár', 'Næsta ár']) {
+      const arrow = panel.getByRole('button', { name, exact: true })
+      const button = await arrow.boundingBox()
+      const icon = await arrow.locator('svg').boundingBox()
+      expect(
+        Math.abs(
+          (icon?.x ?? 0) + (icon?.width ?? 0) / 2 - (button?.x ?? 0) - (button?.width ?? 0) / 2,
+        ),
+      ).toBeLessThan(1)
+      expect(
+        Math.abs(
+          (icon?.y ?? 0) + (icon?.height ?? 0) / 2 - (button?.y ?? 0) - (button?.height ?? 0) / 2,
+        ),
+      ).toBeLessThan(1)
+    }
+  })
+}

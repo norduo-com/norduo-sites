@@ -1,6 +1,8 @@
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Icon } from './Icon'
+
 const FIRST_YEAR = 1900
 const LAST_YEAR = 2100
 const two = (n: number) => String(n).padStart(2, '0')
@@ -14,8 +16,9 @@ function parse(value: string | undefined) {
 /**
  * One month and one year, picked from a panel under a button: a year with arrows, and the
  * twelve months in Icelandic. Month names come from our own texts, so they read the same in
- * every browser (a native month input follows the browser's language). The panel is part of
- * the page, so it never gets cut off on a phone.
+ * every browser (a native month input follows the browser's language). The panel floats over
+ * the page, so the card behind it keeps its height; opening it scrolls it fully into view,
+ * and it is as wide as its picker, so it fits a phone.
  *
  * Keys in the months: the arrows move by a month or a row, Home and End to the ends of the
  * year, Page up and Page down a year, Enter or Space picks, Esc closes.
@@ -45,6 +48,7 @@ function MonthYearInput({
   /** Move focus into the months after the next render (opening, or an arrow past the year). */
   const focusMonth = useRef(false)
   const root = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
   const months = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -64,7 +68,10 @@ function MonthYearInput({
   useEffect(() => {
     if (!open || !focusMonth.current) return
     focusMonth.current = false
-    months.current[cursor.month - 1]?.focus()
+    // Bring the whole panel on screen (a floating one can reach past the edge), then focus
+    // inside it without a second scroll.
+    panel.current?.scrollIntoView({ block: 'nearest' })
+    months.current[cursor.month - 1]?.focus({ preventScroll: true })
   }, [open, cursor])
 
   const toggle = () => {
@@ -163,6 +170,7 @@ function MonthYearInput({
       </button>
       {open && (
         <div
+          ref={panel}
           id={`${id}-panel`}
           role="group"
           aria-label={t('monthYearRange.months', { year: cursor.year })}
@@ -179,7 +187,7 @@ function MonthYearInput({
                 step(-1)
               }}
             >
-              <span aria-hidden="true">‹</span>
+              <Icon name="left" size={18} />
             </button>
             <span aria-live="polite" className="vs-monthpick-title">
               <span className="sr-only">{t('monthYearRange.year')} </span>
@@ -195,7 +203,7 @@ function MonthYearInput({
                 step(1)
               }}
             >
-              <span aria-hidden="true">›</span>
+              <Icon name="right" size={18} />
             </button>
           </div>
           <div className="vs-monthpick-grid">

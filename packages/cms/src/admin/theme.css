@@ -623,7 +623,7 @@
     outline: 2px solid var(--color-vs-ink);
     outline-offset: 2px;
   }
-  /* A month and year picker (monthYearRange): a button, and a panel of months under it. */
+  /* A month and year picker (monthYearRange): a button, and a panel of months floating under it. */
   .vs-monthpick-range {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
@@ -631,6 +631,7 @@
     gap: var(--spacing-grid);
   }
   .vs-monthpick {
+    position: relative;
     display: flex;
     min-width: 0;
     flex-direction: column;
@@ -645,10 +646,18 @@
   .vs-monthpick-btn[data-invalid] {
     border-color: var(--color-vs-danger);
   }
+  /* Over the page, not in it: opening it must not make the card taller. */
   .vs-monthpick-panel {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    z-index: 20;
+    margin-top: 6px;
     display: flex;
     flex-direction: column;
     gap: 10px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.14);
     border: 1px solid var(--color-vs-border);
     border-radius: var(--radius-img);
     background: var(--color-vs-surface);
@@ -662,8 +671,8 @@
   }
   .vs-monthpick-step {
     width: 44px;
+    flex: none;
     padding: 0;
-    font-size: 20px;
   }
   .vs-monthpick-title {
     font-size: 16px;
