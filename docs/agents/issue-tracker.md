@@ -28,6 +28,11 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 6. Wait with `gh pr checks <n> --watch > /dev/null; gh pr checks <n>` (a bare `--watch` reprints the whole table every few seconds). If `gh pr checks` reports no checks right after a push, it is not a failure: wait for the run to appear in `gh run list --commit <sha>` (the full hash, from `git rev-parse HEAD`), then check again (if none appears, see step 2). The preview link is the bot's comment on the PR (`gh pr view <n> --comments`).
 7. After the merge, watch the main run quietly: `gh run list --branch main --limit 1`, then `gh run watch <id> --exit-status > /dev/null; gh run view <id> --json conclusion,jobs --jq '.conclusion, (.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .name)'` (a bare `gh run watch` reprints every job each refresh). The change is live only once "Deploy sites" is green; a red main run deploys nothing.
 
+A PR that changes UI, before you call it done:
+
+- Styling left for later gets a follow-up issue now, while the PR is unmerged; link it in the PR body.
+- A screen the prototype draws is compared side by side, as screenshots, with the prototype's (Vefstjórn: [Admin screenshots](../ops.md#admin-screenshots)). The screenshots stay out of the repo and the PR.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; `/triage` reads this flag.)_
