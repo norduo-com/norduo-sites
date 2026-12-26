@@ -37,7 +37,7 @@ test('deleting an item removes it from the public site', async ({ page }) => {
   const name = unique('Vörubíll')
   await addEquipment(page, name, 'Birt')
   await page.getByRole('button', { name: 'Eyða', exact: true }).click()
-  await page.getByRole('button', { name: 'Já, eyða', exact: true }).click()
+  await page.getByRole('button', { name: 'Já, eyða tæki', exact: true }).click()
   await expect(page.getByRole('button', { name: new RegExp(name) })).toHaveCount(0)
 
   await page.goto('/')

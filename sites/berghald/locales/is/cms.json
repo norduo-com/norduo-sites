@@ -9,6 +9,8 @@
   "collections": {
     "projects": {
       "label": "Verkefni",
+      "deleteTitle": "Eyða þessu verkefni?",
+      "deleteConfirm": "Já, eyða verkefni",
       "warnings": {
         "tooManyOnHome": "Fleiri en fjögur birt verkefni eru merkt „Sýna á forsíðu“. Aðeins fyrstu fjögur í röðinni sjást á forsíðunni."
       },
@@ -31,6 +33,8 @@
     },
     "services": {
       "label": "Þjónusta",
+      "deleteTitle": "Eyða þessari þjónustu?",
+      "deleteConfirm": "Já, eyða þjónustu",
       "notice": {
         "winter": "Nú er vetur. Þjónusta sem á við á veturna birtist fyrst á vefnum, svo í röðinni hér.",
         "spring": "Nú er vor. Þjónusta sem á við á vorin birtist fyrst á vefnum, svo í röðinni hér.",
@@ -82,6 +86,8 @@
     },
     "team": {
       "label": "Teymi",
+      "deleteTitle": "Eyða þessum starfsmanni?",
+      "deleteConfirm": "Já, eyða starfsmanni",
       "fields": {
         "name": {
           "label": "Nafn"
@@ -95,7 +101,9 @@
       }
     },
     "equipment": {
-      "label": "Tæki"
+      "label": "Tæki",
+      "deleteTitle": "Eyða þessu tæki?",
+      "deleteConfirm": "Já, eyða tæki"
     }
   },
   "singletons": {
