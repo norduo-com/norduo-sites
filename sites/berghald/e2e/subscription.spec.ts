@@ -1,5 +1,5 @@
 import { SEED_EDITOR, type SeedState } from '@norduo/billing/seed'
-import { expect, type Locator, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, type Route, test } from '@playwright/test'
 
 import { seedBilling } from '../scripts/billing-local'
 
@@ -42,8 +42,8 @@ test('an active subscription: the next payment line by line, cards and invoices'
   await expect(region(page, 'Greiðsluleið')).toContainText('5.400 DKK')
   await expect(region(page, 'Greiðslukort')).toContainText('Mastercard •••• 4444')
   await expect(region(page, 'Greiðslusaga').getByRole('row')).toHaveCount(4)
-  // Nothing can be changed here yet, so nothing looks like it can.
-  await expect(page.getByRole('main').getByRole('button')).toHaveCount(0)
+  // The one thing to do here is add a card.
+  await expect(page.getByRole('main').getByRole('button')).toHaveText(['Bæta við korti'])
 
   await page.setViewportSize({ width: 360, height: 800 })
   const overflow = await page.evaluate(
@@ -136,4 +136,274 @@ test('the menu has Áskrift for an administrator, not for an editor', async ({ p
   await expect(page.getByRole('alert')).toHaveText('Aðeins stjórnendur sjá áskriftina.')
   await expect(menu.getByRole('link', { name: 'Stillingar', exact: true })).toBeVisible()
   await expect(link).toHaveCount(0)
+})
+
+/*
+ * Adding a card: Áskrift asks billing for a link, the card page (served under /__dev/pay in
+ * local runs) shows Revolut's card field, and the page comes back to Áskrift with a message.
+ * The card field is the fake provider's: which card does what is in its own hint
+ * (apps/billing/src/fake-gateway.ts).
+ */
+const GOOD_CARD = '4242 4242 4242 7777'
+
+const consentBox = (page: Page) => page.getByRole('checkbox', { name: /Ég heimila Norduo/ })
+const saveButton = (page: Page) => page.getByRole('button', { name: /^Vista kort/ })
+
+async function openCardPage(page: Page) {
+  await page.getByRole('button', { name: 'Bæta við korti', exact: true }).click()
+  await expect(page).toHaveURL(/\/__dev\/pay\/card\?t=/)
+  // The page waits for the provider's card field before it lets anything be saved.
+  await expect(saveButton(page)).toBeEnabled()
+}
+
+async function fillCard(page: Page, number: string, expiry = '12/45', cvc = '123') {
+  await page.getByRole('textbox', { name: 'Kortanúmer', exact: true }).fill(number)
+  await page.getByRole('textbox', { name: 'Gildir til', exact: true }).fill(expiry)
+  await page.getByRole('textbox', { name: 'CVC', exact: true }).fill(cvc)
+}
+
+async function saveCard(page: Page, number: string) {
+  await fillCard(page, number)
+  await consentBox(page).check()
+  await saveButton(page).click()
+}
+
+async function backToAskrift(page: Page) {
+  await page.getByRole('link', { name: 'Til baka í Vefstjórn', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Áskrift', exact: true })).toBeVisible()
+}
+
+test.describe('adding a card', () => {
+  test('a first card is saved without taking anything, and Áskrift says so', async ({ page }) => {
+    await open(page, 'noCard')
+    await openCardPage(page)
+
+    await expect(
+      page.getByRole('heading', { name: 'Skrá greiðslukort', exact: true }),
+    ).toBeVisible()
+    await expect(page.getByText(/Við athugum kortið með 0 kr. færslu./)).toBeVisible()
+    // The first card is the primary one: there is nothing to choose.
+    await expect(page.getByRole('checkbox', { name: /Nota sem aðalkort/ })).toHaveCount(0)
+    await expect(page.getByText(/Prófunarumhverfi/)).toBeVisible()
+
+    await saveCard(page, GOOD_CARD)
+    await expect(page.getByRole('heading', { name: 'Kort vistað', exact: true })).toBeVisible()
+    await expect(page.getByText(/Visa •••• 7777 er nú aðalkort./)).toBeVisible()
+    await backToAskrift(page)
+
+    await expect(page.getByText(/Kort vistað sem aðalkort./)).toBeVisible()
+    const main = region(page, 'Greiðslukort').getByRole('group', { name: 'Aðalkort', exact: true })
+    await expect(main).toContainText('Visa')
+    await expect(main).toContainText('•••• •••• •••• 7777')
+    await expect(region(page, 'Greiðsluleið')).toContainText('Virk')
+    await expect(region(page, 'Greiðslukort')).toContainText('Heimild til skuldfærslu skráð')
+    // Reloading doesn't say it again.
+    await page.reload()
+    await expect(region(page, 'Greiðslukort')).toBeVisible()
+    await expect(page.getByText(/Kort vistað sem aðalkort./)).toHaveCount(0)
+  })
+
+  test('the consent box is required, and the link works once', async ({ page }) => {
+    await open(page, 'active')
+    await openCardPage(page)
+    const address = page.url()
+
+    await fillCard(page, GOOD_CARD)
+    await saveButton(page).click()
+    await expect(page.getByRole('alert').filter({ hasText: /Hakaðu við heimildina/ })).toBeVisible()
+    await expect(consentBox(page)).toBeFocused()
+    await expect(page.getByRole('heading', { name: 'Kort vistað', exact: true })).toHaveCount(0)
+
+    // The terms link opens the current terms.
+    const popup = page.waitForEvent('popup')
+    await page.getByRole('link', { name: 'skilmálana', exact: true }).click()
+    const terms = await popup
+    await expect(terms.getByText(/Útgáfa v1/)).toBeVisible()
+    await terms.close()
+
+    await consentBox(page).check()
+    await saveButton(page).click()
+    await expect(page.getByRole('heading', { name: 'Kort vistað', exact: true })).toBeVisible()
+
+    // Once saved, the same link says so: also what the browser's Back button shows.
+    await page.goto(address)
+    await expect(
+      page.getByRole('heading', { name: 'Þessi hlekkur hefur þegar verið notaður', exact: true }),
+    ).toBeVisible()
+  })
+
+  test('a made-up link shows nothing about anyone', async ({ page }) => {
+    await page.goto('/__dev/pay/card?t=not-a-link')
+    await expect(
+      page.getByRole('heading', { name: 'Hlekkurinn er ógildur', exact: true }),
+    ).toBeVisible()
+    await expect(page.getByText(/Prufufyrirtækið/)).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /Til baka/ })).toHaveCount(0)
+  })
+
+  test('a failed payment is paid at once on the new card', async ({ page }) => {
+    await open(page, 'failed1')
+    await openCardPage(page)
+
+    await expect(page.getByText(/Ógreidd greiðsla/)).toBeVisible()
+    await expect(page.getByText(/≈ 10.000 ISK/)).toBeVisible()
+    await expect(saveButton(page)).toHaveText('Vista kort og greiða 500 DKK')
+
+    // Unticking the primary box makes it a backup: nothing is taken and the page says so.
+    const primary = page.getByRole('checkbox', { name: /Nota sem aðalkort/ })
+    await primary.uncheck()
+    await expect(saveButton(page)).toHaveText('Vista kort')
+    await expect(page.getByText(/Varakort er ekki rukkað núna./)).toBeVisible()
+    await primary.check()
+    await expect(saveButton(page)).toHaveText('Vista kort og greiða 500 DKK')
+
+    await saveCard(page, GOOD_CARD)
+    await expect(page.getByRole('heading', { name: 'Greitt og vistað', exact: true })).toBeVisible()
+    await expect(page.getByText(/500 DKK \(≈ 10.000 ISK\) greitt./)).toBeVisible()
+    await backToAskrift(page)
+
+    await expect(page.getByText(/Greiðsla tókst./)).toBeVisible()
+    await expect(region(page, 'Greiðsluleið')).toContainText('Virk')
+    await expect(region(page, 'Greiðsla sem mistókst')).toHaveCount(0)
+  })
+
+  test('a backup card is not charged: the debt stays and Áskrift says so', async ({ page }) => {
+    await open(page, 'failed1')
+    await openCardPage(page)
+    await page.getByRole('checkbox', { name: /Nota sem aðalkort/ }).uncheck()
+    await saveCard(page, GOOD_CARD)
+
+    await expect(page.getByRole('heading', { name: 'Varakort vistað', exact: true })).toBeVisible()
+    await backToAskrift(page)
+    await expect(
+      page.getByText(
+        /Kort vistað. Ekkert var tekið af því. Ógreidda upphæðin, 500 DKK, stendur enn./,
+      ),
+    ).toBeVisible()
+    await expect(region(page, 'Greiðsluleið')).toContainText('Mistókst 1/3')
+  })
+
+  test('a declined card is not kept and the same page takes another', async ({ page }) => {
+    await open(page, 'failed1')
+    await openCardPage(page)
+
+    await saveCard(page, '4000 0000 0000 0002')
+    await expect(
+      page.getByRole('alert').filter({ hasText: /Bankinn hafnaði kortinu./ }),
+    ).toBeVisible()
+    await expect(saveButton(page)).toBeEnabled()
+
+    await fillCard(page, '4000 0000 0000 9995')
+    await saveButton(page).click()
+    await expect(
+      page.getByRole('alert').filter({ hasText: /Ekki er næg heimild á kortinu./ }),
+    ).toBeVisible()
+
+    await fillCard(page, GOOD_CARD)
+    await saveButton(page).click()
+    await expect(page.getByRole('heading', { name: 'Greitt og vistað', exact: true })).toBeVisible()
+    await backToAskrift(page)
+    await expect(region(page, 'Greiðslukort')).not.toContainText('0002')
+    await expect(region(page, 'Greiðslukort')).not.toContainText('9995')
+  })
+
+  test("the card field's own errors stay on the field", async ({ page }) => {
+    await open(page, 'noCard')
+    await openCardPage(page)
+    await fillCard(page, '4242 4242 42')
+    await consentBox(page).check()
+    await saveButton(page).click()
+    await expect(page.getByText(/Kortanúmerið er of stutt./)).toBeVisible()
+    await expect(page.getByRole('textbox', { name: /Kortanúmer/ })).toBeFocused()
+    await expect(page.getByRole('heading', { name: 'Kort vistað', exact: true })).toHaveCount(0)
+  })
+
+  test("a bank's confirmation can be cancelled, then done", async ({ page }) => {
+    await open(page, 'noCard')
+    await openCardPage(page)
+    await fillCard(page, '4000 0000 0000 3220')
+    await consentBox(page).check()
+    await saveButton(page).click()
+
+    const bank = page.getByRole('dialog', { name: 'Gluggi frá bankanum (3-D Secure)', exact: true })
+    await expect(bank).toBeVisible()
+    await bank.getByRole('button', { name: 'Hætta við', exact: true }).click()
+    await expect(
+      page.getByRole('alert').filter({ hasText: /Staðfesting bankans kláraðist ekki./ }),
+    ).toBeVisible()
+
+    await saveButton(page).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Staðfesta', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Kort vistað', exact: true })).toBeVisible()
+  })
+
+  test('the card field shows a spinner while it loads, and a way to retry if it cannot', async ({
+    page,
+  }) => {
+    await open(page, 'noCard')
+    await page.route('**/fake-revolut/widget.js*', (route) => route.abort())
+    await page.getByRole('button', { name: 'Bæta við korti', exact: true }).click()
+    await expect(
+      page.getByRole('alert').filter({ hasText: /Ekki tókst að sækja kortaformið./ }),
+    ).toBeVisible()
+    await expect(saveButton(page)).toBeDisabled()
+
+    await page.unroute('**/fake-revolut/widget.js*')
+    await page.getByRole('button', { name: 'Reyna aftur', exact: true }).click()
+    await expect(saveButton(page)).toBeEnabled()
+    await expect(page.getByRole('textbox', { name: 'Kortanúmer', exact: true })).toBeVisible()
+  })
+
+  test('while the card field loads there is a spinner, not words', async ({ page }) => {
+    await open(page, 'noCard')
+    // Hold the provider's script back until the test lets it go.
+    const held: Route[] = []
+    await page.route('**/fake-revolut/widget.js*', (route) => {
+      held.push(route)
+      return Promise.resolve()
+    })
+    await page.getByRole('button', { name: 'Bæta við korti', exact: true }).click()
+
+    const loading = page.getByRole('status').filter({ hasText: /Hleður kortaformi…/ })
+    await expect(loading.locator('.spin')).toBeVisible()
+    // The words are there for screen readers; nothing shows them.
+    const words = await loading.getByText(/Hleður kortaformi…/).boundingBox()
+    expect(words?.width).toBeLessThanOrEqual(1)
+    await expect(saveButton(page)).toBeDisabled()
+
+    await expect.poll(() => held.length).toBe(1)
+    await Promise.all(held.map((route) => route.continue()))
+    await expect(saveButton(page)).toBeEnabled()
+    await expect(loading).toHaveCount(0)
+  })
+
+  test('the card page fits a phone', async ({ page }) => {
+    await open(page, 'failed1')
+    await page.setViewportSize({ width: 360, height: 800 })
+    await openCardPage(page)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow).toBe(0)
+    for (const target of [saveButton(page), consentBox(page)]) {
+      const box = await target.boundingBox()
+      expect(box?.height).toBeGreaterThanOrEqual(20)
+    }
+  })
+
+  test('an editor has no card link to ask for', async ({ page }) => {
+    seedBilling(STATE, 'active')
+    await page.goto('/vefstjorn')
+    const returnTo = new URL('/vefstjorn/subscription', page.url()).toString()
+    const res = await page.request.post('/api/cms/admin/subscription/card-link', {
+      data: { returnTo },
+      headers: { 'x-dev-user': SEED_EDITOR },
+    })
+    expect(res.status()).toBe(403)
+    // Nor can anyone make the page send them somewhere else afterwards.
+    const elsewhere = await page.request.post('/api/cms/admin/subscription/card-link', {
+      data: { returnTo: 'https://evil.example/vefstjorn/subscription' },
+    })
+    expect(elsewhere.status()).toBe(400)
+  })
 })

@@ -101,7 +101,8 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 
 **Billing is the exception: it runs on Workers Paid** (needed to send email, [#194](https://github.com/norduo-com/norduo-sites/issues/194)). Sites stay on the free tier.
 
-- One Worker (`apps/billing`) serves every client, with its own D1 `norduo-billing`. It has no route, `workers.dev` address or preview URL: a site's Worker reaches it through the `BILLING` service binding.
+- One Worker (`apps/billing`) serves every client, with its own D1 `norduo-billing`. It has no route, `workers.dev` address or preview URL yet: a site's Worker reaches it through the `BILLING` service binding, which names the `Internal` entrypoint. The default entrypoint is billing's one public face, the card page (`pay.norduo.com`, [#202](https://github.com/norduo-com/norduo-sites/issues/202)), and has none of Áskrift's routes.
+- **Card page:** "Bæta við korti" asks billing for a link signed with `LINK_SECRET` (15 minutes, one row in `card_links`, used up by the save that stores a card, never by a declined try). The page talks to the payment provider only through `CardGateway` (`src/gateway.ts`): the fake one stands in until #226. The card, its consent (time, card, terms version, hash of the text, user, IP) and, when the new primary card is to pay what is owed, that payment are written in one batch. A card number never reaches billing.
 - It is the only place client, payment and user-role data lives, so it works everything out: amounts, dunning dates and who is an administrator. The CMS passes on the address Cloudflare Access signed in and shows the answer (`packages/cms/src/subscription.ts` is the contract). Editors don't get Áskrift.
 - Opening Vefstjórn tells billing the user was seen (`client_users.last_seen_at`).
 - Money is integers in øre. `invoices`, `consents` and `audit_log` are append-only: `src/db/append.ts` is their one writer and only inserts.

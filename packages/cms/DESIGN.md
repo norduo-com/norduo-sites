@@ -162,7 +162,7 @@ Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateI
 
 ## Áskrift
 
-The subscription screen, in `src/admin/subscription`. Generic, turned on per site (`subscription: true`), with its data from billing. **Built, read only** ([#201](https://github.com/norduo-com/norduo-sites/issues/201)): the next payment, what happens next, the payment frequency, discounts and credits, history and cards, in the site's colours (its classes are under Áskrift in `theme.css`). **Not built:** everything below that acts (adding and managing cards, changing frequency, retrying, cancelling, PDFs), the overview banners and the menu dot. Norduo's card page, terms and emails are in [`apps/billing/DESIGN.md`](../../apps/billing/DESIGN.md).
+The subscription screen, in `src/admin/subscription`. Generic, turned on per site (`subscription: true`), with its data from billing. **Built** ([#201](https://github.com/norduo-com/norduo-sites/issues/201), [#202](https://github.com/norduo-com/norduo-sites/issues/202)): the next payment, what happens next, the payment frequency, discounts and credits, history and cards, and "Bæta við korti", in the site's colours (its classes are under Áskrift in `theme.css`). **Not built:** the rest of what acts (managing cards, changing frequency, retrying, cancelling, PDFs), the overview banners and the menu dot. Norduo's card page, terms and emails are in [`apps/billing/DESIGN.md`](../../apps/billing/DESIGN.md).
 
 Order: `PageHead` ("Áskrift" and one sentence), the next-payment panel, "what happens next" while a payment is failing, then a main column (frequency, discounts and credits, history) and a 340px side column (cards, cancel).
 
@@ -217,7 +217,7 @@ A table: invoice number, date, period, amount, Revolut reference, status (`ok` p
 - With no card, the same shape as a dashed outline saying so.
 - Other cards as rows: icon, brand and last four, expiry, "make main" link, remove button (confirms in place; the last card can't be removed while the subscription is active).
 - While failed or locked, a large button: try again, or pay the amount and reopen.
-- "Bæta við korti" with an external-link icon opens Norduo's card page. It is the solid button when there is no card, secondary otherwise. Back on Áskrift, a `role="status"` banner says what happened.
+- "Bæta við korti" with an external-link icon opens Norduo's card page, in the same tab (the page comes back by itself). It is the solid button when there is no card, secondary otherwise; while the link is made it is busy, with a spinner and "Opna kortasíðu…". Back on Áskrift, a `role="status"` banner above the panel says what happened (`?card=` on the address, read once and taken out): the card saved as main or backup, the payment made, or that money is still owed. It never says a receipt is coming or that the site is open: sending receipts and opening the site are not built yet.
 - Then the consent on record (when, which terms version, a link to the terms) and a note that the card number goes straight to the payment provider.
 
 ### Cancelling

@@ -44,6 +44,9 @@ export function adminApi(base: string) {
     session: () => request<{ subscription: boolean }>('GET', '/session'),
     /** Áskrift, for administrators. */
     subscription: () => request<SubscriptionView>('GET', '/subscription'),
+    /** The address of the card page, for the signed-in administrator; it comes back to `returnTo`. */
+    cardLink: (returnTo: string) =>
+      request<{ url: string }>('POST', '/subscription/card-link', { returnTo }),
     /** Yfirlit: the latest edits and Birt/Drög counts. */
     overview: () => request<Overview>('GET', '/overview'),
     list: (type: string) => request<AdminDocument[]>('GET', path(type)),

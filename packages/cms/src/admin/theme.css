@@ -987,6 +987,15 @@
     background: var(--color-vs-danger-bg);
     color: var(--color-vs-ink);
   }
+  /* A spinner in a button is the height of its text. */
+  .vs-btn .vs-spinner {
+    width: 18px;
+    height: 18px;
+  }
+  .vs-banner-ok {
+    background: var(--color-vs-ok-bg);
+    color: var(--color-vs-ok);
+  }
   /* A card holding a table or a list that runs to its edges. */
   .vs-panel {
     overflow-x: auto;

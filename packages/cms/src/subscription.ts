@@ -1,7 +1,8 @@
 /*
  * What billing answers for Vefstjórn's subscription screen: the contract between the billing
- * Worker and the screen. Types only. Amounts are integers in minor units (øre), dates are
- * "YYYY-MM-DD" and timestamps ISO 8601. Billing works everything out; the screen only shows it.
+ * Worker and the screen. Types, and the codes the card page sends back. Amounts are integers in
+ * minor units (øre), dates are "YYYY-MM-DD" and timestamps ISO 8601. Billing works everything
+ * out; the screen only shows it.
  */
 
 /** Months paid at a time. */
@@ -78,7 +79,7 @@ export interface HistoryRow {
   amount: number
   /** The payment provider's order id. */
   reference: string | null
-  status: 'paid' | 'failed' | 'credit'
+  status: 'paid' | 'failed' | 'credit' | 'pending'
   /** ISK per DKK when it was charged, if known. */
   iskRate: number | null
 }
@@ -111,3 +112,22 @@ export interface SubscriptionView {
 }
 
 export type UserRole = 'admin' | 'editor'
+
+/**
+ * What the card page tells Áskrift, as `?card=` on the way back: the card is saved (as primary
+ * or as backup), the owed payment was paid, money is still owed with a card saved (open site, or
+ * closed), the payment failed although the card was kept, or the bank hasn't answered.
+ */
+export const CARD_RETURNS = [
+  'saved',
+  'backup',
+  'paid',
+  'owed',
+  'owedLocked',
+  'unpaid',
+  'pending',
+] as const
+export type CardReturn = (typeof CARD_RETURNS)[number]
+
+export const isCardReturn = (value: string | null): value is CardReturn =>
+  CARD_RETURNS.some((code) => code === value)
