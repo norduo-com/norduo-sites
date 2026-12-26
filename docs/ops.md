@@ -251,7 +251,7 @@ One-off rewrites of stored content live in `sites/berghald/scripts/content/*.sql
 | `2026-11-30-service-seasons.sql` | not recorded (before this log) | not recorded (before this log) |
 | `2026-12-15-work-period.sql`     | not run                        | not run                        |
 
-All are safe to run again if unsure; record the run when you do. `2026-12-15-work-period.sql` (#189) must run on a D1 before the Worker with Verktími as a month-year range reaches it; until then the project pages leave the period out.
+All are safe to run again if unsure; record the run when you do. `2026-12-15-work-period.sql` (#189) must run on a D1 right after the Worker with Verktími as a month-year range is deployed to it; until then the project pages leave the period out, and saving a project in Vefstjórn drops its old year (and asks for the period again), so don't save projects in between.
 
 ## Roll back
 

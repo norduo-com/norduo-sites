@@ -1,5 +1,7 @@
--- One-off rewrite of stored content for Verktími as a month-and-year range (#189), run before
--- deploying it (docs/architecture.md §2, "The config only adds"):
+-- One-off rewrite of stored content for Verktími as a month-and-year range (#189), run right
+-- after deploying it (docs/architecture.md §2, "The config only adds"). Until it runs, project
+-- pages leave the period out, and saving a project in Vefstjórn drops its old year, so leave
+-- projects unsaved in between:
 --   wrangler d1 execute berghald --remote --file scripts/content/2026-12-15-work-period.sql
 --   wrangler d1 execute berghald-preview --remote --env preview --file scripts/content/2026-12-15-work-period.sql
 -- Running it twice changes nothing.
