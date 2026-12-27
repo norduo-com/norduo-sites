@@ -31,6 +31,8 @@ export function classNames(context, check) {
   const visit = (node) => {
     if (!node || seen.has(node)) return
     seen.add(node)
+    // Only `+` builds a string: the operands of `shape === 'rounded'` are no class names.
+    if (node.type === 'BinaryExpression' && node.operator !== '+') return
     if (node.type === 'Literal') {
       if (typeof node.value === 'string') check(node, node.value)
     } else if (node.type === 'TemplateElement') check(node, node.value.cooked ?? '')
