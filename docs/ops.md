@@ -71,7 +71,7 @@ The data is made up. The seed replaces everything, and only works on a local dat
 1. Turn on Workers Paid ([#199](https://github.com/norduo-com/norduo-sites/issues/199)).
 2. Create the database: `npx wrangler d1 create norduo-billing --jurisdiction eu`, and put its id in `apps/billing/wrangler.jsonc` in place of the zeros.
 3. Do steps 1–3 and 5 of the [deploy guard](#deploy-guard).
-4. Deploy billing once by hand, from `apps/billing`: `npx wrangler d1 migrations apply norduo-billing --remote`, then `npx wrangler deploy`. **Only then** add the binding to the site, or the site's deploy fails:
+4. Deploy billing once by hand. On an up-to-date `main` with no local changes, run `pnpm --filter @norduo/billing test` (nothing else checks the migrations on this path), then from `apps/billing`: `npx wrangler d1 migrations apply norduo-billing --remote`, then `npx wrangler deploy`. **Only then** add the binding to the site, or the site's deploy fails:
 
    ```jsonc
    "services": [{ "binding": "BILLING", "service": "norduo-billing" }],
@@ -86,7 +86,7 @@ The data is made up. The seed replaces everything, and only works on a local dat
 
 The repo asks for the owner's review and checks billing's migrations. A ruleset on `main` requires the CI checks, so a failing migration check blocks the merge. It does not require code-owner review yet.
 
-- **Review:** `.github/CODEOWNERS` asks the owner to review a PR that touches `apps/billing`. GitHub never asks a PR's own author, so a PR opened from the owner's account gets no request.
+- **Review:** `.github/CODEOWNERS` asks the owner to review a PR that touches `apps/billing`, `CODEOWNERS` itself or the workflows. GitHub never asks a PR's own author, so a PR opened from the owner's account gets no request.
 - **Migrations:** [destructive ones](#destructive-migrations) fail CI until approved.
 
 **Owner steps** (GitHub and Cloudflare settings):
@@ -101,7 +101,7 @@ In step 4, see whether D1 write can be limited to one database. If it can't, eve
 
 ### Destructive migrations
 
-`apps/billing/src/migrations.test.ts`, part of `pnpm check` and CI, fails when a billing migration says `DROP` or `DELETE`, in any case. Comments, strings, quoted names and a foreign key's `ON DELETE no action` or `restrict` don't count. drizzle-kit writes a `DROP TABLE` when it rebuilds a table to change a column, so read the SQL. Other ways to lose data, such as `UPDATE` or `REPLACE INTO`, are not checked, and neither are `packages/cms` migrations.
+`apps/billing/src/migrations.test.ts`, part of `pnpm check` and CI, fails when a billing migration says `DROP` or `DELETE`, in any case. Comments, strings, quoted names and a foreign key's `ON DELETE no action` or `restrict` don't count. drizzle-kit writes a `DROP TABLE` when it rebuilds a table to change a column, so read the SQL. It looks for those two words only: an `UPDATE`, `REPLACE INTO` or `INSERT OR REPLACE` that loses data passes. Other ways to lose data are not checked, and neither are `packages/cms` migrations.
 
 **To approve one** (owner only; an agent never does): read the migration, then add the approval line from the failed run to `apps/billing/approved-destructive-migrations.txt` on the PR's branch (GitHub's web editor will do). Or, from `apps/billing`: `shasum -a 256 migrations/<file>.sql >> approved-destructive-migrations.txt`. It covers that file's exact content, so any change needs a new line. Nothing stops a PR from adding the line itself until the ruleset requires code-owner review ([deploy guard](#deploy-guard), step 2).
 

@@ -103,7 +103,7 @@ describe('unapprovedMigrations', () => {
   it('names the file, the line and the line that would approve it', async () => {
     await write('migrations/0001_drop.sql', sql)
     expect(await unapprovedMigrations(root)).toEqual([
-      `migrations/0001_drop.sql (DROP on line 1). Approval line for ${APPROVALS}: ${approval}`,
+      `migrations/0001_drop.sql (DROP on line 1). Only the owner approves it, by adding this line to ${APPROVALS}: ${approval}`,
     ])
   })
 

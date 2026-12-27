@@ -51,7 +51,9 @@ export async function unapprovedMigrations(root: string) {
     const approval = `${createHash('sha256').update(bytes).digest('hex')}  ${file}`
     if (found.length === 0 || approved.has(approval)) continue
     const where = found.map(({ line, word }) => `${word} on line ${line}`).join(', ')
-    problems.push(`${file} (${where}). Approval line for ${APPROVALS}: ${approval}`)
+    problems.push(
+      `${file} (${where}). Only the owner approves it, by adding this line to ${APPROVALS}: ${approval}`,
+    )
   }
   return problems
 }
