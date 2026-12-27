@@ -33,7 +33,11 @@ export function classNames(context, check) {
     seen.add(node)
     // Only `+` builds a string: the operands of `shape === 'rounded'` are no class names.
     if (node.type === 'BinaryExpression' && node.operator !== '+') return
-    if (node.type === 'Literal') {
+    // A ternary's condition picks a class name; it isn't one.
+    if (node.type === 'ConditionalExpression') {
+      visit(node.consequent)
+      visit(node.alternate)
+    } else if (node.type === 'Literal') {
       if (typeof node.value === 'string') check(node, node.value)
     } else if (node.type === 'TemplateElement') check(node, node.value.cooked ?? '')
     // A constant is followed to its value in this file; an imported one isn't.

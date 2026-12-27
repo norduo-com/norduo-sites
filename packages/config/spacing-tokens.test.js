@@ -24,6 +24,8 @@ tester.run('spacing-tokens', spacingTokens, {
     jsx('"aspect-4/3 w-[120%]"'),
     // A string compared with is not a class name.
     jsx("{shape === 'rounded' ? 'rounded-box' : ''}"),
+    // Nor is anything else in a ternary's condition.
+    jsx("{['rounded', 'pill'].includes(shape) ? 'p-g' : 'p-cp'}"),
     // `styles.rounded` names a member, not the constant beside it.
     "const rounded = 'rounded-lg'\nconst a = <div className={styles.rounded} />",
     // A constant no class name uses isn't read.
