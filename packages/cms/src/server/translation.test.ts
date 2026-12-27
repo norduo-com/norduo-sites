@@ -7,6 +7,7 @@ import {
   type AdminDocument,
   contentVersion,
   createCmsApi,
+  fakeTranslator,
   listPublished,
   retryTranslations,
   TranslationError,
@@ -166,6 +167,15 @@ describe('machine translation on save', () => {
     // The Icelandic stays in place, so the public English page shows it.
     expect(en.data.description).toEqual(description)
     expect(en.data.name).toBe('No placeholders')
+  })
+
+  it('marks the texts failed when the fake translator is given its marker', async () => {
+    const t = setup(fakeTranslator)
+    const description = [{ type: 'p', children: [{ text: 'Grafa' }] }]
+    const slug = await t.create({ name: 'Grafa [fail]', description })
+    const en = await t.english(slug)
+    expect(en.translations?.name?.state).toBe('failed')
+    expect(en.translations?.description?.state).toBe('failed')
   })
 
   it('leaves texts pending when the day’s allowance is used up; the nightly retry fills them', async () => {
