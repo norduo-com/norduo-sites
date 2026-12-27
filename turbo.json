@@ -2,7 +2,10 @@
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
   // Outside every package, so without this `--affected` would run no tests when it changes.
-  "globalDependencies": [".husky/commit-msg"],
+  "globalDependencies": [".husky/commit-msg", ".husky/post-merge", ".husky/post-rewrite"],
+  // Lets a `pnpm check` started by a task see that its parent holds the lock
+  // (packages/config/exclusive.sh). Without it the nested run waits for itself forever.
+  "globalPassThroughEnv": ["NORDUO_CHECK_HOLDS"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -32,6 +35,17 @@
       "dependsOn": ["transit"],
       "outputs": [],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
+    },
+    // Its tests also read the root package.json (lint-staged) and turbo.json.
+    "@norduo/config#test": {
+      "dependsOn": ["transit"],
+      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/package.json",
+        "$TURBO_ROOT$/turbo.json",
+        "!**/*.md"
+      ]
     },
     // Its tests also compile a site's stylesheet, resolving the fonts through the site's
     // package.json, without depending on the site.
