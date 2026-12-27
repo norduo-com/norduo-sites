@@ -83,6 +83,8 @@ describe('.claude/hooks/allow-review-post.mjs', () => {
     // Another review.
     ['an approval', heredoc(post, withEvent('APPROVE'))],
     ['a change request', piped(withEvent('REQUEST_CHANGES'))],
+    ['a repeated event', heredoc(post, '{"event":"APPROVE","event":"COMMENT"}')],
+    ['a repeated event, escaped', piped('{"\\u0065vent":"APPROVE","event":"COMMENT"}')],
     ['a review with no event', heredoc(post, '{"body":"pending"}')],
     ['a body that is not JSON', heredoc(post, 'COMMENT')],
   ])('says nothing about %s', (_, command) => {

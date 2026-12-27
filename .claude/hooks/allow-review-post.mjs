@@ -10,17 +10,20 @@ const post = String.raw`gh api --method POST repos/norduo-com/norduo-sites/pulls
 const heredoc = new RegExp(String.raw`^${post} <<'AO_REVIEW_EOF'\n([^\n]*)\nAO_REVIEW_EOF\n?$`)
 const piped = new RegExp(String.raw`^printf '%s' '([^']*(?:'\\''[^']*)*)' \| ${post}\n?$`)
 
+/** COMMENT neither approves nor blocks a PR, and is the only event the reviewer's task uses. */
+function isComment(json) {
+  if (JSON.parse(json).event !== 'COMMENT') return false
+  // JSON.parse keeps the last of a repeated key and GitHub might not, so `event` appears once.
+  const strings = json.matchAll(/("[^"\\]*(?:\\.[^"\\]*)*")(\s*:)?/g)
+  return [...strings].filter(([, s, colon]) => colon && JSON.parse(s) === 'event').length === 1
+}
+
 try {
   const { tool_name, tool_input } = JSON.parse(readFileSync(0, 'utf8'))
   const { command } = tool_input
   const json = heredoc.exec(command)?.[1] ?? piped.exec(command)?.[1].replaceAll(`'\\''`, `'`)
-  // Orchestrator sets the variable in reviewer sessions only. COMMENT neither approves nor
-  // blocks a PR, and is the only event the reviewer's task uses.
-  if (
-    process.env.AO_REVIEW_SESSION_ID &&
-    tool_name === 'Bash' &&
-    JSON.parse(json).event === 'COMMENT'
-  ) {
+  // Orchestrator sets the variable in reviewer sessions only.
+  if (process.env.AO_REVIEW_SESSION_ID && tool_name === 'Bash' && isComment(json)) {
     process.stdout.write(
       JSON.stringify({
         hookSpecificOutput: {
