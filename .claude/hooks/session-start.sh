@@ -21,6 +21,14 @@ if git fetch --quiet origin main 2>/dev/null; then
     echo "This branch is $behind commits behind origin/main: git rebase origin/main before building."
   fi
 fi
-# .dev.vars turns Access off and builds bundle it, so it is never created or edited
-# automatically; this only says when it is missing or older than the example.
+# .dev.vars turns Access off and builds bundle it. A worktree without one gets the example's copy:
+# nothing is deployed from a worktree, and predeploy.sh refuses a checkout that has one. The main
+# checkout's is never created, and an existing one is never edited; the check below only says
+# when it is missing or older than the example.
+vars=sites/berghald/.dev.vars
+gitdir=$(git rev-parse --path-format=absolute --git-dir 2>/dev/null)
+common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
+if [ ! -e "$vars" ] && [ "$gitdir" != "$common" ]; then
+  cp "$vars.example" "$vars" && echo "Copied $vars.example to $vars (local mode, no Access check)."
+fi
 sh sites/berghald/scripts/check-dev-vars.sh || true

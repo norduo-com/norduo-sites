@@ -2,7 +2,12 @@
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
   // Outside every package, so without this `--affected` would run no tests when it changes.
-  "globalDependencies": [".husky/commit-msg", ".husky/post-merge", ".husky/post-rewrite"],
+  "globalDependencies": [
+    ".husky/commit-msg",
+    ".husky/post-merge",
+    ".husky/post-rewrite",
+    ".claude/hooks/session-start.sh"
+  ],
   // Lets a `pnpm check` started by a task see that its parent holds the lock
   // (packages/config/exclusive.sh). Without it the nested run waits for itself forever.
   "globalPassThroughEnv": ["NORDUO_CHECK_HOLDS"],
