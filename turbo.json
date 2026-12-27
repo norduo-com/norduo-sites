@@ -2,7 +2,7 @@
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
   // Outside every package, so without this `--affected` would run no tests when it changes.
-  "globalDependencies": [".husky/commit-msg"],
+  "globalDependencies": [".husky/commit-msg", ".claude/hooks/allow-review-post.mjs"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
