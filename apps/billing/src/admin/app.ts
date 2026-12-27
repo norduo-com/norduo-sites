@@ -5,11 +5,13 @@
  */
 import { verifyAccessJwt } from '@norduo/cms/access'
 import { drizzle } from 'drizzle-orm/d1'
-import { Hono } from 'hono'
+import { type Context as HonoContext, Hono } from 'hono'
 import { defineMiddleware } from 'hono/handler'
 import { z } from 'zod'
 
 import type { Env } from '../app'
+import { changeRole, inviteUser, type Outcome, removeUser, resendInvite } from '../users/users'
+import type { InviteRequest, ResendRequest, RoleRequest, UserError } from './contract'
 import { loadClient, loadLog, loadOverview } from './data'
 
 export interface AdminEnv extends Env {
@@ -62,4 +64,80 @@ adminApp.get('/admin/clients/:id/log', async (c) => {
   const before = id.optional().safeParse(c.req.query('before'))
   if (!client.success || !before.success) return c.json({ error: 'Bad request' }, 400)
   return c.json(await loadLog(drizzle(c.env.DB), client.data, before.data))
+})
+
+/* The client's Vefstjórn users. The log names whoever's Access token asked. */
+
+const role = z.enum(['admin', 'editor'])
+const inviteRequest = z.object({
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  name: z
+    .string()
+    .trim()
+    .max(100)
+    .nullable()
+    .transform((name) => (name === '' ? null : name)),
+  role,
+}) satisfies z.ZodType<InviteRequest>
+const resendRequest = z.object({ inviteId: id.nullable() }) satisfies z.ZodType<ResendRequest>
+const roleRequest = z.object({ role }) satisfies z.ZodType<RoleRequest>
+const theUser = z.object({ id, user: id })
+
+const STATUS = {
+  bad_request: 400,
+  not_found: 404,
+  exists: 409,
+  last_admin: 409,
+  changed: 409,
+  busy: 409,
+  too_soon: 429,
+  not_configured: 503,
+  access_failed: 502,
+  policy_not_ours: 502,
+  still_allowed: 502,
+  send_failed: 502,
+} as const satisfies Record<UserError, number>
+
+function answer(c: HonoContext<Context>, outcome: Outcome) {
+  if (outcome.ok) return c.json(outcome)
+  console.warn('clientUsers', outcome.error)
+  return c.json({ error: outcome.error }, STATUS[outcome.error])
+}
+
+const badRequest: Outcome = { ok: false, error: 'bad_request' }
+
+/** The body as `schema` has it, or undefined. */
+async function bodyOf<T>(c: HonoContext<Context>, schema: z.ZodType<T>) {
+  const body: unknown = await c.req.json().catch(() => undefined)
+  return schema.safeParse(body).data
+}
+
+adminApp.post('/admin/clients/:id/users', async (c) => {
+  const client = id.safeParse(c.req.param('id'))
+  const body = await bodyOf(c, inviteRequest)
+  if (!client.success || !body) return answer(c, badRequest)
+  return answer(c, await inviteUser(c.env, client.data, body, c.get('email')))
+})
+
+adminApp.post('/admin/clients/:id/users/:user/resend', async (c) => {
+  const at = theUser.safeParse(c.req.param())
+  const body = await bodyOf(c, resendRequest)
+  if (!at.success || !body) return answer(c, badRequest)
+  const { id: client, user } = at.data
+  return answer(c, await resendInvite(c.env, client, user, body.inviteId, c.get('email')))
+})
+
+adminApp.patch('/admin/clients/:id/users/:user', async (c) => {
+  const at = theUser.safeParse(c.req.param())
+  const body = await bodyOf(c, roleRequest)
+  if (!at.success || !body) return answer(c, badRequest)
+  const { id: client, user } = at.data
+  return answer(c, await changeRole(c.env, client, user, body.role, c.get('email')))
+})
+
+adminApp.delete('/admin/clients/:id/users/:user', async (c) => {
+  const at = theUser.safeParse(c.req.param())
+  if (!at.success) return answer(c, badRequest)
+  const { id: client, user } = at.data
+  return answer(c, await removeUser(c.env, client, user, c.get('email')))
 })

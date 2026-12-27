@@ -24,6 +24,7 @@ const TABLES = [
   'audit_log',
   'emails_sent',
   'other_income',
+  'invites',
   'client_users',
   'invoices',
   'invoice_counter',

@@ -113,3 +113,28 @@ export interface SubscriptionView {
 }
 
 export type UserRole = 'admin' | 'editor'
+
+/** Billing's answer when it is told a user opened Vefstjórn. */
+export interface SeenAnswer {
+  role: UserRole | null
+  /** Only the first time someone who was invited gets in. */
+  welcome?: { name: string | null }
+}
+
+/** What Vefstjórn learns about the signed-in user as it opens. */
+export interface SessionAnswer {
+  subscription: boolean
+  welcome?: { name: string | null; role: UserRole }
+}
+
+/** What has become of the link in an invite email. */
+export type InviteState = 'valid' | 'expired' | 'withdrawn' | 'accepted' | 'invalid'
+
+/** What the page behind that link shows. */
+export type InviteView =
+  | { state: 'valid'; email: string; role: UserRole; expiresAt: string }
+  | { state: Exclude<InviteState, 'valid'> }
+
+/** What asking for a new link came to; `email` is masked. */
+export type InviteRenewal =
+  { state: 'sent'; email: string } | { state: InviteState | 'too_soon' | 'failed' }

@@ -14,16 +14,38 @@ const clientId = () =>
     .notNull()
     .references(() => clients.id)
 
-export const clients = sqliteTable('clients', {
-  id: id(),
-  /** The site's `site.id` in its CMS config. */
-  siteId: text('site_id').notNull().unique(),
-  name: text('name').notNull(),
-  kennitala: text('kennitala'),
-  /** The one billing contact: receipts and reminders go here. */
-  billingEmail: text('billing_email').notNull(),
-  createdAt: createdAt(),
-})
+export const clients = sqliteTable(
+  'clients',
+  {
+    id: id(),
+    /** The site's `site.id` in its CMS config. */
+    siteId: text('site_id').notNull().unique(),
+    name: text('name').notNull(),
+    kennitala: text('kennitala'),
+    /** The one billing contact: receipts and reminders go here. */
+    billingEmail: text('billing_email').notNull(),
+    createdAt: createdAt(),
+    /* What an invite needs to know about the site. Without the address and both Access ids,
+       no user can be invited or removed. */
+    /** The site's public address, "https://…", where the invite link points. */
+    siteUrl: text('site_url'),
+    siteName: text('site_name'),
+    /** The invite email's band: a "#rrggbb" colour and a logo to put on it. */
+    brandColor: text('brand_color'),
+    logoUrl: text('logo_url'),
+    /** The Cloudflare Access application guarding the site's Vefstjórn. */
+    accessAppId: text('access_app_id'),
+    /** The reusable Access policy on it that lists this client's users. Billing owns it. */
+    accessPolicyId: text('access_policy_id'),
+    /** One request at a time writes that policy: the policy is replaced whole. */
+    accessLockedUntil: text('access_locked_until'),
+  },
+  (t) => [
+    // A policy shared by two clients would let one's users into the other's site.
+    uniqueIndex('clients_access_app').on(t.accessAppId),
+    uniqueIndex('clients_access_policy').on(t.accessPolicyId),
+  ],
+)
 
 export const subscriptions = sqliteTable('subscriptions', {
   id: id(),
@@ -186,8 +208,40 @@ export const clientUsers = sqliteTable(
     inviteExpiresAt: text('invite_expires_at'),
     lastSeenAt: text('last_seen_at'),
     createdAt: createdAt(),
+    /**
+     * Where Cloudflare Access stands: `opening` until Access has taken the address in,
+     * `closing` from the decision to remove it until Access has let it go. Either one that
+     * stays is a call that failed.
+     */
+    accessState: text('access_state', { enum: ['opening', 'open', 'closing'] })
+      .notNull()
+      .default('open'),
   },
   (t) => [uniqueIndex('client_users_email').on(t.clientId, t.email)],
+)
+
+/**
+ * One row per invite link ever made. It outlives the user it invited, so an old link can say
+ * what happened to it.
+ */
+export const invites = sqliteTable(
+  'invites',
+  {
+    id: id(),
+    clientId: clientId(),
+    email: text('email').notNull(),
+    name: text('name'),
+    role: text('role', { enum: ['admin', 'editor'] }).notNull(),
+    /** SHA-256 of the token in the link; the token itself is only ever in the email. */
+    tokenHash: text('token_hash').notNull().unique(),
+    createdAt: createdAt(),
+    expiresAt: text('expires_at').notNull(),
+    /** A newer link was made for the same address. */
+    replacedAt: text('replaced_at'),
+    acceptedAt: text('accepted_at'),
+    withdrawnAt: text('withdrawn_at'),
+  },
+  (t) => [index('invites_user').on(t.clientId, t.email)],
 )
 
 /** Bills sent outside the system, counted against the yearly limit. */

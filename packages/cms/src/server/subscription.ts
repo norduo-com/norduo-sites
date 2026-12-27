@@ -1,7 +1,7 @@
 import type { Hono } from 'hono'
 
 import type { CmsConfig } from '../define'
-import type { SubscriptionView, UserRole } from '../subscription'
+import type { SeenAnswer, SessionAnswer, SubscriptionView } from '../subscription'
 import type { CmsBindings } from './bindings'
 
 /** What the admin guard leaves for later routes. */
@@ -48,17 +48,21 @@ export function mountSubscription(
   app.get('/admin/session', async (c) => {
     const billing = c.env.BILLING
     const email = c.get('userEmail')
-    let role: UserRole | null = null
+    let seen: SeenAnswer = { role: null }
     if (billing && email) {
       try {
         const res = await askBilling(billing, `/sites/${site}/seen`, email, 'POST')
         if (!res.ok) throw new Error(`seen: HTTP ${String(res.status)}`)
-        role = (await res.json<{ role: UserRole | null }>()).role
+        seen = await res.json<SeenAnswer>()
       } catch (error) {
         failed(error)
       }
     }
-    return c.json({ subscription: config.subscription === true && role === 'admin' })
+    const { role, welcome } = seen
+    return c.json({
+      subscription: config.subscription === true && role === 'admin',
+      ...(role && welcome ? { welcome: { name: welcome.name, role } } : {}),
+    } satisfies SessionAnswer)
   })
 
   app.get('/admin/subscription', async (c) => {

@@ -7,6 +7,7 @@
   "exports": {
     "./admin": "./src/admin/contract.ts",
     "./admin-seed": "./src/admin/seed.ts",
+    "./fake-access": "./src/test/fake-access.ts",
     "./seed": "./src/seed.ts"
   },
   "scripts": {
