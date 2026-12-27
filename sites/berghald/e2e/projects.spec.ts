@@ -44,8 +44,7 @@ test('a project page shows its gallery, video, facts and neighbours', async ({ p
     'src',
     'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
   )
-  await expect(page.getByText('maí – ágúst', { exact: true })).toBeVisible()
-  await expect(page.getByText('2025', { exact: true })).toBeVisible()
+  await expect(page.getByText('maí – ágúst 2025', { exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Hellulögn', exact: true })).toBeVisible()
   await expect(page.getByRole('link', { name: /Næsta verkefni/ })).toBeVisible()
   await expect(page.getByRole('link', { name: '← Öll verkefni', exact: true })).toHaveAttribute(
@@ -61,7 +60,7 @@ test('a project page puts its text above a gallery of modest tiles', async ({ pa
   // Sizes are only real once the new page and its stylesheet have loaded.
   await page.waitForURL(/\/verkefni\/[^/]+$/)
   const gallery = page.getByRole('region', { name: 'Myndir og myndbönd', exact: true })
-  const facts = await page.getByText('maí – ágúst', { exact: true }).boundingBox()
+  const facts = await page.getByText('maí – ágúst 2025', { exact: true }).boundingBox()
   const box = await gallery.boundingBox()
   expect(facts?.y).toBeLessThan(box?.y ?? 0)
   const heights = await gallery

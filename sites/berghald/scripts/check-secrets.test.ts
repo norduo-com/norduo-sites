@@ -92,7 +92,9 @@ afterEach(() => {
   for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true })
 })
 
-describe('check-secrets.ts', () => {
+// Each `run` starts Node with tsx, which takes seconds on a busy machine, and some tests run
+// it four times.
+describe('check-secrets.ts', { timeout: 30_000 }, () => {
   it('says the Worker has them all, without a warning', () => {
     const result = run(['production'], production(NAMES))
     expect(result.status).toBe(0)
@@ -153,7 +155,7 @@ describe('check-secrets.ts', () => {
     })
     expect(result.status).toBe(0)
     expect(result.stdout).toContain('wrangler secret list timed out')
-  }, 20_000)
+  })
 
   it('warns and exits 0 without wrangler or a target', () => {
     const missing = run(['production'], {}, {}, { installed: false })

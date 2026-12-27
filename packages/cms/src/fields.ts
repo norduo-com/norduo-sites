@@ -104,18 +104,22 @@ export function date<R extends boolean | undefined = undefined>(options: PlainOp
   return make('date', z.iso.date(), options)
 }
 
-const month = z.number().int().min(1).max(12)
-export const monthRangeValue = z.object({ from: month, to: month })
-export type MonthRangeValue = z.infer<typeof monthRangeValue>
+/** A month and year as `YYYY-MM`, e.g. `2025-05`. */
+const monthYear = z.string().regex(/^(19\d\d|20\d\d|2100)-(0[1-9]|1[0-2])$/)
+export const monthYearRangeValue = z
+  .object({ from: monthYear, to: monthYear })
+  .refine((v) => v.to >= v.from, { error: 'End before start', params: { format: 'range' } })
+export type MonthYearRangeValue = z.infer<typeof monthYearRangeValue>
 
 /**
- * A span of months without a year, e.g. May to August. It may run over new year
- * (November to February). Month names come from the site's own translations.
+ * A span from one month and year to another, e.g. May 2025 to August 2025, picked with two
+ * pickers. The end may be the start's month but never before it. Month names come from
+ * Vefstjórn's own translations.
  */
-export function monthRange<R extends boolean | undefined = undefined>(
+export function monthYearRange<R extends boolean | undefined = undefined>(
   options: PlainOptions<R> = {},
 ) {
-  return make('monthRange', monthRangeValue, options)
+  return make('monthYearRange', monthYearRangeValue, options)
 }
 
 /** A phone number: digits with optional +, spaces, dashes and brackets; at least 3 digits. */

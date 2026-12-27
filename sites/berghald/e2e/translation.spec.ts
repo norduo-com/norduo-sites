@@ -193,3 +193,24 @@ test('a text still waiting for its translation says so', async ({ page }) => {
   await english.getByRole('textbox', { name: 'Heiti', exact: true }).fill('Mini excavator')
   await expect(english.getByText('Bíður þýðingar', { exact: true })).toHaveCount(0)
 })
+
+test('a text whose translation failed says so', async ({ page }) => {
+  // The fake translator fails a text holding "[fail]".
+  const name = unique('Grafa [fail]')
+  const res = await page.request.post('/api/cms/admin/content/equipment', {
+    data: { data: { name } },
+  })
+  expect(res.ok()).toBe(true)
+
+  await page.goto('/vefstjorn/equipment')
+  await page.getByRole('button', { name, exact: false }).first().click()
+  const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
+  // The translation runs after the save; reopening the tab loads the latest.
+  await expect(async () => {
+    await page.getByRole('tab', { name: 'Íslenska', exact: true }).click()
+    await page.getByRole('tab', { name: 'Enska', exact: true }).click()
+    await expect(english.getByText('Þýðing tókst ekki', { exact: true })).toHaveCount(1, {
+      timeout: 1000,
+    })
+  }).toPass()
+})

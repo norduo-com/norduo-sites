@@ -23,6 +23,16 @@ Every deploy and PR preview compares these names with the secrets the site needs
 - **URL of a PR's preview**, from its branch (quote the URL: zsh treats `?` as a glob):
   `gh api "repos/norduo-com/norduo-sites/deployments?ref=<branch>" --jq '.[0].statuses_url' | xargs gh api --jq '.[0].environment_url'`
 
+## CI
+
+**One failed job's log while other jobs still run.** The job id ends its link in `gh pr checks <n>` (`…/job/<id>`):
+
+```sh
+gh api --allow-escape-sequences repos/norduo-com/norduo-sites/actions/jobs/<id>/logs > <file>
+```
+
+Then search the file for `##[error]` and `FAIL`.
+
 ## Logs
 
 - **Why a request failed, after the fact:** Cloudflare dashboard → Workers & Pages → `berghald` → Logs. Observability is on, so every `console.warn` is kept, e.g. `media upload refused { route, error, status }`.
@@ -104,6 +114,10 @@ In step 4, see whether D1 write can be limited to one database. If it can't, eve
 `apps/billing/src/migrations.test.ts`, part of `pnpm check` and CI, fails when a billing migration says `DROP` or `DELETE`, in any case. Comments, strings, quoted names and a foreign key's `ON DELETE no action` or `restrict` don't count. drizzle-kit writes a `DROP TABLE` when it rebuilds a table to change a column, so read the SQL. It looks for those two words only: an `UPDATE`, `REPLACE INTO` or `INSERT OR REPLACE` that loses data passes. Other ways to lose data are not checked, and neither are `packages/cms` migrations.
 
 **To approve one** (owner only; an agent never does): read the migration, then add the approval line from the failed run to `apps/billing/approved-destructive-migrations.txt` on the PR's branch (GitHub's web editor will do). Or, from `apps/billing`: `shasum -a 256 migrations/<file>.sql >> approved-destructive-migrations.txt`. It covers that file's exact content, so any change needs a new line. Nothing stops a PR from adding the line itself until the ruleset requires code-owner review ([deploy guard](#deploy-guard), step 2).
+
+## Admin screenshots
+
+`pnpm --filter berghald screenshots:admin` pictures Vefstjórn's screens and every Áskrift state, at desktop and phone width, to compare side by side with the prototype. It builds the site and serves it as the e2e tests do (fresh local data from the fixtures, needs `.dev.vars`), writes PNGs to a new folder outside the repo and prints its path. They never go into the repo or a PR. It shares the e2e run's port and local data, so don't run both at once in one checkout. A screen or state it misses is one more test in `sites/berghald/e2e-screenshots/admin.spec.ts`.
 
 ## Uptime and alerts
 
@@ -269,12 +283,13 @@ The Cloudflare MCP (`mcp__plugin_cloudflare_cloudflare__execute`, when the sessi
 
 One-off rewrites of stored content live in `sites/berghald/scripts/content/*.sql` (named `<date>-<topic>.sql`, idempotent, run by hand before the deploy that needs them; the command is in each file's header). They are not tracked by D1, so **add a line here whenever one runs**, with the D1 and the date, and never run one without checking the log first.
 
-| Script                           | `berghald` (prod)              | `berghald-preview`             |
-| -------------------------------- | ------------------------------ | ------------------------------ |
-| `2026-11-30-content-model.sql`   | not recorded (before this log) | not recorded (before this log) |
-| `2026-11-30-service-seasons.sql` | not recorded (before this log) | not recorded (before this log) |
+| Script                           | `berghald` (prod)                                                           | `berghald-preview`                                              |
+| -------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `2026-11-30-content-model.sql`   | not recorded (before this log)                                              | not recorded (before this log)                                  |
+| `2026-11-30-service-seasons.sql` | not recorded (before this log)                                              | not recorded (before this log)                                  |
+| `2026-12-15-work-period.sql`     | 2026-12-26, 0 rows changed (no old period or year), after #235 was deployed | not run, not needed: no old rows (checked read-only 2026-12-26) |
 
-Both are safe to run again if unsure; record the run when you do.
+All are safe to run again if unsure; record the run when you do. `2026-12-15-work-period.sql` (#189) must run on a D1 right after the Worker with Verktími as a month-year range is deployed to it; until then the project pages leave the period out, and saving a project in Vefstjórn drops its old year (and asks for the period again), so don't save projects in between.
 
 ## Roll back
 
@@ -290,6 +305,12 @@ A bad deploy is two things: the Worker code and, since a deploy applies D1 migra
 
 - **Local:** start `pnpm --filter berghald dev` first. The seed wipes all documents, photos and videos (`POST /admin/reset`, development only) and loads the folder; run it as often as needed.
 - **Prod, once:** `pnpm --filter berghald seed:prod --source <private dir>`. It reads the service token from `.env.access` (see **Behind Access**) and refuses if any document exists. English is machine translated on each save; a quota error leaves texts pending for the nightly retry. `SEED_API` overrides the target URL (e.g. `https://berghald.is/api/cms` after launch).
+- **Already seeded?** This only reads. It answers with a count per collection (one row per document and language) and for media, each with its newest time in UTC; an empty database gives just `(media)` 0. Run it from `sites/<name>` (`--local` for the dev database). It groups by `type` rather than joining a `union all` per collection, because D1 limits the terms in a compound SELECT.
+
+  ```sh
+  npx wrangler d1 execute berghald --remote --command "select type, count(*) as rows, datetime(max(updated_at) / 1000, 'unixepoch') as newest from documents group by type union all select '(media)', count(*), datetime(max(created_at) / 1000, 'unixepoch') from media"
+  ```
+
 - The folder is checked against `cms.config.ts` before anything is written. Photos are made into masters with Sharp (≤ 2560 px, EXIF dropped), so HEIC isn't supported: convert it first.
 
 ## Enquiry email

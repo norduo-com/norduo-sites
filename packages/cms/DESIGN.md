@@ -24,7 +24,7 @@ Prefix every new class with `vs-`: the stylesheet shares a page with the site's 
 
 ## Colour roles
 
-Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`). Never a hex value in a screen.
+Use them as Tailwind colours (`text-vs-muted`, `bg-vs-bg`). Never a hex value in a screen, nor a palette colour (`bg-neutral-100`, `bg-white`): `pnpm lint` rejects a shade after `bg-`, `text-` or `border-`, and `bg-white`.
 
 | Role                   | Default               | Used for                                                  |
 | ---------------------- | --------------------- | --------------------------------------------------------- |
@@ -111,6 +111,8 @@ Under forced colours (Windows contrast themes) the real checkboxes and radios sh
 ## Dates
 
 Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateInput`. Never `Intl` or `<input type="date">`: many browsers have no Icelandic date data, and the native input follows the browser's own language.
+
+A `monthYearRange()` field is two pickers, "Frá" and "Til" (`MonthYearRangeInput`): a button showing "maí 2025" that opens a panel that floats over the page, as wide as its picker, with a soft shadow (the card behind it keeps its height; opening it scrolls it into view). It has a year with `left`/`right` icon arrows centred in round buttons, the twelve months as pills, "Hreinsa"). Keys: arrows, Home/End, Page up/down for the year, Enter picks, Esc closes. An end before the start shows `errors.range` and can't be saved.
 
 ## Screens
 

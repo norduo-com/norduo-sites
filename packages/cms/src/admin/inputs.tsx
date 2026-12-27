@@ -11,6 +11,7 @@ import { DateInput } from './DateInput'
 import { GalleryInput } from './GalleryInput'
 import { ImageInput } from './ImageInput'
 import { Loading } from './Loading'
+import { MonthYearRangeInput } from './MonthYearRangeInput'
 import { RepeaterInput } from './RepeaterInput'
 import { RichTextInput } from './RichTextInput'
 import { SeoInput } from './SeoInput'
@@ -55,7 +56,7 @@ const SUPPORTED = new Set([
   'select',
   'multiSelect',
   'relation',
-  'monthRange',
+  'monthYearRange',
   'slug',
   'group',
   'repeater',
@@ -345,34 +346,14 @@ export function FieldInput(props: FieldInputProps) {
         )
   }
 
-  if (field.kind === 'monthRange') {
-    const range = (value ?? {}) as { from?: number; to?: number }
-    const set = (end: 'from' | 'to', raw: string) => {
-      const next = { ...range, [end]: raw ? Number(raw) : undefined }
-      onChange(next.from === undefined && next.to === undefined ? undefined : next)
-    }
+  if (field.kind === 'monthYearRange') {
     return grouped(
-      <div className="gap-3 flex flex-wrap items-center">
-        {(['from', 'to'] as const).map((end) => (
-          <label key={end} className="gap-2 flex items-center">
-            {t(`monthRange.${end}`)}
-            <select
-              className={inputClass}
-              value={range[end] === undefined ? '' : String(range[end])}
-              onChange={(e) => {
-                set(end, e.target.value)
-              }}
-            >
-              <option value="">{t('select.none')}</option>
-              {Array.from({ length: 12 }, (_, i) => (
-                <option key={i} value={i + 1}>
-                  {t(`months.${String(i + 1)}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-      </div>,
+      <MonthYearRangeInput
+        value={value}
+        invalid={Boolean(error)}
+        describedBy={describedBy || undefined}
+        onChange={onChange}
+      />,
     )
   }
 

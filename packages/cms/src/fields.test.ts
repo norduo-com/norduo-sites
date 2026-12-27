@@ -6,7 +6,7 @@ import {
   type Fields,
   group,
   link,
-  monthRange,
+  monthYearRange,
   multiSelect,
   relation,
   schemaOf,
@@ -118,18 +118,26 @@ describe('year', () => {
   })
 })
 
-describe('monthRange', () => {
-  const fields = { workPeriod: monthRange() }
+describe('monthYearRange', () => {
+  const fields = { workPeriod: monthYearRange() }
 
-  it('accepts a range of months, also one that runs over new year', () => {
-    expect(valid(fields, { workPeriod: { from: 5, to: 8 } })).toBe(true)
-    expect(valid(fields, { workPeriod: { from: 11, to: 2 } })).toBe(true)
+  it('accepts a range of months, also one that runs over new year or is a single month', () => {
+    expect(valid(fields, { workPeriod: { from: '2025-05', to: '2025-08' } })).toBe(true)
+    expect(valid(fields, { workPeriod: { from: '2024-11', to: '2025-02' } })).toBe(true)
+    expect(valid(fields, { workPeriod: { from: '2025-05', to: '2025-05' } })).toBe(true)
   })
 
-  it('rejects a month outside 1 to 12 or a missing end', () => {
-    expect(valid(fields, { workPeriod: { from: 0, to: 3 } })).toBe(false)
-    expect(valid(fields, { workPeriod: { from: 5, to: 13 } })).toBe(false)
-    expect(valid(fields, { workPeriod: { from: 5 } })).toBe(false)
+  it('rejects an end before the start', () => {
+    expect(valid(fields, { workPeriod: { from: '2025-05', to: '2025-04' } })).toBe(false)
+    expect(valid(fields, { workPeriod: { from: '2025-05', to: '2024-12' } })).toBe(false)
+  })
+
+  it('rejects a missing end, a month outside 1 to 12 and other text', () => {
+    expect(valid(fields, { workPeriod: { from: '2025-05' } })).toBe(false)
+    expect(valid(fields, { workPeriod: { from: '2025-00', to: '2025-03' } })).toBe(false)
+    expect(valid(fields, { workPeriod: { from: '2025-05', to: '2025-13' } })).toBe(false)
+    expect(valid(fields, { workPeriod: { from: '2025-5', to: '2025-8' } })).toBe(false)
+    expect(valid(fields, { workPeriod: { from: 5, to: 8 } })).toBe(false)
   })
 })
 

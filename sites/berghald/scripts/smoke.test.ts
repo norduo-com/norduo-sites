@@ -96,7 +96,8 @@ afterEach(() => {
   for (const server of servers.splice(0)) server.close()
 })
 
-describe('smoke.sh', () => {
+// Each case runs bash and curl against a server, which can take seconds on a busy machine.
+describe('smoke.sh', { timeout: 30_000 }, () => {
   it('passes a home page whose assets all exist', async () => {
     const result = await smoke(await serve())
     expect(result.status).toBe(0)

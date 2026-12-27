@@ -19,6 +19,7 @@ import { cloudflare } from '~/context'
 import { localeOf } from '~/locale'
 import { notFound } from '~/not-found'
 import { breadcrumbs, pageLabel, projectMeta } from '~/page-meta'
+import { periodText, periodYear } from '~/period'
 import { previewOf } from '~/preview'
 import { headTags } from '~/seo'
 import { shareSpec } from '~/share-spec'
@@ -89,7 +90,7 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
       slug: params.slug,
       preview,
       locale,
-      fields: ['title', 'summary', 'body', 'services', 'photos', 'workPeriod', 'year', 'seo'],
+      fields: ['title', 'summary', 'body', 'services', 'photos', 'workPeriod', 'seo'],
     }),
     listPublished(env.DB, cms, 'projects', { fields: ['title'], locale }),
     listPublished(env.DB, cms, 'services', { fields: ['name', 'showProjects'], locale }),
@@ -140,7 +141,7 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
           url.origin,
           seo.image ? imageUrl(seo.image.mediaId, 1440) : (made ?? coverPath),
         ),
-        year: project.data.year,
+        year: periodYear(project.data.workPeriod),
         services: services
           .filter((s) => project.data.services?.includes(s.slug))
           .map((s) => s.data.name ?? ''),
@@ -160,7 +161,6 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
     html: richTextToHtml(project.data.body ?? [], {}),
     items: itemsOf(gallery, media),
     workPeriod: project.data.workPeriod,
-    year: project.data.year,
     services: services
       .filter((s) => s.data.showProjects && project.data.services?.includes(s.slug))
       .map((s) => ({ name: s.data.name ?? '', href: `${base}/thjonusta/${s.slug}` })),
@@ -171,8 +171,9 @@ export async function loader({ context, request, params }: Route.LoaderArgs) {
 
 export default function Project({ loaderData }: Route.ComponentProps) {
   const { t } = useTranslation('site')
-  const { workPeriod, year, services, items, prev, next } = loaderData
+  const { workPeriod, services, items, prev, next } = loaderData
   const month = (n: number) => t(`projects.months.${String(n)}`)
+  const period = workPeriod && periodText(workPeriod, month)
   const facts: { label: string; value: ReactNode }[] = [
     ...(services.length === 0
       ? []
@@ -192,15 +193,7 @@ export default function Project({ loaderData }: Route.ComponentProps) {
             ),
           },
         ]),
-    ...(workPeriod
-      ? [
-          {
-            label: t('projects.period'),
-            value: `${month(workPeriod.from)} – ${month(workPeriod.to)}`,
-          },
-        ]
-      : []),
-    ...(year ? [{ label: t('projects.year'), value: String(year) }] : []),
+    ...(period ? [{ label: t('projects.period'), value: period }] : []),
   ]
 
   return (
