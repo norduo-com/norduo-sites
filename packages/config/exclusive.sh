@@ -8,6 +8,8 @@
 # The lock file is this script's own. It must not be /tmp/norduo-check.lock, which people and
 # other scripts lock by hand: holding that one here would deadlock under
 # `lockf -k /tmp/norduo-check.lock pnpm check`, and on a command inside a check that locks it.
+# No command inside a check should lock that file all the same: two sessions could still wait on
+# each other, one holding it around `pnpm check`, the other's check asking for it.
 # NORDUO_CHECK_HOLDS tells a nested run that a parent holds the lock already. Turbo only passes
 # it to tasks because turbo.json lists it (globalPassThroughEnv).
 set -eu
