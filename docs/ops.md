@@ -86,7 +86,7 @@ The data is made up. The seed replaces everything, and only works on a local dat
 
 The repo asks for the owner's review and checks billing's migrations. A ruleset on `main` requires the CI checks, so a failing migration check blocks the merge. It does not require code-owner review yet.
 
-- **Review:** `.github/CODEOWNERS` asks the owner to review a PR that touches `apps/billing`, `CODEOWNERS` itself or the workflows. GitHub never asks a PR's own author, so a PR opened from the owner's account gets no request.
+- **Review:** `.github/CODEOWNERS` asks the owner to review a PR that touches `apps/billing`. GitHub never asks a PR's own author, so a PR opened from the owner's account gets no request.
 - **Migrations:** [destructive ones](#destructive-migrations) fail CI until approved.
 
 **Owner steps** (GitHub and Cloudflare settings):

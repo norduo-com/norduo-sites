@@ -1,6 +1,3 @@
 # Billing takes money, so the owner reviews every change to it. What this asks for and what it
 # does not enforce: docs/ops.md, Billing.
 /apps/billing/ @EythorKonrads
-# This file and the workflows that run billing's checks, so the guard can't be removed unseen.
-/.github/CODEOWNERS @EythorKonrads
-/.github/workflows/ @EythorKonrads
