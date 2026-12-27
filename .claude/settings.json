@@ -10,6 +10,10 @@
   "enabledPlugins": {
     "model-advisor@claude-model-advisor": false
   },
+  "env": {
+    "PLAYWRIGHT_SKIP_BROWSER_GC": "1",
+    "WRANGLER_HIDE_BANNER": "true"
+  },
   "hooks": {
     "SessionStart": [
       {
