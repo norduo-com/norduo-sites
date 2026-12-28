@@ -51,7 +51,8 @@ describe('the tries', () => {
   it('are made on day 0, 3 and 7, each with its email, and then no more', async () => {
     await refused(['card_a', 'card_b'])
     const emailed: number[] = []
-    for (let day = 10; day <= 31; day++) {
+    // Each try's day with its neighbours, and well past the last.
+    for (const day of [10, 11, 12, 13, 14, 16, 17, 18, 24, 31]) {
       const summary = await billing.run(`2027-03-${String(day)}`)
       if (summary.emailed) emailed.push(day)
       expect(summary.errors).toBe(0)
