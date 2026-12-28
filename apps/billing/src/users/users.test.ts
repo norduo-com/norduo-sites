@@ -644,7 +644,10 @@ describe('the invite link', () => {
   })
 
   it('is used once its owner is in Vefstjórn, who is welcomed once', async () => {
-    expect(await seen(NEW)).toEqual({ role: 'editor', welcome: { name: 'Nýr Notandi' } })
+    expect(await seen(NEW)).toEqual({
+      role: 'editor',
+      welcome: { name: 'Nýr Notandi', needsCard: false },
+    })
     expect(await seen(NEW)).toEqual({ role: 'editor' })
     expect(await view(tokenIn())).toEqual({ state: 'accepted' })
     later(40)

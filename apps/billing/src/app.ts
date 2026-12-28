@@ -4,7 +4,7 @@ import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { clients, clientUsers, invites, subscriptions } from './db/schema'
+import { clients, clientUsers, invites, paymentMethods, subscriptions } from './db/schema'
 import type { AccessEnv } from './users/access'
 import { findInvite, renewInvite } from './users/users'
 import { subscriptionView } from './view'
@@ -79,8 +79,18 @@ app.post('/sites/:site/seen', async (c) => {
         ),
       ),
   ])
-  return c.json({ role: user.role, welcome: { name: user.name } } satisfies SeenAnswer)
+  const needsCard = user.role === 'admin' && !(await hasCard(db, user.clientId))
+  return c.json({ role: user.role, welcome: { name: user.name, needsCard } } satisfies SeenAnswer)
 })
+
+async function hasCard(db: DrizzleD1Database, clientId: number) {
+  const cards = await db
+    .select({ id: paymentMethods.id })
+    .from(paymentMethods)
+    .where(and(eq(paymentMethods.clientId, clientId), isNull(paymentMethods.removedAt)))
+    .limit(1)
+  return cards.length > 0
+}
 
 /* The page behind an invite link. It takes no user: whoever has the link was sent it. */
 

@@ -59,9 +59,13 @@ export function mountSubscription(
       }
     }
     const { role, welcome } = seen
+    const billed = config.subscription === true
     return c.json({
-      subscription: config.subscription === true && role === 'admin',
-      ...(role && welcome ? { welcome: { name: welcome.name, role } } : {}),
+      subscription: billed && role === 'admin',
+      // A site without the screen has nowhere to send anyone to register a card.
+      ...(welcome
+        ? { welcome: { name: welcome.name, needsCard: billed && welcome.needsCard } }
+        : {}),
     } satisfies SessionAnswer)
   })
 

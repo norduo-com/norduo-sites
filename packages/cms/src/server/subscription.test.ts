@@ -66,6 +66,19 @@ describe('GET /admin/session', () => {
     ])
   })
 
+  it.each([
+    ['a site with the screen', billed, true],
+    ['a site without it', unbilled, false],
+  ])('passes billing’s welcome on for %s', async (_, config, needsCard) => {
+    const billing = fakeBilling(() =>
+      Promise.resolve(
+        Response.json({ role: 'admin', welcome: { name: 'Nýr Notandi', needsCard: true } }),
+      ),
+    )
+    const res = await ask('/admin/session', { ...dev, ...billing }, { config })
+    expect(res.body).toMatchObject({ welcome: { name: 'Nýr Notandi', needsCard } })
+  })
+
   it('keeps it from an editor, who is still seen', async () => {
     const billing = fakeBilling()
     const res = await ask('/admin/session', { ...dev, ...billing }, as('editor@example.com'))

@@ -153,6 +153,13 @@
     "content": "Efni",
     "published": "Birt: {{n}}",
     "drafts": "Drög: {{n}}",
+    "welcome": {
+      "named": "Velkomin, {{name}}.",
+      "unnamed": "Velkomin.",
+      "card": "Byrjaðu á að skrá greiðslukort svo áskriftin verði virk.",
+      "edit": "Þú getur breytt efni vefsins. Breytingar birtast þegar þú vistar þær sem birtar.",
+      "addCard": "Skrá kort"
+    },
     "locked": {
       "title": "Vefnum hefur verið lokað",
       "text": "Gestir sjá síðu um að vefurinn sé tímabundið lokaður."
@@ -176,6 +183,51 @@
     "nextYear": "Næsta ár",
     "months": "Mánuðir ársins {{year}}",
     "clear": "Hreinsa"
+  },
+  "invite": {
+    "pageTitle": "Boð í vefstjórn",
+    "kicker": "{{site}} · Vefstjórn",
+    "open": "Opna vefstjórn",
+    "roles": {
+      "admin": "Stjórnandi",
+      "editor": "Ritstjóri"
+    },
+    "valid": {
+      "title": "Þú hefur fengið boð í vefstjórn",
+      "role": "{{domain}} · hlutverk:",
+      "address": "Boðið er á netfangið",
+      "next": "Næst biður innskráningin um netfang. Notaðu nákvæmlega þetta netfang; þú færð kóða í tölvupósti og þarft ekkert lykilorð. Boðið gildir til {{day}}. {{month}}."
+    },
+    "expired": {
+      "title": "Boðið er útrunnið",
+      "text": "Boðshlekkurinn gilti í 30 daga.",
+      "send": "Senda mér nýtt boð",
+      "sending": "Sendi boð…",
+      "failed": "Ekki tókst að senda nýtt boð. Reyndu aftur eftir klukkustund eða hafðu samband við þann sem bauð þér.",
+      "note": "Nýtt boð fer aðeins á netfangið sem boðið var upphaflega."
+    },
+    "sent": {
+      "title": "Nýtt boð er á leiðinni",
+      "text": "Við sendum nýjan hlekk á {{email}}. Hann gildir í 30 daga.",
+      "note": "Ekkert komið eftir nokkrar mínútur? Athugaðu ruslpóstinn eða hafðu samband við þann sem bauð þér."
+    },
+    "withdrawn": {
+      "title": "Boðið gildir ekki lengur",
+      "text": "Það hefur verið afturkallað.",
+      "note": "Hafðu samband við þann sem bauð þér."
+    },
+    "accepted": {
+      "title": "Þú ert þegar með aðgang",
+      "text": "Boðið hefur verið notað."
+    },
+    "invalid": {
+      "title": "Hlekkurinn er ógildur",
+      "text": "Opnaðu nýjasta boðspóstinn, eða hafðu samband við þann sem bauð þér."
+    },
+    "unavailable": {
+      "title": "Ekki tókst að sækja boðið",
+      "text": "Reyndu aftur eftir smástund."
+    }
   },
   "months": {
     "1": "janúar",

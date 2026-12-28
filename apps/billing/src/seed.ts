@@ -15,6 +15,33 @@ export const isSeedState = (value: string): value is SeedState =>
 export const SEED_ADMIN = 'admin@example.com'
 export const SEED_EDITOR = 'editor@example.com'
 export const SEED_BILLING_EMAIL = 'bokhald@example.com'
+/** Invited and not yet seen, so their first visit is the welcome. */
+export const SEED_NEW_ADMIN = 'nyr.stjornandi@example.com'
+export const SEED_NEW_EDITOR = 'nyr.ritstjori@example.com'
+
+/** An invite link in each state, at `/bod/<token>`, with the SHA-256 the database stores. */
+export const SEED_INVITES = {
+  valid: {
+    email: 'nyr@example.com',
+    token: 'a'.repeat(32),
+    hash: '3ba3f5f43b92602683c19aee62a20342b084dd5971ddd33808d81a328879a547',
+  },
+  expired: {
+    email: 'gamall@example.com',
+    token: 'b'.repeat(32),
+    hash: 'bdb339768bc5e4fecbe55a442056919b2b325907d49bcbf3bf8de13781996a83',
+  },
+  withdrawn: {
+    email: 'haettur@example.com',
+    token: 'c'.repeat(32),
+    hash: 'cd93782b7fb95559de14f738b65988af85d41dc1565f7c7d1ed2d035665b519c',
+  },
+  accepted: {
+    email: SEED_EDITOR,
+    token: 'd'.repeat(32),
+    hash: 'fbbbb6de2aa74c3c9570d2d8db1de31eadb66113c96034a7adb21243754d7683',
+  },
+}
 
 const PRICE_ORE = 50_000
 const ISK_RATE = 20
@@ -55,6 +82,51 @@ const monthStart = (day: string) => `${day.slice(0, 7)}-01`
 
 /** A made-up order id, as long as a provider's real one so the screen has to fit it. */
 const orderId = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+
+/** The invited users and their links: one still good, one long run out, one taken back. */
+function inviteRows(today: string) {
+  const sent = {
+    createdAt: `${today}T07:00:00.000Z`,
+    expiresAt: `${addDays(today, 30)}T07:00:00.000Z`,
+  }
+  // Fixed in the past, so it has run out whatever day the database is dated around.
+  const old = { createdAt: '2020-01-01T07:00:00.000Z', expiresAt: '2020-01-31T07:00:00.000Z' }
+  const user = (email: string, name: string, role: string, invite: typeof sent) =>
+    insert('client_users', {
+      client_id: 1,
+      email,
+      name,
+      role,
+      status: 'invited',
+      invite_expires_at: invite.expiresAt,
+      created_at: invite.createdAt,
+    })
+  const link = (
+    { email, hash }: { email: string; hash: string },
+    invite: typeof sent,
+    used: { accepted_at?: string; withdrawn_at?: string } = {},
+  ) =>
+    insert('invites', {
+      client_id: 1,
+      email,
+      role: 'editor',
+      token_hash: hash,
+      created_at: invite.createdAt,
+      expires_at: invite.expiresAt,
+      ...used,
+    })
+
+  return [
+    user(SEED_NEW_ADMIN, 'Nanna Prufu', 'admin', sent),
+    user(SEED_NEW_EDITOR, 'Nökkvi Prufu', 'editor', sent),
+    user(SEED_INVITES.valid.email, 'Nýliði Prufu', 'editor', sent),
+    user(SEED_INVITES.expired.email, 'Gamall Prufu', 'editor', old),
+    link(SEED_INVITES.valid, sent),
+    link(SEED_INVITES.expired, old),
+    link(SEED_INVITES.withdrawn, sent, { withdrawn_at: sent.createdAt }),
+    link(SEED_INVITES.accepted, sent, { accepted_at: sent.createdAt }),
+  ]
+}
 
 /**
  * SQL that empties the database and fills it with `state` for the site, dated around `today`
@@ -107,6 +179,7 @@ export function seedSql(state: SeedState, siteId: string, today: string): string
       status: 'active',
       created_at: at(addMonths(thisMonth, -6)),
     }),
+    ...inviteRows(today),
   ]
 
   if (state !== 'noCard') {

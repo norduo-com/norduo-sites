@@ -7,8 +7,14 @@
 /** Headers kept on an event; everything else (cookies, the Access JWT, client IPs) is dropped. */
 const KEPT_HEADERS = new Set(['accept', 'content-type', 'user-agent'])
 
+/** An invite link's token is in its path (`/bod/<token>`): it lets its holder ask for more. */
+const redact = (text: string) => text.replace(/\/bod\/[^/?#.\s]+/gi, '/bod/[token]')
+
 interface ScrubbableEvent {
+  transaction?: string
+  breadcrumbs?: { message?: string; data?: Record<string, unknown> }[]
   request?: {
+    url?: string
     data?: unknown
     cookies?: unknown
     headers?: Record<string, string>
@@ -21,8 +27,16 @@ interface ScrubbableEvent {
 /** Strips personal data from an event before it is sent. */
 export function scrubEvent<E extends ScrubbableEvent>(event: E): E {
   delete event.user
+  if (event.transaction) event.transaction = redact(event.transaction)
+  for (const crumb of event.breadcrumbs ?? []) {
+    if (crumb.message) crumb.message = redact(crumb.message)
+    for (const [key, value] of Object.entries(crumb.data ?? {})) {
+      if (crumb.data && typeof value === 'string') crumb.data[key] = redact(value)
+    }
+  }
   const request = event.request
   if (request) {
+    if (request.url) request.url = redact(request.url)
     delete request.data
     delete request.cookies
     delete request.query_string

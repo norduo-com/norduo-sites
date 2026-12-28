@@ -118,13 +118,20 @@ export type UserRole = 'admin' | 'editor'
 export interface SeenAnswer {
   role: UserRole | null
   /** Only the first time someone who was invited gets in. */
-  welcome?: { name: string | null }
+  welcome?: Welcome
+}
+
+/** The first visit of someone who was invited. */
+export interface Welcome {
+  name: string | null
+  /** An administrator of a client with no card registered yet. */
+  needsCard: boolean
 }
 
 /** What Vefstjórn learns about the signed-in user as it opens. */
 export interface SessionAnswer {
   subscription: boolean
-  welcome?: { name: string | null; role: UserRole }
+  welcome?: Welcome
 }
 
 /** What has become of the link in an invite email. */

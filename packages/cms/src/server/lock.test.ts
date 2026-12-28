@@ -74,12 +74,17 @@ describe('lockedResponse', () => {
     },
   )
 
-  it.each(['/vefstjorn', '/vefstjorn/', '/vefstjorn/team/a', '/vefstjorn.data', '/__manifest'])(
-    'leaves %s open',
-    async (path) => {
-      expect(await ask(path)).toBeNull()
-    },
-  )
+  it.each([
+    '/vefstjorn',
+    '/vefstjorn/',
+    '/vefstjorn/team/a',
+    '/vefstjorn.data',
+    '/__manifest',
+    '/bod/abc',
+    '/bod/abc.data',
+  ])('leaves %s open', async (path) => {
+    expect(await ask(path)).toBeNull()
+  })
 
   it.each([
     ['/_.data', '/'],

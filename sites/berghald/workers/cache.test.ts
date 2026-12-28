@@ -315,6 +315,46 @@ describe('withPageCache on a locked site', () => {
   })
 })
 
+describe('withPageCache on the page behind an invite link', () => {
+  afterEach(() => {
+    lock.locked = false
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['https://berghald.is/bod/abc', 'GET', 200, false],
+    ['https://berghald.is/bod/abc', 'POST', 200, false],
+    ['https://berghald.is/bod/abc.data', 'GET', 404, false],
+    ['https://berghald.is/BOD/abc', 'GET', 503, false],
+    ['https://berghald.is/bod/abc', 'GET', 200, true],
+  ])(
+    'renders %s (%s, %i, locked: %s) each time and lets nothing keep or index it',
+    async (url, method, status, locked) => {
+      const open = vi.fn()
+      vi.stubGlobal('caches', { open })
+      lock.locked = locked
+      const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+      const render = vi.fn(() => Promise.resolve(new Response('page', { status })))
+
+      const res = await withPageCache(
+        new Request(url, { method }),
+        env,
+        { waitUntil: () => undefined },
+        render,
+      )
+
+      expect(res.status).toBe(status)
+      expect(await res.text()).toBe('page')
+      expect(res.headers.get('cache-control')).toBe('private, no-store')
+      expect(res.headers.get('x-robots-tag')).toBe('noindex')
+      // Not `no-referrer`, which would send the form's Origin as "null" (React Router refuses it).
+      expect(res.headers.get('referrer-policy')).toBe('strict-origin')
+      expect(render).toHaveBeenCalledOnce()
+      expect(open).not.toHaveBeenCalled()
+    },
+  )
+})
+
 describe('withPageCache with a preview token', () => {
   afterEach(() => vi.unstubAllGlobals())
 
