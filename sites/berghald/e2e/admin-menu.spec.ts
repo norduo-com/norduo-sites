@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { adminMenu } from './admin-menu'
+import { adminMenu, menuButton } from './admin-menu'
 
 test('the menu marks the screen you are on', async ({ page, isMobile }) => {
   await page.goto('/vefstjorn/media')
@@ -18,7 +18,7 @@ test('on a phone the menu fills the screen and Escape closes it', async ({ page,
   test.skip(!isMobile, 'a wide window always shows the menu')
   await page.goto('/vefstjorn')
   const nav = page.getByRole('navigation', { name: 'Vefstjórn', exact: true })
-  const opener = page.getByRole('button', { name: 'Opna valmynd', exact: true })
+  const opener = menuButton(page)
   await expect(opener).toBeVisible()
   await expect(nav).toBeHidden()
 
