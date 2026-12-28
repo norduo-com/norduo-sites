@@ -117,7 +117,7 @@
     "pendingNote": "Breytist {{date}} í: {{plan}}. Fram að því gildir: {{current}}.",
     "pendingUndated": "Tekur við",
     "pendingNoteUndated": "Breytist við næstu greiðslu í: {{plan}}. Fram að því gildir: {{current}}.",
-    "currency": "Greitt er í dönskum krónum (DKK). Upphæðir í íslenskum krónum eru til viðmiðunar."
+    "currency": "Íslenskar krónur eru reiknaðar á gengi dagsins (1 DKK = {{rate}} ISK, {{date}}) og eru til viðmiðunar. Greitt er í dönskum krónum (DKK)."
   },
   "perks": {
     "title": "Afslættir og inneign",
@@ -156,6 +156,6 @@
     "expires": "Gildir til {{exp}}",
     "order": "Greitt er af aðalkortinu. Ef það hafnar greiðslu eru hin kortin reynd í röð.",
     "consent": "Heimild til skuldfærslu skráð {{date}}, skilmálar {{version}}.",
-    "safe": "Aðeins síðustu fjórir stafir kortanúmersins eru geymdir."
+    "safe": "Kort eru vistuð á öruggri greiðslusíðu Norduo (pay.norduo.com) og fara beint til Revolut. Hvorki vefurinn né Norduo geyma kortanúmerið, bara síðustu fjóra stafina."
   }
 }

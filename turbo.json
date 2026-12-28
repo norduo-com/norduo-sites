@@ -7,7 +7,8 @@
     ".husky/post-merge",
     ".husky/post-rewrite",
     ".husky/pre-commit",
-    ".claude/hooks/session-start.sh"
+    ".claude/hooks/session-start.sh",
+    ".claude/hooks/allow-review-post.mjs"
   ],
   // Lets a `pnpm check` started by a task see that its parent holds the lock
   // (packages/config/exclusive.sh). Without it the nested run waits for itself forever.

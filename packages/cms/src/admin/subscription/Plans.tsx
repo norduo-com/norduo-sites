@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { SubscriptionState, SubscriptionView } from '../../subscription'
 import { Icon } from '../Icon'
-import { day, dkk, isk } from './format'
+import { day, decimal, dkk, isk } from './format'
 
 const statusTones: Record<SubscriptionState, string> = {
   locked: 'vs-badge-danger',
@@ -94,7 +94,14 @@ export function Plans({ view }: { view: SubscriptionView }) {
           </span>
         </p>
       )}
-      <p className="vs-help">{text('currency')}</p>
+      {view.iskRate !== null && view.iskRateDate !== null && (
+        <p className="vs-help">
+          {text('currency', {
+            rate: decimal(view.iskRate),
+            date: day(t, view.iskRateDate, true),
+          })}
+        </p>
+      )}
     </section>
   )
 }
