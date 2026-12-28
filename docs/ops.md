@@ -400,6 +400,6 @@ Each worktree uses its own copy, so a branch gets a change once it has it from `
    AO_REVIEW_SESSION_ID=test GH_TOKEN=invalid claude -p --permission-mode default --setting-sources=project --output-format json < prompt.txt
    ```
 
-   Use a made-up PR number, session and run id, so that nothing is written. Run it again without `AO_REVIEW_SESSION_ID`: the command must be listed in `permission_denials`. An empty list counts only if the model made the call.
+   Use a made-up PR number, session and run id, so that nothing is written. Run it again without `AO_REVIEW_SESSION_ID`: the command must be listed in `permission_denials`. An empty list counts only if the model made the call. For this control run, use a plain-words body: Claude Code refuses some heredocs on their text alone.
 
 **A change is done when a real reviewer run posts its review on the PR and submits its verdict** (`ao review ls` shows the run completed). The tests above don't run Orchestrator's reviewer.

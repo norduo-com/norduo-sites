@@ -37,7 +37,7 @@ Run `pnpm check` before calling work done. On macOS it waits by itself while ano
 
 Before opening a PR, commit, then run `code-review medium <your-branch>` with the built-in `code-review` skill (not `mattpocock-skills:code-review`): a lower effort does not check the rules in this file. The target is what gets reviewed, compared with `origin`'s default branch: `origin/main` as the target is compared with itself and returns no findings, and a branch's diff leaves out uncommitted work. Every review of a diff also applies `CODING_STANDARDS.md`.
 
-Logs, R2, D1, the PR preview URL, getting past Access and the Cloudflare MCP: `docs/ops.md`. CI runs lint, typecheck, test, build and e2e only for affected packages (Turborepo `--affected`) on PRs, and for every package on `main`.
+Logs, R2, D1, the PR preview URL, getting past Access, reviewer permissions and the Cloudflare MCP: `docs/ops.md`. CI runs lint, typecheck, test, build and e2e only for affected packages (Turborepo `--affected`) on PRs, and for every package on `main`.
 
 ## Stack
 
