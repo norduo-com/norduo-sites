@@ -65,6 +65,7 @@ describe('.claude/hooks/check-public-text.mjs', { timeout: 60_000 }, () => {
     ['a read', 'gh pr view 12 --json body,title'],
     ['the check before the post', 'sh check.sh body.md && gh pr create -t ok -F body.md'],
     ['output sent elsewhere', 'gh pr comment 12 -F body.md > out.log 2>&1'],
+    ['a copy of the body made first', 'cp body.md copy.md && gh pr comment 12 -F body.md'],
     [
       "the reviewer's post",
       `${review} --jq '.id' <<'AO_REVIEW_EOF'\n{"body":"gh pr create --body x"}\nAO_REVIEW_EOF`,
@@ -101,6 +102,7 @@ describe('.claude/hooks/check-public-text.mjs', { timeout: 60_000 }, () => {
     ['a variable before gh', 'GH_REPO=o/r gh pr comment 1 -b "text"'],
     ['a path to gh', '/opt/homebrew/bin/gh pr comment 1 -b "text"'],
     ['a timeout', 'timeout 60 gh pr comment 1 -b "text"'],
+    ['a timeout with options', 'timeout -k 5 --foreground 60 gh pr comment 1 -b "text"'],
   ])('refuses an inline body: %s', (_, command) => {
     expect(refusal(command)).toMatch(/: inline text isn't checked\..*--body-file/)
   })

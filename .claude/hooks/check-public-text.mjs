@@ -33,8 +33,12 @@ function withoutPrefixes(words) {
   while (start < words.length) {
     const { text } = words[start]
     if (prefixes.has(text) || /^\w+\+?=/.test(text)) start++
-    else if (text === 'timeout') start += 2
-    else break
+    else if (text === 'timeout') {
+      start++
+      // Its options (-k and -s take a value), then the duration.
+      while (words[start]?.text.startsWith('-')) start += /^-[ks]$/.test(words[start].text) ? 2 : 1
+      start++
+    } else break
   }
   return words.slice(start)
 }
@@ -106,8 +110,10 @@ function problems(command, startFolder) {
     if (value?.text === '$()' && value.catOf) return checkFile(flag, value.catOf)
     if (!value || value.dynamic)
       return `${flag}: a variable or command can't be checked. Write the title itself, or "$(cat <file>)".`
-    if (check(['-'], value.text).status === 0) return null
-    return `${flag}: the title holds a string from the private list (or the check did not run).`
+    const { status } = check(['-'], value.text)
+    if (status === 0) return null
+    if (status === null) return `${flag}: the check did not run. Try again.`
+    return `${flag}: the title holds a string from the private list (or the check failed).`
   }
 
   for (const item of shellCommands(command)) {
@@ -119,9 +125,11 @@ function problems(command, startFolder) {
       if (name === 'cd') folder = args[0] && args[0].text !== '-' ? pathOf(args[0]) : null
       if (name === 'gh') for (const text of postedText(args)) found.add(problem(text))
       for (const target of item.writes) written.add(pathOf(target))
+      // What else writes a file: the destination of cp and mv, and all that tee and sed -i name.
       const inPlace = name === 'sed' && args.some(({ text }) => text.startsWith('-i'))
-      if (['tee', 'cp', 'mv'].includes(name) || inPlace)
-        for (const arg of args) written.add(pathOf(arg))
+      const targets =
+        name === 'tee' || inPlace ? args : ['cp', 'mv'].includes(name) ? args.slice(-1) : []
+      for (const target of targets) written.add(pathOf(target))
     }
   }
   found.delete(null)
