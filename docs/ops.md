@@ -70,6 +70,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://berghald.eythorkonrads.com/
 
 `apps/billing` is local only: nothing for it exists on Cloudflare.
 
+**Revolut's API spec** is in [`revolut-engineering/revolut-openapi`](https://github.com/revolut-engineering/revolut-openapi) (`yaml/merchant-<version>.yaml`; read it with `gh`). Their docs site refuses automated reads.
+
 **Locally,** a checkout with `sites/berghald/.dev.vars` runs billing beside the site (`vite.config.ts`). Fill its database before opening Vefstjórn › Áskrift:
 
 ```sh
@@ -138,7 +140,9 @@ Both run it in front of the built billing Worker with made-up clients in an in-m
 
 ## Admin screenshots
 
-`pnpm --filter berghald screenshots:admin` pictures Vefstjórn's screens and every Áskrift state, at desktop and phone width, to compare side by side with the prototype. It builds the site and serves it as the e2e tests do (fresh local data from the fixtures, needs `.dev.vars`), writes PNGs to a new folder outside the repo and prints its path. They never go into the repo or a PR. It shares the e2e run's port and local data, so don't run both at once in one checkout. A screen or state it misses is one more test in `sites/berghald/e2e-screenshots/admin.spec.ts`.
+`pnpm --filter berghald screenshots:admin` pictures Vefstjórn's screens and every Áskrift state, at desktop and phone width, to compare side by side with the prototype. It builds the site and serves it as the e2e tests do (fresh local data from the fixtures, needs `.dev.vars`), writes PNGs to a new folder outside the repo and prints its path. They never go into the repo or a PR. It waits its turn like an e2e run (they share a port and local data, so never run it with `E2E_WAIT=0` beside one in the same checkout). A screen or state it misses is one more test in `sites/berghald/e2e-screenshots/admin.spec.ts`.
+
+**The design's side** of the comparison: `pnpm mockup check <folder> --widths 390,1280` writes `<page>-<state>-<width>.png` to the folder it prints (`--out <dir>` picks it, and empties it first). A page that declares its own frames is pictured at those widths instead. It works on the billing design pages; give it a copy of the private folder, not the folder itself.
 
 ## Uptime and alerts
 

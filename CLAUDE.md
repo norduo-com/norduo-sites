@@ -26,7 +26,9 @@ pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then 
 pnpm --filter berghald e2e media.spec   # builds, then runs the named specs (bare `playwright test` runs the last build)
 pnpm --filter berghald e2e subscription --no-deps # the Áskrift spec; without --no-deps the whole suite runs first
 E2E_WORKERS=2 pnpm --filter berghald e2e media.spec # fewer Playwright workers on a busy machine (test:e2e reads it too)
-sh packages/config/awake.sh <command>   # keep the Mac awake for one package's test run (check and test:e2e already do)
+E2E_WAIT=0 pnpm --filter berghald e2e media.spec # one spec now, not waiting for another worktree's browser run
+pnpm --filter berghald screenshots:admin # pictures of Vefstjórn's screens and every Áskrift state (docs/ops.md, Admin screenshots)
+sh packages/config/awake.sh <command>   # keep the Mac awake for one package's test run (check and the browser runs already do)
 pnpm --filter @norduo/cms test:coverage # coverage report for the CMS (reported only, no threshold)
 pnpm --filter @norduo/mockup-kit test:e2e # the mock-up kit's in-page checker (pnpm check does not cover it)
 pnpm --filter berghald db:migrate:local
@@ -38,6 +40,8 @@ UPDATE_CONTENT_SHAPE=1 pnpm --filter berghald test  # after adding fields to cms
 ```
 
 Run `pnpm check` before calling work done. On macOS it waits by itself while another worktree's check runs, so don't wrap it in `lockf`. Write Playwright locators with `exact: true` or a RegExp from the start.
+
+Browser runs (`e2e`, `test:e2e`, `screenshots:admin`) take turns across worktrees, apart from `pnpm check` (`packages/config/browser-turn.sh`). Specs use Node only, no system programs: CI runs them in the Playwright image, where a spec that called `unzip` failed.
 
 Before opening a PR, commit, then run `code-review medium <your-branch>` with the built-in `code-review` skill (not `mattpocock-skills:code-review`): a lower effort does not check the rules in this file. The target is what gets reviewed, compared with `origin`'s default branch: `origin/main` as the target is compared with itself and returns no findings, and a branch's diff leaves out uncommitted work. Every review of a diff also applies `CODING_STANDARDS.md`.
 
