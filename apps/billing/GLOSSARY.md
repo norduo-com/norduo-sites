@@ -22,6 +22,10 @@ _Avoid_: Owner, super admin, "admin" on its own in prose
 A client's Vefstjórn user who edits content and never sees the subscription.
 _Avoid_: Member, author
 
+**Invite** (UI: _Boð_):
+An email that lets one address into a client's Vefstjórn in one role. Access opens as it is sent; if the address hasn't come in within 30 days, the access is taken back.
+_Avoid_: Invitation link for the whole thing, account, registration
+
 ### Paying
 
 **Payment frequency** (UI: _Greiðsluleið_; code: `planMonths`):
