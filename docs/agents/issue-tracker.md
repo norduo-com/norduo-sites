@@ -6,6 +6,8 @@ Issues and specs for this repo live as GitHub issues on `norduo-com/norduo-sites
 
 **Check text before posting it** (issue, PR or comment): write the body, and any title, to files, run `sh packages/config/check-private-strings.sh <file>...`, and once that passes post with `--body-file <file>`.
 
+A Claude hook (`.claude/hooks/check-public-text.mjs`) runs the same check on `gh pr|issue create|edit|comment`, so that a forgotten check still happens. It refuses `--body` and text it can't read before the command runs: write the body file in an earlier command, give its path literally, and pass a title literally or as `--title "$(cat <file>)"`. It sees nothing else that posts (`gh api`, `gh pr review`, `gh pr merge --body`, `--comment` on `close` or `reopen`): check that text yourself.
+
 ## Conventions
 
 - **Create an issue**: `gh issue create --title "..." --body-file <file>`.
