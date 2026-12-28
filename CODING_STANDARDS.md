@@ -66,6 +66,7 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 - **Migrations only add.** A migration in `packages/cms/migrations` must work with the Worker code already deployed on every site and on other PRs' previews (one preview D1). Add tables and nullable or defaulted columns; drop or rename in a later PR, after the code that read the old shape is live everywhere (`docs/architecture.md` §2).
 - **A billing migration is read for rows it rewrites** (`UPDATE`, `REPLACE INTO`, `INSERT OR REPLACE` in `apps/billing/migrations`), not only for what it drops or deletes: no check sees them.
 - **A unique index added to a table with rows changes its writes.** The insert is an upsert or handles the conflict.
+- **A write that depends on state read earlier repeats that state in its `where`**, in the same statement or batch, so two requests cannot both apply it.
 
 ## Spacing
 
