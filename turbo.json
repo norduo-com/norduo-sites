@@ -9,7 +9,9 @@
     ".husky/post-rewrite",
     ".husky/pre-commit",
     ".claude/hooks/session-start.sh",
-    ".claude/hooks/allow-review-post.mjs"
+    ".claude/hooks/allow-review-post.mjs",
+    ".claude/hooks/check-public-text.mjs",
+    ".claude/hooks/shell-commands.mjs"
   ],
   // Lets a `pnpm check` started by a task see that its parent holds the lock
   // (packages/config/exclusive.sh). Without it the nested run waits for itself forever.
@@ -59,6 +61,7 @@
         "$TURBO_ROOT$/sites/*/package.json",
         "$TURBO_ROOT$/.github/workflows/ci.yml",
         "$TURBO_ROOT$/.claude/hooks/**",
+        "$TURBO_ROOT$/.claude/settings.json",
         "$TURBO_ROOT$/sites/berghald/scripts/check-dev-vars.sh",
         "$TURBO_ROOT$/packages/cms/eslint.config.js",
         "$TURBO_ROOT$/packages/cms/tsconfig.json",

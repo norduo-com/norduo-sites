@@ -5,8 +5,13 @@
 # Ignoring case, it looks at:
 #   (no argument)     pre-commit: the names of added files and the lines a commit adds
 #   --message <file>  commit-msg: the commit message
-#   <file>...         any other text, such as a PR or issue body before posting it
+#   <file>...         any other text, such as a PR or issue body before posting it ("-" is stdin)
+#   --has-list        nothing: succeeds if this machine has the list (.claude/hooks/check-public-text.mjs)
 list=${NORDUO_PRIVATE_STRINGS:-$HOME/repos/norduo-content/norduo/private-strings.txt}
+if [ "${1-}" = --has-list ]; then
+  [ -e "$list" ]
+  exit
+fi
 [ -e "$list" ] || exit 0
 
 tmp=$(mktemp -d) || exit 1
