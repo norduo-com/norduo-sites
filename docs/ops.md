@@ -66,6 +66,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://berghald.eythorkonrads.com/
 
 `apps/billing` is local only: nothing for it exists on Cloudflare.
 
+**Revolut's API:** read it from the OpenAPI description in [`revolut-engineering/revolut-openapi`](https://github.com/revolut-engineering/revolut-openapi). `developer.revolut.com` answers automated requests with 403.
+
 **Locally,** a checkout with `sites/berghald/.dev.vars` runs billing beside the site (`vite.config.ts`). Fill its database before opening Vefstjórn › Áskrift:
 
 ```sh
