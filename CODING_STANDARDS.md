@@ -34,6 +34,14 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 
 - **One helper decides the run mode.** Development or production comes from `runMode` in `packages/cms/src/server/run-mode.ts`; nothing else compares `ENVIRONMENT`. Development mode is refused outside local dev (#116).
 
+## Request paths
+
+- **A check on a request path matches the way the router does**, with a test that it does.
+
+## Derived state
+
+- **A status derived from several flags is tested for each pair that can occur together**, not only one at a time.
+
 ## Content and links
 
 - **Link values are validated by their field type.** A value that becomes an `href` is checked by its field type in `packages/cms`, not by each renderer. Target convention; #118 delivers it.

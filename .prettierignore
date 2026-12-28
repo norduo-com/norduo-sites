@@ -2,3 +2,5 @@ pnpm-lock.yaml
 **/migrations/**
 **/.react-router/**
 **/worker-configuration.d.ts
+# Orchestrator saves long messages in the worktree.
+.ao
