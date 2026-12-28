@@ -5,6 +5,7 @@
  * is signed with it. The Workers' code and checks are the real ones. Nothing here can reach a
  * real database. Used by the dev server (dev.ts) and the e2e server (serve.ts), after a build.
  */
+import { readdirSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -65,10 +66,15 @@ async function accessTeam() {
 /** A built Worker as Miniflare runs it: its wrangler options, with the bundle in `dist`. */
 function built(config: string, dist: string) {
   const { workerOptions } = unstable_getMiniflareWorkerOptions(config)
+  // The files the bundle imports (billing's fonts and pictures) are modules of it too.
+  const data = readdirSync(dist).filter((file) => file.endsWith('.bin'))
   return {
     ...workerOptions,
     rootPath: dist,
-    modules: [{ type: 'ESModule' as const, path: 'index.js' }],
+    modules: [
+      { type: 'ESModule' as const, path: 'index.js' },
+      ...data.map((path) => ({ type: 'Data' as const, path })),
+    ],
     modulesRules: [],
   }
 }

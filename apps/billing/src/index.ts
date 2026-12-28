@@ -3,6 +3,7 @@ import { WorkerEntrypoint } from 'cloudflare:workers'
 import { adminApp, type AdminEnv } from './admin/app'
 import { app } from './app'
 import type { Env } from './env'
+import { scheduledRun } from './job/daily'
 import { payApp } from './pay/app'
 
 /**
@@ -26,5 +27,13 @@ export class Admin extends WorkerEntrypoint<AdminEnv> {
   }
 }
 
-/** The public entry: the card page, and nothing of Áskrift's or the super admin's. */
-export default { fetch: payApp.fetch } satisfies ExportedHandler<Env>
+/**
+ * The public entry: the card page, and nothing of Áskrift's or the super admin's. The Cron
+ * Trigger lands here too.
+ */
+export default {
+  fetch: payApp.fetch,
+  async scheduled(controller, env) {
+    await scheduledRun(env, new Date(controller.scheduledTime))
+  },
+} satisfies ExportedHandler<Env>

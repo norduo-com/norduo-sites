@@ -11,7 +11,7 @@ import { and, asc, desc, eq, isNull } from 'drizzle-orm'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
 
 import { afterPaying, chargeAmount, PLAN_DISCOUNT_PERCENT, PLAN_MONTHS, planAmount } from './amount'
-import { addMonths } from './dates'
+import { addMonths, inCopenhagen } from './dates'
 import type { clients, subscriptions } from './db/schema'
 import { charges, consents, credits, discounts, invoices, paymentMethods } from './db/schema'
 import { dunningSteps } from './dunning'
@@ -40,6 +40,7 @@ export const priceOn = (sub: Subscription, day: string) =>
     ? sub.pendingPriceOre
     : sub.monthlyPriceOre
 
+/** How an invoice is named: the year it was issued and its number in the one series. */
 export const invoiceNumber = (issuedOn: string, number: number) =>
   `${issuedOn.slice(0, 4)}-${String(number).padStart(4, '0')}`
 
@@ -86,12 +87,13 @@ export async function subscriptionView(
    * charge stores the rate, so its day is the rate's; an invoice with no charge has only its
    * own. A credit note repeats an older rate under a newer date, so it isn't asked.
    */
-  const rate = ((): { iskRate: number; date: string } | null => {
-    if (owed?.iskRate != null) return { iskRate: owed.iskRate, date: owed.createdAt }
+  const dayOf = (timestamp: string) => inCopenhagen(new Date(timestamp)).day
+  const rate = ((): { iskRate: number; day: string } | null => {
+    if (owed?.iskRate != null) return { iskRate: owed.iskRate, day: dayOf(owed.createdAt) }
     for (const i of invoiceRows) {
       if (i.kind !== 'invoice' || i.iskRate === null) continue
       const charge = chargeRows.find((c) => c.id === i.chargeId)
-      return { iskRate: i.iskRate, date: charge?.createdAt ?? i.issuedOn }
+      return { iskRate: i.iskRate, day: charge ? dayOf(charge.createdAt) : i.issuedOn }
     }
     return null
   })()
@@ -137,7 +139,7 @@ export async function subscriptionView(
   })()
 
   // The plans cost what the next charge would, or what they cost today if none is ahead.
-  const today = new Date().toISOString().slice(0, 10)
+  const today = inCopenhagen(new Date()).day
   const monthly = priceOn(
     sub,
     sub.nextChargeOn && sub.nextChargeOn > today ? sub.nextChargeOn : today,
@@ -188,7 +190,7 @@ export async function subscriptionView(
     state,
     currency: 'DKK',
     iskRate: rate?.iskRate ?? null,
-    iskRateDate: rate?.date.slice(0, 10) ?? null,
+    iskRateDate: rate?.day ?? null,
     billingEmail: client.billingEmail,
     holder: client.name,
     planMonths: asPlan(sub.planMonths),
