@@ -9,16 +9,16 @@ const CONFLICT =
 test('a save from a stale tab is refused, says so, and keeps what was typed', async ({ page }) => {
   const name = unique('Kranabíll')
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
   await page.getByLabel('Lýsing').fill('Fyrsta útgáfa')
   await page.getByRole('button', { name: 'Vista', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('Vistað')
+  await expect(page).toHaveURL(/\/vefstjorn\/equipment\/[0-9a-f-]{36}$/)
 
   // A second tab opens the same item and saves a change first.
   const other = await page.context().newPage()
-  await other.goto('/vefstjorn/equipment')
-  await other.getByRole('button', { name: new RegExp(name) }).click()
+  await other.goto(page.url())
   await other.getByLabel('Lýsing').fill('Breytt í hinum flipanum')
   await other.getByRole('button', { name: 'Vista', exact: true }).click()
   await expect(other.getByRole('status')).toHaveText('Vistað')
@@ -31,7 +31,6 @@ test('a save from a stale tab is refused, says so, and keeps what was typed', as
 
   // Nothing was overwritten: after a reload the other tab's text is what is stored.
   await page.reload()
-  await page.getByRole('button', { name: new RegExp(name) }).click()
   await expect(page.getByLabel('Lýsing')).toHaveValue('Breytt í hinum flipanum')
 })
 
@@ -40,7 +39,7 @@ test('saving again in the same tab keeps working: each save moves the version on
 }) => {
   const name = unique('Smágrafa')
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
   await page.getByRole('button', { name: 'Vista', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('Vistað')

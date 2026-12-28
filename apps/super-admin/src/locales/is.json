@@ -1,0 +1,284 @@
+{
+  "title": "Stjórnborð",
+  "documentTitle": "{{page}} — Norduo stjórnborð",
+  "nav": {
+    "label": "Aðalvalmynd",
+    "overview": "Yfirlit",
+    "invoices": "Reikningar",
+    "turnover": "Velta og PMV",
+    "terms": "Skilmálar",
+    "system": "Kerfið"
+  },
+  "loading": "Hleður…",
+  "error": {
+    "title": "Ekki tókst að sækja gögnin",
+    "text": "Reyndu aftur. Ekkert hefur breyst.",
+    "retry": "Reyna aftur"
+  },
+  "expired": {
+    "title": "Innskráningin er útrunnin",
+    "text": "Skráðu þig inn aftur. Það sem var ekki vistað þarf að slá inn aftur.",
+    "action": "Skrá inn aftur"
+  },
+  "unknown": {
+    "title": "Viðskiptavinurinn fannst ekki",
+    "text": "Enginn viðskiptavinur er á þessari slóð. Hún gæti verið röng eða gömul.",
+    "back": "Til baka í yfirlit"
+  },
+  "overview": {
+    "title": "Yfirlit",
+    "lead": "Allir vefir Norduo á einum stað.",
+    "mrr": "Mánaðartekjur (MRR)",
+    "mrrNote": "Virkar áskriftir, umreiknað á mánuð",
+    "active": "Virkar áskriftir",
+    "of": "af {{total}}",
+    "allWell": "Allt í lagi",
+    "noClients": "Engir viðskiptavinir enn",
+    "attention_one": "{{count}} þarfnast athygli",
+    "attention_other": "{{count}} þarfnast athygli",
+    "attentionList": "Þarfnast athygli",
+    "open": "Opna →",
+    "income": "Áskriftir {{year}}",
+    "incomeNote": "Innheimt í gegnum Revolut",
+    "limit": "PMV-mörk {{year}}",
+    "limitOf": "af {{limit}}",
+    "limitShare": "{{percent}}% · með öðrum reikningum",
+    "limitNear": "90% náð",
+    "limitOver": "Farið yfir mörkin um {{amount}}"
+  },
+  "attention": {
+    "title": "{{name}} · {{problem}}",
+    "locked": "Vefnum lokað",
+    "lockedOwing": "Ógreitt síðan {{date}}.",
+    "lockedByHand": "Lokað af Norduo {{date}}.",
+    "failed": "Greiðsla mistókst ({{tries}} af 3)",
+    "failedNext": "Næsta tilraun {{date}}. Vefnum lokað {{lock}}.",
+    "failedLast": "Engar fleiri tilraunir. Vefnum lokað {{lock}}.",
+    "noCard": "Vantar kort",
+    "noCardText": "Ekkert kort skráð.",
+    "noCardInvited": "Boð sent, notandinn hefur ekki skráð sig inn.",
+    "expiring": "Kort rennur út",
+    "expired": "Kort er útrunnið",
+    "expiringText": "{{brand}} •••• {{last4}} gildir til {{expiry}}."
+  },
+  "clients": {
+    "title": "Viðskiptavinir",
+    "none": "Enginn viðskiptavinur enn.",
+    "search": "Leita",
+    "searchHint": "Nafn, vefur eða kennitala",
+    "status": "Staða",
+    "all": "Allar",
+    "needsAttention": "Þarfnast athygli",
+    "client": "Viðskiptavinur",
+    "cycle": "Greiðsluleið",
+    "perMonth": "Á mánuði",
+    "noMatch": "Ekkert fannst.",
+    "noMatchFor": "Ekkert fannst fyrir „{{query}}“.",
+    "clear": "Hreinsa leit og síu"
+  },
+  "pager": {
+    "range": "{{from}}–{{to}} af {{total}}",
+    "size": "Raðir á síðu",
+    "all": "Allar",
+    "previous": "← Fyrri",
+    "next": "Næsta →"
+  },
+  "status": {
+    "locked": "Lokaður",
+    "ended": "Áskrift lokið",
+    "unpaid": "Ógreitt",
+    "cancelled": "Segir upp",
+    "failed": "Mistókst {{tries}}/3",
+    "failedFilter": "Mistókst (n/3)",
+    "processing": "Í vinnslu",
+    "noCard": "Vantar kort",
+    "paused": "Pásuð",
+    "active": "Virk"
+  },
+  "cycle": {
+    "1": "Mánaðarlega",
+    "6": "Á 6 mánaða fresti",
+    "12": "Árlega"
+  },
+  "client": {
+    "back": "← Allir viðskiptavinir",
+    "kennitala": "kt. {{kennitala}}",
+    "monthly": "{{amount}} á mánuði",
+    "noPayment": "engin greiðsla enn",
+    "lockedOwing": "lokað vegna ógreiðslu síðan {{date}}",
+    "lockedByHand": "lokað af Norduo {{date}}",
+    "owed": "{{amount}} ógreiddar",
+    "ended": "lauk {{date}}",
+    "paused": "í pásu síðan {{date}}",
+    "tabs": {
+      "label": "Síður viðskiptavinar",
+      "subscription": "Áskrift",
+      "users": "Notendur ({{n}})",
+      "invoices": "Reikningar ({{n}})",
+      "log": "Saga"
+    }
+  },
+  "tile": {
+    "lockedOwing": "Lokað vegna ógreiðslu",
+    "lockedOwingText": "Þrjár tilraunir mistókust. Vefurinn opnast sjálfkrafa þegar greitt er.",
+    "lockedByHand": "Lokað af Norduo · {{date}}",
+    "lockedByHandText": "Ekkert er ógreitt, svo aðeins Norduo opnar vefinn.",
+    "lockedByHandOwed": "Lokað af Norduo · {{date}} · {{amount}} ógreiddar",
+    "lockedByHandOwedText": "Viðskiptavinurinn má borga í Áskrift og vefurinn opnast sjálfkrafa þegar allt ógreitt er greitt.",
+    "ended": "Vefurinn er lokaður. Efnið er geymt til {{date}}",
+    "endedText_one": "{{count}} dagur eftir. Ekkert er eytt sjálfvirkt.",
+    "endedText_other": "{{count}} dagar eftir. Ekkert er eytt sjálfvirkt.",
+    "endedOverText": "Geymslutíminn er liðinn. Ekkert er eytt sjálfvirkt.",
+    "paused": "Engar greiðslur teknar",
+    "pausedText": "Vefurinn er opinn. Ekkert safnast upp á meðan.",
+    "processing": "Greiðsla upp á {{amount}} er í vinnslu",
+    "processingText": "Send {{date}} kl. {{time}}. Ekki er hægt að rukka aftur fyrr en svar berst."
+  },
+  "cards": {
+    "title": "Kort",
+    "main": "Aðalkort · {{expiry}}",
+    "backup": "Varakort · {{expiry}}",
+    "none": "Ekkert kort skráð",
+    "note": "Viðskiptavinurinn bætir við og skiptir um kort sjálfur í Vefstjórn.",
+    "consents": "Heimildir til skuldfærslu",
+    "consent": "{{card}} · samþykkt {{date}} af {{user}}"
+  },
+  "pendingPlan": {
+    "title": "Skiptir um greiðsluleið við næstu greiðslu",
+    "text": "{{from}} → {{to}} ({{amount}})"
+  },
+  "cancellation": {
+    "title": "Uppsögn",
+    "registered": "Uppsögn · skráð {{date}}",
+    "ends": "Lýkur {{date}}",
+    "ended": "Lauk {{date}}",
+    "reason": "Ástæða:",
+    "noReason": "Ekki gefin upp",
+    "quote": "„{{text}}“"
+  },
+  "price": {
+    "title": "Verð",
+    "base": "Grunnverð á mánuði",
+    "byCycle": "Verð eftir greiðsluleið",
+    "cycleAmount": "{{cycle}}: {{amount}}",
+    "pending": "{{amount}} á mánuði tekur gildi {{date}}",
+    "pendingText": "Nú {{amount}}."
+  },
+  "discounts": {
+    "title": "Afsláttur",
+    "note": "Viðskiptavinurinn sér hann í Vefstjórn og sem línu á reikningnum.",
+    "none": "Enginn afsláttur virkur.",
+    "percent": "{{value}}%",
+    "forever": "ótímabundið",
+    "left": "{{left}} af {{total}} greiðslum eftir"
+  },
+  "credits": {
+    "title": "Inneign",
+    "note": "Dregst frá næstu greiðslu.",
+    "none": "Engin inneign."
+  },
+  "payment": {
+    "next": "Næsta greiðsla · {{date}}",
+    "owed": "Ógreitt",
+    "lockedOwed": "Ógreitt · vefurinn lokaður",
+    "none": "Engin næsta greiðsla",
+    "waitingForCard": "Bíður eftir korti",
+    "total": "Samtals",
+    "plan": {
+      "1": "Mánaðarleg áskrift",
+      "6": "6 mánaða áskrift",
+      "12": "Ársáskrift"
+    },
+    "planFrom": "{{plan}} ({{month}})",
+    "cancel": "Uppsögn",
+    "pausedSince": "Í pásu síðan"
+  },
+  "dunning": {
+    "title": "Innheimta",
+    "try": "Tilraun {{n}}",
+    "failed": "mistókst",
+    "next": "næsta tilraun",
+    "planned": "á dagskrá",
+    "warning": "Lokaviðvörun",
+    "lock": "Vef lokað"
+  },
+  "users": {
+    "title": "Notendur Vefstjórnar",
+    "lead": "Fólk hjá {{name}} sem getur skráð sig inn í Vefstjórn á {{site}}.",
+    "user": "Notandi",
+    "role": "Hlutverk",
+    "status": "Staða",
+    "admin": "Stjórnandi",
+    "editor": "Ritstjóri",
+    "active": "Virkur",
+    "invited": "Boð úti",
+    "lastSeen": "Síðast inni: {{date}}",
+    "sent": "Boð sent {{date}}",
+    "none": "Engir notendur."
+  },
+  "invoices": {
+    "title": "Reikningar",
+    "lead": "Reikningar sem Norduo hefur gefið út á {{name}}.",
+    "number": "Nr.",
+    "date": "Dagsetning",
+    "period": "Tímabil",
+    "amount": "Upphæð",
+    "reference": "Revolut-tilvísun",
+    "periodRange": "{{from}} – {{to}}",
+    "creditNote": "Kreditreikningur á {{number}}",
+    "none": "Engir reikningar enn."
+  },
+  "log": {
+    "title": "Saga",
+    "none": "Ekkert skráð enn.",
+    "older": "Sýna eldri",
+    "failed": "Ekki tókst að sækja eldri færslur. Reyndu aftur.",
+    "shown": "Sýni {{shown}} af {{total}}",
+    "payment": {
+      "succeeded": "Greiðsla {{amount}} tókst"
+    },
+    "discount": {
+      "added": "Afslætti bætt við: {{label}}"
+    },
+    "user": {
+      "invited": "Boð sent á {{email}}"
+    },
+    "site": {
+      "locked": "Vef lokað"
+    }
+  },
+  "money": "{{amount}} DKK",
+  "date": {
+    "long": "{{day}}. {{month}} {{year}}",
+    "short": "{{day}}. {{month}}",
+    "cardExpiry": "{{month}}/{{year}}"
+  },
+  "months": {
+    "1": "janúar",
+    "2": "febrúar",
+    "3": "mars",
+    "4": "apríl",
+    "5": "maí",
+    "6": "júní",
+    "7": "júlí",
+    "8": "ágúst",
+    "9": "september",
+    "10": "október",
+    "11": "nóvember",
+    "12": "desember"
+  },
+  "monthsShort": {
+    "1": "jan.",
+    "2": "feb.",
+    "3": "mars",
+    "4": "apr.",
+    "5": "maí",
+    "6": "júní",
+    "7": "júlí",
+    "8": "ág.",
+    "9": "sep.",
+    "10": "okt.",
+    "11": "nóv.",
+    "12": "des."
+  }
+}

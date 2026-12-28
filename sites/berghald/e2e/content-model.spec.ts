@@ -16,7 +16,7 @@ test('every collection opens in Vefstjórn and saves a new item', async ({ page 
   await save(page)
 
   await page.goto('/vefstjorn/services')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(unique('Þjónusta'))
   await page.getByRole('button', { name: 'Vista', exact: true }).click()
   // A service needs at least one season.
@@ -24,14 +24,20 @@ test('every collection opens in Vefstjórn and saves a new item', async ({ page 
   await page.getByRole('group', { name: 'Árstíðir', exact: true }).getByLabel('Vor').check()
   await save(page)
 
-  for (const [path, name] of [
+  for (const [path, label] of [
     ['team', 'Nafn'],
     ['equipment', 'Heiti'],
   ] as const) {
+    const name = unique('Prófun')
     await page.goto(`/vefstjorn/${path}`)
-    await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
-    await page.getByLabel(name).fill(unique('Prófun'))
+    await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
+    await page.getByLabel(label).fill(name)
     await save(page)
+    // It is in the table, and opens on its own page from there.
+    await page.goto(`/vefstjorn/${path}`)
+    await page.getByRole('table').getByRole('link', { name, exact: true }).click()
+    await expect(page).toHaveURL(new RegExp(`/vefstjorn/${path}/[0-9a-f-]{36}$`))
+    await expect(page.getByLabel(label)).toHaveValue(name)
   }
 })
 
@@ -77,7 +83,7 @@ test('every page and singleton opens in Vefstjórn and saves', async ({ page }) 
 test('a repeater adds, reorders and removes items, and they save', async ({ page }) => {
   const name = unique('Hellulögn')
   await page.goto('/vefstjorn/services')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
   await page.getByRole('group', { name: 'Árstíðir', exact: true }).getByLabel('Sumar').check()
 
@@ -94,8 +100,8 @@ test('a repeater adds, reorders and removes items, and they save', async ({ page
   ).toBeFocused()
   await save(page)
 
+  await expect(page).toHaveURL(/\/vefstjorn\/services\/[0-9a-f-]{36}$/)
   await page.reload()
-  await page.getByRole('button', { name: new RegExp(name) }).click()
   const region = (n: number) =>
     items.getByRole('region', { name: `Atriði ${String(n)}`, exact: true })
   await expect(region(1).getByRole('textbox')).toHaveValue('Snjóbræðsla')
@@ -112,13 +118,14 @@ test('Þjónusta says which season it is and tags each service with its seasons'
   const name = unique('Snjómokstur')
   await page.goto('/vefstjorn/services')
   await expect(page.getByText(/^Nú er (vetur|vor|sumar|haust)\./)).toBeVisible()
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
   const seasons = page.getByRole('group', { name: 'Árstíðir', exact: true })
   await seasons.getByLabel('Vetur').check()
   await seasons.getByLabel('Haust').check()
   await save(page)
-  const row = page.getByRole('button', { name: new RegExp(name) })
+  await page.goto('/vefstjorn/services')
+  const row = page.getByRole('row', { name: new RegExp(name) })
   await expect(row).toContainText('Vetur')
   await expect(row).toContainText('Haust')
 })
