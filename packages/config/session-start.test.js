@@ -111,4 +111,39 @@ describe('behind origin/main', () => {
     git(worktree, 'push', '-q', '-u', 'origin', 'HEAD')
     expect(start(worktree)).toContain('git merge origin/main')
   })
+
+  const commit = (message) => git(worktree, 'commit', '-q', '--allow-empty', '-m', message)
+  /** Commits, and pushes that as another branch for this one to be stacked on. */
+  const pushBase = () => {
+    commit('base')
+    git(worktree, 'push', '-q', 'origin', 'HEAD:base')
+  }
+
+  it('names the branch a stacked branch is built on', () => {
+    pushBase()
+    commit('mine')
+    expect(start(worktree)).toContain('unmerged commits also on origin/base.')
+  })
+
+  it('names it before the stacked branch has commits of its own', () => {
+    pushBase()
+    expect(start(worktree)).toContain('unmerged commits also on origin/base.')
+  })
+
+  it('names it after the base has moved on', () => {
+    pushBase()
+    commit('more on the base')
+    git(worktree, 'push', '-q', 'origin', 'HEAD:base')
+    git(worktree, 'reset', '-q', '--hard', 'HEAD~1')
+    commit('mine')
+    expect(start(worktree)).toContain('unmerged commits also on origin/base.')
+  })
+
+  it("does not take a pushed branch's own remote copy for a base", () => {
+    commit('mine')
+    git(worktree, 'push', '-q', '-u', 'origin', 'HEAD')
+    const output = start(worktree)
+    expect(output).toContain('git merge origin/main before building')
+    expect(output).not.toContain('unmerged')
+  })
 })

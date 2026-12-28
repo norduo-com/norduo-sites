@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./eslint": "./eslint.config.js",
+    "./eslint": "./eslint-factory.js",
     "./tsconfig.base.json": "./tsconfig.base.json",
     "./spacing-tokens": "./spacing-tokens.js",
     "./vitest": {
@@ -26,6 +26,7 @@
     "vitest": "^5.1.2"
   },
   "scripts": {
+    "lint": "eslint .",
     "test": "vitest run"
   }
 }
