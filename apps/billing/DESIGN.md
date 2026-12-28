@@ -308,7 +308,7 @@ Receipt and invoice PDF, built from the approved designs ([#204](https://github.
 | Design                                              | Build                                                                                                                                       |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | The third box on the PDF is a transaction number    | "Tilvísun", the provider's order id: the only reference the PRD keeps. A long one takes two lines                                           |
-| "Sækja reikning" downloads the invoice              | Opens Vefstjórn › Áskrift, where downloads arrive with [#209](https://github.com/norduo-com/norduo-sites/issues/209). The PDF is attached   |
+| "Sækja reikning" downloads the invoice              | Opens Vefstjórn › Áskrift, which downloads it there (`?invoice=`): the file is behind sign-in. The PDF is attached too                      |
 | The client's site is named, with links to Vefstjórn | Only when billing knows the site's address (`clients.domain`, which nothing sets yet): otherwise no site name and no links                  |
 | "Next payment" is always there                      | Left out while the client is paused, cancelled or without a card                                                                            |
 | Blurred glows on the PDF                            | The same gradients without the blur                                                                                                         |

@@ -87,6 +87,8 @@ The fake card field lists its test cards under the form: `4242 4242 4242 4242` i
 
 Billing's public side and its private side are two entrypoints of one Worker: the default one serves only the card page (`src/pay`), and Áskrift's routes are in `Internal`, which only a service binding that names it can reach (`apps/billing/src/index.ts`). The card page's address, secret and provider are billing's `PAY_BASE_URL` (var), `LINK_SECRET` (secret) and `GATEWAY` (var); with no `LINK_SECRET` or `GATEWAY` the button and the page refuse, so nothing works by accident.
 
+**Invoice downloads.** Áskrift's "PDF" and "Sækja allar (ZIP)" go through the site's Worker (`/api/cms/admin/subscription/invoices…`), which asks billing and passes its bytes on. Billing answers with the signed-in administrator's own client's invoices only, and reads the PDFs from R2 as they are downloaded (`apps/billing/src/downloads.ts`). A PDF the daily charge never stored is built on the first download, which needs `SELLER`; locally `vite.config.ts` sets a made-up one, so the seeded invoices download too.
+
 ### Daily charge
 
 At 07:00 in Copenhagen billing's Cron Trigger charges what is due (primary card, then backups), invoices every paid charge that has no invoice (the card page's too), stores each PDF in R2 (`invoices/{year}/{number}.pdf`) and sends the receipt (`apps/billing/src/job`). Cron counts in UTC, so it starts at 05:00 and 06:00 and does nothing at the one that isn't 7 there. Every step is found again from D1, so a run that stopped is finished by the next one and running it twice changes nothing.

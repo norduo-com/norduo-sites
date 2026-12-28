@@ -367,7 +367,8 @@ describe('saving a card', () => {
     methods = await rows('payment_methods')
     expect(methods).toHaveLength(4)
     expect(methods.filter((m) => m.is_primary === 1).map((m) => m.last4)).toEqual(['4444'])
-    expect(await rows('charges')).toHaveLength(0)
+    // Nothing is charged: only the seed's three paid months are there.
+    expect(await rows('charges')).toHaveLength(3)
   })
 })
 

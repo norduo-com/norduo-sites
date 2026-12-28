@@ -139,6 +139,103 @@ describe('GET /admin/subscription', () => {
   })
 })
 
+describe('GET /admin/subscription/invoices', () => {
+  const PDF = '/admin/subscription/invoices/2027-0001'
+  const ZIP = '/admin/subscription/invoices.zip'
+
+  const get = (path: string, env: object, config: CmsConfig = billed) =>
+    createCmsApi(config).request(path, { headers: { 'x-dev-user': 'admin@example.com' } }, env)
+
+  const file = () =>
+    Promise.resolve(
+      new Response('bytes', {
+        headers: {
+          'content-type': 'application/pdf',
+          'content-disposition': 'attachment; filename="a.pdf"',
+          'set-cookie': 'not=passed',
+        },
+      }),
+    )
+
+  it('passes billing’s file through, asked for this site in the signed-in user’s name', async () => {
+    const billing = fakeBilling(file)
+    const env = { ...dev, ...billing }
+    for (const path of [PDF, ZIP]) {
+      const res = await get(path, env)
+      expect(res.status).toBe(200)
+      expect(Object.fromEntries(res.headers)).toEqual({
+        'content-type': 'application/pdf',
+        'content-disposition': 'attachment; filename="a.pdf"',
+        'cache-control': 'private, no-store',
+      })
+      expect(await res.text()).toBe('bytes')
+    }
+    expect(billing.asked).toEqual([
+      { method: 'GET', path: '/sites/demo/invoices/2027-0001', email: 'admin@example.com' },
+      { method: 'GET', path: '/sites/demo/invoices.zip', email: 'admin@example.com' },
+    ])
+  })
+
+  it('limits the wait for the answer, not the download', async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const signals: (AbortSignal | null | undefined)[] = []
+    const answering = (answer: (signal: AbortSignal | null | undefined) => Promise<Response>) => ({
+      ...dev,
+      BILLING: {
+        fetch: (_: string, init: RequestInit) => {
+          signals.push(init.signal)
+          return answer(init.signal)
+        },
+      },
+    })
+    expect((await get(ZIP, answering(file))).status).toBe(200)
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(signals[0]?.aborted).toBe(false)
+
+    const silent = (signal: AbortSignal | null | undefined) =>
+      new Promise<Response>((_, reject) => {
+        signal?.addEventListener('abort', () => {
+          reject(new Error('aborted'))
+        })
+      })
+    const res = get(ZIP, answering(silent))
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect((await res).status).toBe(502)
+    vi.useRealTimers()
+  })
+
+  it('passes on billing’s refusal and its failures', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    for (const [billed, status] of [
+      [403, 403],
+      [404, 404],
+      [500, 502],
+    ] as const) {
+      const answer = () => Promise.resolve(new Response('{}', { status: billed }))
+      expect((await get(PDF, { ...dev, ...fakeBilling(answer) })).status).toBe(status)
+    }
+  })
+
+  it('asks billing for nothing but an invoice number', async () => {
+    const billing = fakeBilling(file)
+    for (const number of ['..', '%2e%2e%2fbilling', '2027-0001%2F..', 'abc', '2027-1']) {
+      const res = await get(`/admin/subscription/invoices/${number}`, { ...dev, ...billing })
+      expect(res.status, number).toBe(404)
+    }
+    expect(billing.asked).toEqual([])
+  })
+
+  it('is not there without the binding or on a site without the screen', async () => {
+    const billing = fakeBilling(file)
+    for (const path of [PDF, ZIP]) {
+      expect((await get(path, dev)).status).toBe(404)
+      expect((await get(path, { ...dev, ...billing }, unbilled)).status).toBe(404)
+    }
+    expect(billing.asked).toEqual([])
+  })
+})
+
 describe('POST /admin/subscription/card-link', () => {
   const HERE = 'http://localhost/vefstjorn/subscription'
 

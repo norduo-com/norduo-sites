@@ -40,6 +40,7 @@
   "email.footer.help": "Spurningar? Svaraðu bara þessum pósti eða skrifaðu á {email}",
   "email.footer.line": "© {year} Norduo · {website}",
   "email.pdf.name": "reikningur-{number}.pdf",
+  "zip.name": "reikningar-norduo.zip",
 
   "pdf.title": "Reikningur {number}",
   "pdf.number": "Reikningur nr. / Invoice no.",

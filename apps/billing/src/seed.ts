@@ -146,19 +146,42 @@ export function seedSql(state: SeedState, siteId: string, today: string): string
     for (const [i, back] of [2, 1, 0].entries()) {
       const start = addMonths(lastPaid, -back)
       const number = i + 1
+      const charge = `prufa_charge_${String(number)}`
+      const paid = {
+        client_id: 1,
+        period_start: start,
+        period_end: addMonths(start, 1),
+        amount_ore: PRICE_ORE,
+        lines: JSON.stringify([{ kind: 'plan', months: 1, from: start, amount: PRICE_ORE }]),
+        provider_order_id: orderId(number),
+        isk_rate: ISK_RATE,
+        created_at: at(start),
+      }
       rows.push(
+        // The charge behind the invoice: its PDF is built from both when first downloaded.
+        insert('charges', {
+          ...paid,
+          id: charge,
+          plan_months: 1,
+          status: 'succeeded',
+          payment_method_id: 1,
+          paid_at: at(start),
+        }),
         insert('invoices', {
+          ...paid,
           number,
-          client_id: 1,
+          charge_id: charge,
           kind: 'invoice',
           issued_on: start,
-          period_start: start,
-          period_end: addMonths(start, 1),
-          amount_ore: PRICE_ORE,
-          lines: JSON.stringify([{ kind: 'plan', months: 1, from: start, amount: PRICE_ORE }]),
-          provider_order_id: orderId(number),
-          isk_rate: ISK_RATE,
+        }),
+        // Sent already, so a local run of the daily job sends nothing for it.
+        insert('emails_sent', {
+          client_id: 1,
+          key: `receipt:${start.slice(0, 4)}-${String(number).padStart(4, '0')}`,
+          kind: 'receipt',
+          recipient: SEED_BILLING_EMAIL,
           created_at: at(start),
+          sent_at: at(start),
         }),
       )
     }

@@ -107,7 +107,10 @@ function words(data: InvoiceData, seller: Seller, test: boolean): Words {
 const subscriptionUrl = (domain: string | null) =>
   domain ? `https://${domain}/vefstjorn/subscription` : null
 
-function html(w: Words, url: string | null) {
+/** The same screen, asked to fetch this invoice: the file itself is behind sign-in. */
+const downloadUrl = (url: string, number: string) => `${url}?invoice=${number}`
+
+function html(w: Words, url: string | null, number: string) {
   const header = [
     `<tr><td>${img('logo', 107, 34, 'Norduo')}</td></tr>`,
     `<tr><td style="padding-top:34px">${img('check', 80, 80, '', 'margin-left:-10px')}</td></tr>`,
@@ -134,7 +137,7 @@ function html(w: Words, url: string | null) {
 
   const actions = url
     ? `<tr><td style="padding-top:24px">${table(
-        `<tr><td bgcolor="${ACC}" style="border-radius:999px;background:${ACC}"><a href="${escape(url)}" style="display:inline-block;padding:0 26px;font-family:${FONT};font-size:16px;font-weight:600;line-height:50px;color:#FFFFFF;text-decoration:none"><img src="cid:download" width="18" height="18" alt="" style="border:0;vertical-align:-3px;margin-right:8px">${escape(t('email.download'))}</a></td><td style="padding-left:20px"><a href="${escape(url)}" style="font-family:${FONT};font-size:15px;font-weight:600;color:${INK};text-decoration:underline;text-underline-offset:4px">${escape(t('email.open'))}</a></td></tr>`,
+        `<tr><td bgcolor="${ACC}" style="border-radius:999px;background:${ACC}"><a href="${escape(downloadUrl(url, number))}" style="display:inline-block;padding:0 26px;font-family:${FONT};font-size:16px;font-weight:600;line-height:50px;color:#FFFFFF;text-decoration:none"><img src="cid:download" width="18" height="18" alt="" style="border:0;vertical-align:-3px;margin-right:8px">${escape(t('email.download'))}</a></td><td style="padding-left:20px"><a href="${escape(url)}" style="font-family:${FONT};font-size:15px;font-weight:600;color:${INK};text-decoration:underline;text-underline-offset:4px">${escape(t('email.open'))}</a></td></tr>`,
         '',
         'auto',
       )}</td></tr>`
@@ -185,14 +188,16 @@ ${table(
 </html>`
 }
 
-function plain(w: Words, url: string | null) {
+function plain(w: Words, url: string | null, number: string) {
   return [
     w.heading,
     w.lead.replace('{amount}', w.amount),
     w.rows
       .map(([label, value, extra]) => `${label}: ${value}${extra ? ` ${extra}` : ''}`)
       .join('\n'),
-    ...(url ? [`${t('email.open')}: ${url}`] : []),
+    ...(url
+      ? [`${t('email.download')}: ${downloadUrl(url, number)}`, `${t('email.open')}: ${url}`]
+      : []),
     ...(w.next ? [`${w.next.heading}\n${w.next.detail}`] : []),
     w.note,
     `${t('email.footer.tagline')}\n${w.help}\n${w.line}`,
@@ -202,7 +207,7 @@ function plain(w: Words, url: string | null) {
 export function receipt(data: InvoiceData, seller: Seller, { test }: { test: boolean }): Receipt {
   const w = words(data, seller, test)
   const url = subscriptionUrl(data.client.domain)
-  return { subject: w.subject, html: html(w, url), text: plain(w, url) }
+  return { subject: w.subject, html: html(w, url, data.number), text: plain(w, url, data.number) }
 }
 
 const picture = (cid: keyof typeof images) => ({
