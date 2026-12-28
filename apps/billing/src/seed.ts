@@ -41,7 +41,10 @@ type Value = string | number | null
 const literal = (value: Value) =>
   typeof value === 'string' ? `'${value.replaceAll("'", "''")}'` : String(value ?? 'null')
 
-function insert(table: string, row: Record<string, Value>) {
+/** One statement per line. */
+export const emptySql = () => TABLES.map((t) => `delete from ${t};`)
+
+export function insert(table: string, row: Record<string, Value>) {
   return `insert into ${table} (${Object.keys(row).join(', ')}) values (${Object.values(row)
     .map(literal)
     .join(', ')});`
@@ -204,5 +207,5 @@ export function seedSql(state: SeedState, siteId: string, today: string): string
     )
   }
 
-  return [...TABLES.map((t) => `delete from ${t};`), ...rows, ''].join('\n')
+  return [...emptySql(), ...rows, ''].join('\n')
 }
