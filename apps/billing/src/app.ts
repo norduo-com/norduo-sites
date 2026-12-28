@@ -1,6 +1,7 @@
+import type { CardRefusal } from '@norduo/cms/subscription'
 import { and, eq } from 'drizzle-orm'
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
-import { Hono } from 'hono'
+import { type Context, Hono } from 'hono'
 import { z } from 'zod'
 
 import { releaseAbandoned } from './card'
@@ -8,6 +9,7 @@ import { makeLink } from './card-link'
 import { clients, clientUsers, subscriptions } from './db/schema'
 import type { Env } from './env'
 import { gatewayFor } from './gateway'
+import { type CardAction, makePrimary, removeCard } from './manage-cards'
 import { subscriptionView } from './view'
 
 export type { Env } from './env'
@@ -72,6 +74,45 @@ app.get('/sites/:site/billing', async (c) => {
   if (!subscription) return c.json({ error: 'Not found' }, 404)
   return c.json(await subscriptionView(db, found.client, subscription))
 })
+
+/** A card's id in the address. */
+const cardId = z
+  .string()
+  .regex(/^\d{1,15}$/)
+  .transform(Number)
+
+/**
+ * The two things an administrator does with a saved card (`manage-cards.ts`). Both answer the
+ * subscription as it then is, or why nothing changed.
+ */
+async function onCard(
+  c: Context<{ Bindings: Env }, '/sites/:site/cards/:card'>,
+  act: (db: DrizzleD1Database, action: CardAction) => Promise<'done' | CardRefusal>,
+) {
+  const db = drizzle(c.env.DB)
+  const found = await userOf(db, c.req.param('site'), c.req.header(USER_HEADER))
+  if (found?.user.role !== 'admin') return c.json({ error: 'Forbidden' }, 403)
+  const id = cardId.safeParse(c.req.param('card'))
+  const result = id.success
+    ? await act(db, { clientId: found.client.id, cardId: id.data, actor: found.user.email })
+    : 'notFound'
+  if (result !== 'done') {
+    console.warn('card-refused', result)
+    return c.json({ error: result }, result === 'notFound' ? 404 : 409)
+  }
+  const [subscription] = await db
+    .select()
+    .from(subscriptions)
+    .where(eq(subscriptions.clientId, found.client.id))
+  if (!subscription) return c.json({ error: 'Not found' }, 404)
+  return c.json(await subscriptionView(db, found.client, subscription))
+}
+
+app.post('/sites/:site/cards/:card/primary', (c) => onCard(c, makePrimary))
+
+app.delete('/sites/:site/cards/:card', (c) =>
+  onCard(c, (db, action) => removeCard(db, { ...action, gateway: gatewayFor(c.env) })),
+)
 
 const cardLinkBody = z.object({
   /** Where the card page sends the person back to: Áskrift, on the site that asked. */

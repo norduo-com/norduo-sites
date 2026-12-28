@@ -50,6 +50,8 @@ export function fakeGateway(secret: string, check: 'zero' | 'hold'): CardGateway
       const report = await unsign(secret, handle)
       return isReport(report) ? report : null
     },
+    // It keeps no cards, so there is none to delete.
+    forget: () => Promise.resolve(),
   }
 }
 

@@ -47,6 +47,11 @@ export function adminApi(base: string) {
     /** The address of the card page, for the signed-in administrator; it comes back to `returnTo`. */
     cardLink: (returnTo: string) =>
       request<{ url: string }>('POST', '/subscription/card-link', { returnTo }),
+    /** Both answer the subscription as it then is. Neither takes money. */
+    makePrimaryCard: (id: number) =>
+      request<SubscriptionView>('PUT', `/subscription/cards/${String(id)}/primary`),
+    removeCard: (id: number) =>
+      request<SubscriptionView>('DELETE', `/subscription/cards/${String(id)}`),
     /** Yfirlit: the latest edits and Birt/Drög counts. */
     overview: () => request<Overview>('GET', '/overview'),
     list: (type: string) => request<AdminDocument[]>('GET', path(type)),

@@ -219,6 +219,86 @@ describe('POST /admin/subscription/card-link', () => {
   })
 })
 
+describe('changing a saved card', () => {
+  const send = async (method: string, path: string, env: object, config: CmsConfig = billed) => {
+    const res = await createCmsApi(config).request(
+      `/admin/subscription/cards/${path}`,
+      { method, headers: { 'x-dev-user': 'admin@example.com' } },
+      env,
+    )
+    return { status: res.status, body: await res.json() }
+  }
+
+  it('asks billing in the signed-in user’s name and gives back the new view', async () => {
+    const billing = fakeBilling()
+    const env = { ...dev, ...billing }
+    expect(await send('PUT', '2/primary', env)).toEqual({ status: 200, body: view })
+    expect(await send('DELETE', '2', env)).toEqual({ status: 200, body: view })
+    expect(billing.asked).toEqual([
+      { method: 'POST', path: '/sites/demo/cards/2/primary', email: 'admin@example.com' },
+      { method: 'DELETE', path: '/sites/demo/cards/2', email: 'admin@example.com' },
+    ])
+  })
+
+  it('takes no POST, which another site’s form could send', async () => {
+    const billing = fakeBilling()
+    const res = await createCmsApi(billed).request(
+      '/admin/subscription/cards/2/primary',
+      { method: 'POST', headers: { 'x-dev-user': 'admin@example.com' } },
+      { ...dev, ...billing },
+    )
+    expect(res.status).toBe(404)
+    expect(billing.asked).toEqual([])
+  })
+
+  it('takes only a number for a card, so nothing else reaches billing’s address', async () => {
+    const billing = fakeBilling()
+    for (const card of ['abc', '1.5', '..%2F..%2Fseen', '%2e%2e']) {
+      // Some of these match no route at all, whose answer isn't JSON.
+      const res = await createCmsApi(billed).request(
+        `/admin/subscription/cards/${card}`,
+        { method: 'DELETE', headers: { 'x-dev-user': 'admin@example.com' } },
+        { ...dev, ...billing },
+      )
+      expect(res.status, card).toBe(404)
+    }
+    expect(billing.asked).toEqual([])
+  })
+
+  it('passes on why billing refused, and logs it', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    for (const [status, error] of [
+      [404, 'notFound'],
+      [409, 'primary'],
+      [409, 'lastCard'],
+      [409, 'pending'],
+    ] as const) {
+      const answer = () => Promise.resolve(Response.json({ error }, { status }))
+      const res = await send('DELETE', '2', { ...dev, ...fakeBilling(answer) })
+      expect(res).toEqual({ status, body: { error } })
+      expect(warn).toHaveBeenLastCalledWith('billing-card', error)
+    }
+    const answer = () => Promise.resolve(new Response('{}', { status: 403 }))
+    expect((await send('DELETE', '2', { ...dev, ...fakeBilling(answer) })).status).toBe(403)
+  })
+
+  it('says billing is unavailable when it fails', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const env = { ...dev, ...fakeBilling(() => Promise.reject(new Error('down'))) }
+    expect(await send('PUT', '2/primary', env)).toEqual({
+      status: 502,
+      body: { error: 'billingUnavailable' },
+    })
+  })
+
+  it('is not there without the binding or on a site without the screen', async () => {
+    expect((await send('DELETE', '2', dev)).status).toBe(404)
+    const billing = fakeBilling()
+    expect((await send('DELETE', '2', { ...dev, ...billing }, unbilled)).status).toBe(404)
+    expect(billing.asked).toEqual([])
+  })
+})
+
 describe('the local card page route', () => {
   const route = createDevPayRoute()
   const forwarded: string[] = []

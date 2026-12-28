@@ -1,4 +1,4 @@
-import type { Hono } from 'hono'
+import type { Context, Hono } from 'hono'
 
 import type { CmsConfig } from '../define'
 import type { SubscriptionView, UserRole } from '../subscription'
@@ -84,6 +84,45 @@ export function mountSubscription(
       return c.json({ error: 'billingUnavailable' }, 502)
     }
   })
+
+  /**
+   * Makes a saved card primary or removes it. Billing checks that it is this client's and that
+   * the change is allowed, and answers the subscription as it then is, or why not.
+   */
+  const changeCard = async (
+    c: Context<{ Bindings: CmsBindings }>,
+    method: 'POST' | 'DELETE',
+    action = '',
+  ) => {
+    const billing = c.env.BILLING
+    if (!config.subscription || !billing) return c.json({ error: 'Not found' }, 404)
+    // Digits only: it becomes part of the address billing is asked at.
+    const card = c.req.param('card') ?? ''
+    if (!/^\d+$/.test(card)) return c.json({ error: 'notFound' }, 404)
+    try {
+      const res = await askBilling(
+        billing,
+        `/sites/${site}/cards/${card}${action}`,
+        c.get('userEmail'),
+        method,
+      )
+      if (res.status === 403) return c.json({ error: 'Forbidden' }, 403)
+      if (res.status === 404 || res.status === 409) {
+        const { error } = await res.json<{ error: string }>()
+        console.warn('billing-card', error)
+        return c.json({ error }, res.status)
+      }
+      if (!res.ok) throw new Error(`card: HTTP ${String(res.status)}`)
+      return c.json(await res.json<SubscriptionView>())
+    } catch (error) {
+      failed(error)
+      return c.json({ error: 'billingUnavailable' }, 502)
+    }
+  }
+
+  // PUT and DELETE, so that no other site's form can send either.
+  app.put('/admin/subscription/cards/:card/primary', (c) => changeCard(c, 'POST', '/primary'))
+  app.delete('/admin/subscription/cards/:card', (c) => changeCard(c, 'DELETE'))
 
   /**
    * A link to the card page, for "Bæta við korti". The page sends the person back to the screen

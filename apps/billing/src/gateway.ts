@@ -71,6 +71,14 @@ export interface CardGateway {
    * the order up).
    */
   outcome(handle: string): Promise<ProviderReport | null>
+  /**
+   * Deletes a stored card at the provider. Billing has dropped the card by then and never
+   * charges it, so a rejection only leaves a card behind at the provider; give up within a few
+   * seconds, as the client is waiting. Revolut files saved cards under a customer
+   * (`DELETE /api/customers/{customer_id}/payment-methods/{payment_method_id}`), so it needs
+   * `customerId`, which billing doesn't record yet: it passes null.
+   */
+  forget(card: { providerId: string; customerId: string | null }): Promise<void>
 }
 
 /** The provider named by `GATEWAY`, or null when none is configured. */

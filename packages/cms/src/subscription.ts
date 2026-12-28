@@ -51,6 +51,12 @@ export interface SubscriptionCard {
   primary: boolean
 }
 
+/**
+ * Why billing would not make a card primary or remove it: no such card, the primary card while
+ * there is another, the only card before the subscription has ended, or a payment with the bank.
+ */
+export type CardRefusal = 'notFound' | 'primary' | 'lastCard' | 'pending'
+
 export interface SubscriptionDiscount {
   id: number
   label: string
