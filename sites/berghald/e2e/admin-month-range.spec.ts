@@ -18,6 +18,7 @@ test('a month and year is picked with the keyboard, in Icelandic', async ({ page
   await expect(months.last()).toHaveText('desember')
 
   // Focus starts in the months; the arrows move, Enter picks and returns to the button.
+  // eslint-disable-next-line norduo/no-scroll-keys -- the picker handles Home, so nothing scrolls
   await page.keyboard.press('Home')
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowDown')
