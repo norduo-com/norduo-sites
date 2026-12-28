@@ -82,6 +82,13 @@ describe('the reconcile step', () => {
     expect(await charge()).toMatchObject({ status: 'pending' })
   })
 
+  it('counts a card page try’s two days from when it began, not the charge’s age', async () => {
+    // The charge is three days old, the try on it one.
+    await left('inFlight', { told: false, tryStartedAt: '2027-03-09T06:00:00.000Z' })
+    expect(await billing.run()).toMatchObject({ waiting: 1, errors: 0 })
+    expect(await billing.run('2027-03-12')).toMatchObject({ waiting: 1, errors: 1 })
+  })
+
   it('finds by our reference the payment of a try that never came back', async () => {
     const order = await left('paid', { told: false, tryStartedAt: '2027-03-09T12:00:00.000Z' })
     expect(await billing.run()).toMatchObject({ paid: 1, invoiced: 1 })

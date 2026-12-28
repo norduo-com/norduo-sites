@@ -61,9 +61,12 @@ export async function claim(job: Job, id: string): Promise<Charge | null> {
   return charge ?? null
 }
 
-/** Says so when a charge has waited on the provider for too long. */
-export function reportStuck(job: Job, charge: Charge) {
-  if (job.now().getTime() - Date.parse(charge.createdAt) > STUCK_MS) {
+/**
+ * Says so when a charge has waited on the provider for too long, counting from `since`: the
+ * charge's own age for the job's, but when the try began for one tried later.
+ */
+export function reportStuck(job: Job, charge: Charge, since = charge.createdAt) {
+  if (job.now().getTime() - Date.parse(since) > STUCK_MS) {
     job.summary.errors += 1
     console.error('daily-charge stuck', JSON.stringify({ charge: charge.id }))
   }

@@ -192,7 +192,8 @@ async function reconcile(job: LiveJob, charge: Charge) {
     if (own && (await releaseRefused(job, charge, own.id, own.state))) return
   }
   job.summary.waiting += 1
-  reportStuck(job, charge)
+  // A card page try may be on a charge that failed long ago.
+  reportStuck(job, charge, charge.tryStartedAt ?? charge.createdAt)
 }
 
 /**
