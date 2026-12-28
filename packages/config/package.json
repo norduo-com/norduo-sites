@@ -6,7 +6,11 @@
   "exports": {
     "./eslint": "./eslint.config.js",
     "./tsconfig.base.json": "./tsconfig.base.json",
-    "./spacing-tokens": "./spacing-tokens.js"
+    "./spacing-tokens": "./spacing-tokens.js",
+    "./vitest": {
+      "types": "./vitest.preset.d.ts",
+      "default": "./vitest.preset.js"
+    }
   },
   "dependencies": {
     "@eslint/js": "^10.0.1",
