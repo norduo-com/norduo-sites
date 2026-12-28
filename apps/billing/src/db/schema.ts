@@ -1,4 +1,5 @@
 import type { AmountLine } from '@norduo/cms/subscription'
+import { sql } from 'drizzle-orm'
 import { index, integer, real, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 /*
@@ -23,6 +24,15 @@ export const clients = sqliteTable('clients', {
   /** The one billing contact: receipts and reminders go here. */
   billingEmail: text('billing_email').notNull(),
   createdAt: createdAt(),
+  // What an invoice prints beside the name. A missing one never blocks a charge.
+  contactName: text('contact_name'),
+  address: text('address'),
+  country: text('country'),
+  vskNumber: text('vsk_number'),
+  /** The site's public address, e.g. "example.is". */
+  domain: text('domain'),
+  /** The payment provider's customer, who the saved cards belong to. */
+  providerCustomerId: text('provider_customer_id'),
 })
 
 export const subscriptions = sqliteTable('subscriptions', {
@@ -47,6 +57,11 @@ export const subscriptions = sqliteTable('subscriptions', {
   cancelNote: text('cancel_note'),
   endedOn: text('ended_on'),
   createdAt: createdAt(),
+  /**
+   * The day of the month payments fall on, so that a short month doesn't move them for good:
+   * 31 January is followed by 28 February and then 31 March.
+   */
+  anchorDay: integer('anchor_day'),
 })
 
 /** Only what the provider lets us keep: never a card number. */
@@ -140,6 +155,12 @@ export const credits = sqliteTable(
   (t) => [index('credits_client').on(t.clientId)],
 )
 
+/** One payment asked of the provider: which saved card, on which of its orders. */
+export interface ChargeAttempt {
+  card: number
+  order: string
+}
+
 export const charges = sqliteTable(
   'charges',
   {
@@ -166,6 +187,13 @@ export const charges = sqliteTable(
     iskRate: real('isk_rate'),
     createdAt: createdAt(),
     paidAt: text('paid_at'),
+    /**
+     * The daily job's charges only: every payment it has asked the provider for, written before
+     * it asks. Null on a charge the job doesn't collect.
+     */
+    attempts: text('attempts', { mode: 'json' }).$type<ChargeAttempt[]>(),
+    /** While a run of the daily job is collecting this charge, the time its claim lapses. */
+    claimedUntil: text('claimed_until'),
   },
   (t) => [index('charges_client').on(t.clientId, t.periodStart)],
 )
@@ -190,7 +218,14 @@ export const invoices = sqliteTable(
     iskRate: real('isk_rate'),
     createdAt: createdAt(),
   },
-  (t) => [uniqueIndex('invoices_number').on(t.number), index('invoices_client').on(t.clientId)],
+  (t) => [
+    uniqueIndex('invoices_number').on(t.number),
+    index('invoices_client').on(t.clientId),
+    // One invoice per charge. A credit note names the same charge, so it is left out.
+    uniqueIndex('invoices_charge')
+      .on(t.chargeId)
+      .where(sql`kind = 'invoice'`),
+  ],
 )
 
 /** One row (id 1): the last number issued, in one series for every client and year. */

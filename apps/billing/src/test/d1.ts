@@ -5,7 +5,10 @@ import { convertV4MiniflareOptions, Miniflare } from 'miniflare'
 
 const MIGRATIONS = join(import.meta.dirname, '../../migrations')
 
-/** A real local D1 (via Miniflare) with billing's migrations applied. Tests only. */
+/**
+ * A real local D1 (via Miniflare) with billing's migrations applied, and an empty R2 bucket.
+ * Tests only.
+ */
 export async function testDatabase() {
   const mf = new Miniflare(
     convertV4MiniflareOptions({
@@ -13,11 +16,13 @@ export async function testDatabase() {
       script: 'export default {}',
       compatibilityDate: '2026-11-01',
       d1Databases: ['DB'],
+      r2Buckets: ['INVOICES'],
     }),
   )
   // Miniflare's proxy behaves like the Workers binding but isn't constructed by it.
   // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
   const d1: D1Database = await mf.getD1Database('DB')
+  const bucket = (await mf.getR2Bucket('INVOICES')) as unknown as R2Bucket
 
   /** Runs SQL one statement per line, or per drizzle breakpoint in a migration. */
   const run = async (statements: string[]) => {
@@ -32,5 +37,5 @@ export async function testDatabase() {
     await run(sql.split('--> statement-breakpoint'))
   }
 
-  return { d1, run, dispose: () => mf.dispose() }
+  return { d1, bucket, run, dispose: () => mf.dispose() }
 }

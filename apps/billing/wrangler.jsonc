@@ -8,6 +8,9 @@
   // src/config.test.ts keeps it that way.
   "workers_dev": false,
   "preview_urls": false,
+  // The daily job runs at 07:00 in Copenhagen: 05:00 UTC in summer and 06:00 in winter. It is
+  // started at both, and does nothing at the one that isn't 7 there (src/job/daily.ts).
+  "triggers": { "crons": ["0 5,6 * * *"] },
   "d1_databases": [
     {
       "binding": "DB",
@@ -18,4 +21,8 @@
       "migrations_dir": "./migrations",
     },
   ],
+  // Invoice PDFs. No bucket exists yet either; production locks them for six years.
+  "r2_buckets": [{ "binding": "INVOICES", "bucket_name": "norduo-billing-invoices" }],
+  // Local runs only log what they would send: never add `"remote": true`.
+  "send_email": [{ "name": "EMAIL" }],
 }
