@@ -142,25 +142,15 @@ export class Canvas {
     })
   }
 
-  /**
-   * A soft ellipse of colour, `alpha` at its centre and nothing at its edge: a radial gradient,
-   * made of rings because pdf-lib draws none.
-   */
-  glow(cx: number, cy: number, rx: number, ry: number, color: RGB, alpha: number) {
-    const rings = 36
-    for (let i = 0; i < rings; i += 1) {
-      const scale = 1 - i / rings
-      // The opacity this ring adds so that the stack fades evenly.
-      const opacity = 1 - (1 - (alpha * (i + 1)) / rings) / (1 - (alpha * i) / rings)
-      this.page.drawEllipse({
-        x: cx * PT,
-        y: this.y(cy),
-        xScale: rx * scale * PT,
-        yScale: ry * scale * PT,
-        color,
-        opacity,
-      })
-    }
+  /** A round glow picture stretched to an ellipse, `opacity` at its centre. */
+  glow(image: PDFImage, cx: number, cy: number, rx: number, ry: number, opacity: number) {
+    this.page.drawImage(image, {
+      x: (cx - rx) * PT,
+      y: this.y(cy + ry),
+      width: 2 * rx * PT,
+      height: 2 * ry * PT,
+      opacity,
+    })
   }
 
   /** Draws `inside` clipped to a rounded box. */

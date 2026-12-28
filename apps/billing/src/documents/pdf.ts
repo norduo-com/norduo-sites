@@ -1,8 +1,8 @@
 import type { AmountLine } from '@norduo/cms/subscription'
 import fontkit from '@pdf-lib/fontkit'
-import { PageSizes, PDFDocument, type PDFFont, StandardFonts } from 'pdf-lib'
+import { PageSizes, PDFDocument, type PDFFont, type PDFImage, StandardFonts } from 'pdf-lib'
 
-import { fonts, images } from './assets'
+import { fonts, glows, images } from './assets'
 import { Canvas, colour, PAGE, type TextStyle } from './canvas'
 import type { InvoiceData } from './data'
 import { dkkExact, kronur, longDay, periodText, rateText, shortDay } from './format'
@@ -27,9 +27,6 @@ const ON_DARK = colour('#CFE6E2')
 const NOTE_BG = colour('#F7FCFA')
 const NOTE_LINE = colour('#BFE0D8')
 const NOTE_INK = colour('#2F5F65')
-const GLOW_LIME = colour('#BCDC49')
-const GLOW_TEAL = colour('#4FBEA8')
-const GLOW_FOOTER = colour('#75B83B')
 
 const LEFT = 56
 const RIGHT = PAGE.width - 56
@@ -360,11 +357,11 @@ function footerLayout(c: Canvas, f: Fonts, seller: Seller) {
   return { width, text, lines, height, top: PAGE.height - 24 - height }
 }
 
-function footer(c: Canvas, f: Fonts, seller: Seller) {
+function footer(c: Canvas, f: Fonts, seller: Seller, glow: PDFImage) {
   const { width, text, lines, height, top } = footerLayout(c, f, seller)
   c.box(24, top, width, height, 26, { fill: INK })
   c.clipped(24, top, width, height, 26, () => {
-    c.glow(24 + width - 130, top + height - 10, 190, 130, GLOW_FOOTER, 0.55)
+    c.glow(glow, 24 + width - 130, top + height - 10, 190, 130, 0.55)
   })
   c.text(
     t('pdf.thanks'),
@@ -404,8 +401,8 @@ export async function invoicePdf(data: InvoiceData, seller: Seller): Promise<Uin
 
   const newPage = () => new Canvas(doc.addPage(PageSizes.A4))
   let c = newPage()
-  c.glow(664, 40, 310, 260, GLOW_LIME, 0.38)
-  c.glow(474, 90, 280, 210, GLOW_TEAL, 0.3)
+  c.glow(await doc.embedPng(glows.lime), 664, 40, 310, 260, 0.38)
+  c.glow(await doc.embedPng(glows.teal), 474, 90, 280, 210, 0.3)
   c.image(logo, LEFT, 48, 119, 38)
   header(c, f, data)
   headline(c, f, data)
@@ -419,6 +416,6 @@ export async function invoicePdf(data: InvoiceData, seller: Seller): Promise<Uin
     y = LEFT
   }
   cards(c, f, data, y)
-  footer(c, f, seller)
+  footer(c, f, seller, await doc.embedPng(glows.green))
   return doc.save()
 }
