@@ -37,3 +37,18 @@ export const appendAuditIf = (
       ${row.createdAt}
     where ${when}
   `)
+
+/**
+ * The consent, only while `when` holds. An `insert … select` takes the values in the order of
+ * the table's columns in the schema.
+ */
+export const appendConsentIf = (
+  db: Db,
+  row: Omit<typeof consents.$inferInsert, 'id' | 'paymentMethodId'> & { paymentMethodId: SQL },
+  when: SQL,
+) =>
+  db.insert(consents).select(sql`
+    select null, ${row.clientId}, ${row.paymentMethodId}, ${row.termsVersion}, ${row.textHash},
+      ${row.userEmail}, ${row.ip ?? null}, ${row.createdAt}
+    where ${when}
+  `)

@@ -32,15 +32,15 @@ export function stateOf(sub: Subscription, hasCard: boolean): SubscriptionState 
   return 'active'
 }
 
-const asPlan = (months: number): PlanMonths => (months === 6 || months === 12 ? months : 1)
+export const asPlan = (months: number): PlanMonths => (months === 6 || months === 12 ? months : 1)
 
 /** The monthly price on `day`: a pending change applies from its own date. */
-const priceOn = (sub: Subscription, day: string) =>
+export const priceOn = (sub: Subscription, day: string) =>
   sub.pendingPriceOre !== null && sub.pendingPriceFrom !== null && sub.pendingPriceFrom <= day
     ? sub.pendingPriceOre
     : sub.monthlyPriceOre
 
-const invoiceNumber = (issuedOn: string, number: number) =>
+export const invoiceNumber = (issuedOn: string, number: number) =>
   `${issuedOn.slice(0, 4)}-${String(number).padStart(4, '0')}`
 
 export async function subscriptionView(
