@@ -18,7 +18,15 @@ fi
 if git fetch --quiet origin main 2>/dev/null; then
   behind=$(git rev-list --count HEAD..origin/main 2>/dev/null || echo 0)
   if [ "$behind" -gt 0 ]; then
-    echo "This branch is $behind commits behind origin/main: git rebase origin/main before building."
+    # A pushed branch is merged into, since a rebase would need a force-push. An upstream of main
+    # doesn't mean pushed: a session branch cut from origin/main has one from the start.
+    how=rebase
+    branch=$(git symbolic-ref --quiet --short HEAD)
+    case $(git config "branch.$branch.merge" 2>/dev/null) in
+      '' | refs/heads/main) ;;
+      *) how=merge ;;
+    esac
+    echo "This branch is $behind commits behind origin/main: git $how origin/main before building."
   fi
 fi
 # .dev.vars turns Access off and builds bundle it. A worktree without one gets the example's copy:

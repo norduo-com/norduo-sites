@@ -14,7 +14,7 @@ import {
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 const root = join(import.meta.dirname, '../..')
 const hook = '.claude/hooks/session-start.sh'
@@ -87,4 +87,28 @@ it("leaves a worktree's own .dev.vars alone", () => {
 it('creates none in the main checkout, and says it is missing', () => {
   expect(start(main)).toContain('.dev.vars is missing')
   expect(existsSync(join(main, vars))).toBe(false)
+})
+
+describe('behind origin/main', () => {
+  beforeEach(() => {
+    const origin = join(temp, 'origin.git')
+    git(temp, 'clone', '-q', '--bare', main, origin)
+    git(main, 'remote', 'add', 'origin', origin)
+    git(main, 'commit', '-q', '--allow-empty', '-m', 'ahead')
+    git(main, 'push', '-q', 'origin', 'main')
+  })
+
+  it('says rebase when the branch has no upstream', () => {
+    expect(start(worktree)).toContain('git rebase origin/main')
+  })
+
+  it('says rebase when the upstream is main, as on a new session branch', () => {
+    git(worktree, 'branch', '--set-upstream-to=origin/main')
+    expect(start(worktree)).toContain('git rebase origin/main')
+  })
+
+  it('says merge once the branch is pushed', () => {
+    git(worktree, 'push', '-q', '-u', 'origin', 'HEAD')
+    expect(start(worktree)).toContain('git merge origin/main')
+  })
 })
