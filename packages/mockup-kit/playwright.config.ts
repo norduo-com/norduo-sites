@@ -6,4 +6,5 @@ export default defineConfig({
   timeout: process.env.CI ? 30_000 : 120_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
+  use: { screenshot: 'only-on-failure' },
 })

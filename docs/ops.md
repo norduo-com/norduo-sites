@@ -33,6 +33,8 @@ gh api --allow-escape-sequences repos/norduo-com/norduo-sites/actions/jobs/<id>/
 
 Then search the file for `##[error]` and `FAIL`.
 
+**A failed end-to-end job's screenshots** are its `failure-screenshots` artifact, kept 7 days: `gh run download <run-id> -n failure-screenshots -D <new folder>`. The error text is in the log. Traces are not uploaded: they hold the test tokens, and anyone can download a public repo's artifacts. To see one, run the spec locally with `--trace on`.
+
 ## Playwright browsers
 
 A local run that fails with `Executable doesn't exist` needs its browser: `pnpm --filter berghald exec playwright install chromium` (`webkit` for the `webkit` and `iphone` projects). All worktrees share one browser cache.

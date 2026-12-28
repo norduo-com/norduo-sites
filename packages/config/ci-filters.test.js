@@ -40,4 +40,12 @@ describe('tasks that read files outside their package', () => {
   it.each(readsOutside)('CI runs %s by name', (name) => {
     expect(runByName).toContain(name)
   })
+
+  it('are run also after a failed step, which would otherwise hide theirs', () => {
+    const steps = read('.github/workflows/ci.yml')
+      .split(/^ {6}- /m)
+      .filter((step) => /turbo run .*--filter=@norduo\//.test(step))
+    expect(steps).toHaveLength(2)
+    for (const step of steps) expect(step).toContain('!cancelled()')
+  })
 })
