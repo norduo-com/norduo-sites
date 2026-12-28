@@ -10,7 +10,7 @@ export const saveButtonLocator = {
     type: 'problem',
     schema: [],
     messages: {
-      own: 'Use saveButton(scope) from e2e/admin.ts. Its parts: saveButton(scope).locator(".vs-save-check").',
+      own: 'Use saveButton(scope) from the site\'s e2e/admin.ts. Its parts: saveButton(scope).locator(".vs-save-check").',
     },
   },
   create(context) {

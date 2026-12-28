@@ -13,9 +13,11 @@ const port = e2ePorts(import.meta.dirname, process.env).main
 const e2eState = '.wrangler/e2e'
 // Fewer workers, so worktrees running at the same time don't starve each other.
 const workers = process.env.E2E_WORKERS
+if (workers && !(Number(workers) >= 1))
+  throw new Error(`E2E_WORKERS must be a number from 1, not "${workers}"`)
 // Áskrift reseeds the local billing database, which other specs read at the same time
 // (SQLITE_BUSY), so it has a project of its own that runs after the others. A failure in
-// those skips it.
+// those skips it. Desktop only: the spec skips mobile itself.
 const billing = /subscription\.spec/
 
 export default defineConfig({

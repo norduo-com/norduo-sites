@@ -17,10 +17,11 @@ export const noScrollKeys = {
   },
   create(context) {
     return {
-      'CallExpression[callee.property.name="press"] > Literal.arguments': (node) => {
-        if (typeof node.value === 'string' && SCROLL_KEY.test(node.value)) {
-          context.report({ node, messageId: 'scrolls', data: { key: node.value } })
-        }
+      'CallExpression[callee.property.name=/^(press|down)$/] > .arguments': (node) => {
+        // A template literal with nothing in it is a string too.
+        const key = node.type === 'TemplateLiteral' ? node.quasis[0].value.cooked : node.value
+        if (node.expressions?.length || typeof key !== 'string' || !SCROLL_KEY.test(key)) return
+        context.report({ node, messageId: 'scrolls', data: { key } })
       },
     }
   },

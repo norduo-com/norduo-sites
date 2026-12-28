@@ -1,4 +1,4 @@
-const property = (object, name) =>
+const hasProperty = (object, name) =>
   object?.type === 'ObjectExpression' &&
   object.properties.some((p) => p.type === 'Property' && p.key.name === name)
 
@@ -8,7 +8,7 @@ function isFiltered(call) {
   if (member.type !== 'MemberExpression' || member.object !== call) return false
   if (member.property.name !== 'filter') return false
   const options = member.parent.arguments?.[0]
-  return property(options, 'hasText') || property(options, 'has')
+  return hasProperty(options, 'hasText') || hasProperty(options, 'has')
 }
 
 /**
@@ -30,7 +30,7 @@ export const pageWideStatus = {
     if (!services?.program) return {}
     return {
       'CallExpression[callee.property.name="getByRole"][arguments.0.value="status"]': (node) => {
-        if (property(node.arguments[1], 'name') || isFiltered(node)) return
+        if (isFiltered(node)) return
         const type = services.getTypeAtLocation(node.callee.object)
         if (type.getSymbol()?.name === 'Page') context.report({ node, messageId: 'wide' })
       },

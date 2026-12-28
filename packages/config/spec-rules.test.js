@@ -43,11 +43,17 @@ tester.run('no-scroll-keys', noScrollKeys, {
     // Typing the word, not pressing the key.
     "body.pressSequentially('End')",
     "page.getByRole('button', { name: 'Home', exact: true })",
+    'page.keyboard.press(`${modifier}+End`)',
+    'page.mouse.down()',
   ],
-  invalid: ['End', 'Home', 'Shift+End', 'Control+Home'].flatMap((key) => [
-    { code: `page.keyboard.press('${key}')`, errors: [{ messageId: 'scrolls' }] },
-    { code: `field.press('${key}')`, errors: [{ messageId: 'scrolls' }] },
-  ]),
+  invalid: [
+    ...['End', 'Home', 'Shift+End', 'Control+Home'].flatMap((key) => [
+      { code: `page.keyboard.press('${key}')`, errors: [{ messageId: 'scrolls' }] },
+      { code: `field.press('${key}')`, errors: [{ messageId: 'scrolls' }] },
+    ]),
+    { code: "page.keyboard.down('End')", errors: [{ messageId: 'scrolls' }] },
+    { code: 'field.press(`Home`)', errors: [{ messageId: 'scrolls' }] },
+  ],
 })
 
 // This rule reads types, so its cases declare their own Page and Locator.
@@ -83,11 +89,12 @@ typed.run('page-wide-status', pageWideStatus, {
     spec("page.getByRole('main').getByRole('status')"),
     spec("page.getByRole('status').filter({ hasText: /^Hleður…$/ })"),
     spec("page.getByRole('status').filter({ has: card })"),
-    spec("page.getByRole('status', { name: 'Staða', exact: true })"),
     spec("page.getByRole('alert')"),
   ],
   invalid: [
     "page.getByRole('status')",
+    // A name alone can still match several regions (`name: ''`, a loose pattern).
+    "page.getByRole('status', { name: /./ })",
     "other.getByRole('status')",
     "page.getByRole('status').click()",
     "page.getByRole('status').filter({ visible: true })",
