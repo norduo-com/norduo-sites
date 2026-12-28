@@ -93,7 +93,7 @@ export function Cards({ view, api }: { view: SubscriptionView; api: AdminApi }) 
       )}
       <button
         type="button"
-        className={`vs-btn vs-btn-lg w-full${view.cards.length > 0 ? 'vs-btn-sec' : ''}`}
+        className={`vs-btn vs-btn-lg w-full ${view.cards.length > 0 ? 'vs-btn-sec' : ''}`}
         disabled={opening}
         onClick={add}
       >
