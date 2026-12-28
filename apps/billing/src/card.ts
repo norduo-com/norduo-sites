@@ -146,7 +146,8 @@ const releaseCharge = (db: DrizzleD1Database, id: string) =>
 
 /**
  * Frees an owed charge that a try took and never finished (the tab was closed after the card
- * page started it). It counts as abandoned once no link of the client can still finish a try.
+ * page started it). It counts as abandoned once no link that existed when the try began can
+ * still finish it: a link minted later never started it, so it doesn't keep the charge held.
  * A charge the provider has taken over (see `tryStartedAt`) waits for the provider instead.
  */
 export const releaseAbandoned = (db: DrizzleD1Database, clientId: number, now = new Date()) =>
@@ -158,7 +159,30 @@ export const releaseAbandoned = (db: DrizzleD1Database, clientId: number, now = 
         eq(charges.clientId, clientId),
         eq(charges.status, 'pending'),
         isNotNull(charges.tryStartedAt),
-        sql`not exists (select 1 from card_links where client_id = ${clientId} and used_at is null and expires_at > ${now.toISOString()})`,
+        sql`not exists (
+          select 1 from card_links
+          where client_id = ${clientId} and used_at is null and expires_at > ${now.toISOString()}
+            and created_at <= ${charges.tryStartedAt}
+        )`,
+      ),
+    )
+    .run()
+
+/**
+ * Gives back the hold a try took when the card field turned the card down before anything was
+ * sent (a short CVC, a past expiry): the page starts again from the top, and a new try takes
+ * the hold again. Only a hold that a try of this link, or one before it, began can be given back.
+ */
+export const releaseHold = (db: DrizzleD1Database, clientId: number, linkId: string) =>
+  db
+    .update(charges)
+    .set({ status: 'failed', tryStartedAt: null })
+    .where(
+      and(
+        eq(charges.clientId, clientId),
+        eq(charges.status, 'pending'),
+        isNotNull(charges.tryStartedAt),
+        sql`exists (select 1 from card_links where id = ${linkId} and created_at <= ${charges.tryStartedAt})`,
       ),
     )
     .run()
