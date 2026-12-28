@@ -67,6 +67,7 @@ export { createImageRoute, mediaByIds, negotiateFormat } from './media'
 export { type Overview } from './overview'
 export { grantPreview, PREVIEW_PARAM, type PreviewGrant } from './preview'
 export { getPage, getSingleton, listPublished, pageHeaders } from './read'
+export { matchesRoute } from './route-match'
 export { guardRunMode, type RunMode, runMode } from './run-mode'
 export {
   createShareRoute,

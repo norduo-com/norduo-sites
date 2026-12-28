@@ -61,25 +61,37 @@ describe('lockedResponse', () => {
   const ask = (path: string, init?: RequestInit) =>
     lockedResponse(new Request(`https://example.com${path}`, init), page)
 
-  it.each(['/', '/en/about', '/sitemap.xml', '/llms.txt', '/vefstjornx', '/api/nothing'])(
-    'closes %s with a 503 that nothing may keep or index',
-    async (path) => {
-      const res = await ask(path)
-      expect(res?.status).toBe(503)
-      expect(res?.headers.get('content-type')).toBe('text/html; charset=utf-8')
-      expect(res?.headers.get('cache-control')).toBe('private, no-store')
-      expect(res?.headers.get('x-robots-tag')).toBe('noindex')
-      expect(res?.headers.get(LOCK_HEADER)).toBe('1')
-      expect(await res?.text()).toBe('<p>closed</p>')
-    },
-  )
+  it.each([
+    '/',
+    '/en/about',
+    '/sitemap.xml',
+    '/llms.txt',
+    '/vefstjornx',
+    '/vefstjorn%2Fx',
+    '/api/nothing',
+    '/__MANIFEST',
+    '/__manifest/',
+  ])('closes %s with a 503 that nothing may keep or index', async (path) => {
+    const res = await ask(path)
+    expect(res?.status).toBe(503)
+    expect(res?.headers.get('content-type')).toBe('text/html; charset=utf-8')
+    expect(res?.headers.get('cache-control')).toBe('private, no-store')
+    expect(res?.headers.get('x-robots-tag')).toBe('noindex')
+    expect(res?.headers.get(LOCK_HEADER)).toBe('1')
+    expect(await res?.text()).toBe('<p>closed</p>')
+  })
 
-  it.each(['/vefstjorn', '/vefstjorn/', '/vefstjorn/team/a', '/vefstjorn.data', '/__manifest'])(
-    'leaves %s open',
-    async (path) => {
-      expect(await ask(path)).toBeNull()
-    },
-  )
+  it.each([
+    '/vefstjorn',
+    '/vefstjorn/',
+    '/vefstjorn/team/a',
+    '/vefstjorn.data',
+    '/Vefstjorn',
+    '/%76efstjorn',
+    '/__manifest',
+  ])('leaves %s open', async (path) => {
+    expect(await ask(path)).toBeNull()
+  })
 
   it.each([
     ['/_.data', '/'],

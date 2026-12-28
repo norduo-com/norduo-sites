@@ -11,6 +11,7 @@ const lock = vi.hoisted(() => ({ locked: false, down: false }))
 vi.mock('@norduo/cms/server', async () => ({
   ...(await vi.importActual<object>('../../../packages/cms/src/server/run-mode')),
   ...(await vi.importActual<object>('../../../packages/cms/src/server/lock')),
+  ...(await vi.importActual<object>('../../../packages/cms/src/server/route-match')),
   siteState: () =>
     lock.down
       ? Promise.reject(new Error('D1 down'))
@@ -58,6 +59,13 @@ describe('cacheUrl', () => {
       key('https://berghald.is/__manifest?paths=%2F%2C%2Fen&version=abc'),
     )
   })
+
+  it.each(['/', '/en/about/', '/a%20b', '/a%2Fb', '/a%zz', '/a//b', '//a', '//a/b.data'])(
+    'keeps the origin, and the path %s as it came',
+    (path) => {
+      expect(key(`https://berghald.is${path}`)).toBe(`https://berghald.is${path}`)
+    },
+  )
 })
 
 describe('withPageCache', () => {
@@ -102,6 +110,31 @@ describe('withPageCache', () => {
       expect(await cached(undefined, 'https://berghald.is/')).toBe(true)
       expect(await cached('prod', 'https://berghald.is/')).toBe(true)
       expect(await cached('development', 'https://berghald.is/')).toBe(true)
+    })
+  })
+
+  describe('skip list', () => {
+    const stored = async (path: string) => {
+      const store = stubCaches()
+      const env = { ENVIRONMENT: 'production', CF_VERSION_METADATA: { id: 'd1' } } as unknown as Env
+      const waits: Promise<unknown>[] = []
+      const ctx = { waitUntil: (p: Promise<unknown>) => void waits.push(p) }
+      await withPageCache(new Request(`https://berghald.is${path}`), env, ctx, () =>
+        Promise.resolve(new Response('page')),
+      )
+      await Promise.all(waits)
+      return store.size === 1
+    }
+
+    it.each(['/vefstjorn', '/vefstjorn/team/a', '/Vefstjorn.data', '/api/x', '/API/x'])(
+      'does not cache %s',
+      async (path) => {
+        expect(await stored(path)).toBe(false)
+      },
+    )
+
+    it.each(['/vefstjornx', '/apix', '/verkefni/api'])('caches %s', async (path) => {
+      expect(await stored(path)).toBe(true)
     })
   })
 
