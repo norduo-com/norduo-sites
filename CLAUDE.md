@@ -23,6 +23,10 @@ pnpm check                              # lint + typecheck + unit tests + Pretti
 pnpm --filter <package> lint            # run on the package you touch as you go
 pnpm --filter berghald dev              # site at :5173, admin at /vefstjorn
 pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then the production-mode smoke (e2e-production/)
+pnpm --filter berghald e2e media.spec   # builds, then runs the named specs (bare `playwright test` runs the last build)
+pnpm --filter berghald e2e subscription --no-deps # the Áskrift spec; without --no-deps the whole suite runs first
+E2E_WORKERS=2 pnpm --filter berghald e2e media.spec # fewer Playwright workers on a busy machine (test:e2e reads it too)
+sh packages/config/awake.sh <command>   # keep the Mac awake for one package's test run (check and test:e2e already do)
 pnpm --filter @norduo/cms test:coverage # coverage report for the CMS (reported only, no threshold)
 pnpm --filter @norduo/mockup-kit test:e2e # the mock-up kit's in-page checker (pnpm check does not cover it)
 pnpm --filter berghald db:migrate:local

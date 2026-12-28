@@ -1,11 +1,10 @@
 import { expect, type Page, test } from '@playwright/test'
 
-/** The e2e D1 is shared by the projects of a run, so every name is one no other test uses. */
-const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
+import { expectSaved, saveButton, unique } from './admin'
 
 async function save(page: Page) {
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
 }
 
 test('every collection opens in Vefstjórn and saves a new item', async ({ page }) => {
@@ -18,7 +17,7 @@ test('every collection opens in Vefstjórn and saves a new item', async ({ page 
   await page.goto('/vefstjorn/services')
   await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(unique('Þjónusta'))
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
+  await saveButton(page).click()
   // A service needs at least one season.
   await expect(page.getByText('Þennan reit þarf að fylla út.', { exact: true })).toBeVisible()
   await page.getByRole('group', { name: 'Árstíðir', exact: true }).getByLabel('Vor').check()
