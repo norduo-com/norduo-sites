@@ -156,6 +156,9 @@ export const payScript = String.raw`(function () {
       clearTimeout(waiting)
     }
 
+    // The id of the hold this try took on the debt: null when the try is only a card check.
+    var hold = null
+
     post('card/start', choice)
       .then(function (started) {
         if (started.status !== 200) {
@@ -164,6 +167,7 @@ export const payScript = String.raw`(function () {
           location.reload()
           return null
         }
+        hold = started.body.hold || null
         return field.confirm(started.body.session, {
           onBank: function () {
             // The bank's window waits for the person, not for us.
@@ -176,8 +180,10 @@ export const payScript = String.raw`(function () {
         if (!reply) return
         if (reply.status === 'invalid') {
           stop()
-          // Nothing was sent: give the debt back, so the corrected try takes it again.
-          return post('card/release', { t: config.link }).then(
+          // Nothing was sent: give the debt back, so the corrected try takes it again. A try that
+          // took no hold has nothing to give back.
+          if (!hold) return setBusy(false)
+          return post('card/release', { t: config.link, hold: hold }).then(
             function () {
               setBusy(false)
             },

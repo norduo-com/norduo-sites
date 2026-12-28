@@ -93,11 +93,17 @@ async function owedCharge(db: DrizzleD1Database, clientId: number): Promise<Char
 }
 
 export type StartResult =
-  { status: 'started'; session: string; charging: boolean } | { status: 'unavailable' }
+  /** `hold` names the try's hold on the owed charge, and is null when the try took none. */
+  | { status: 'started'; session: string; charging: boolean; hold: string | null }
+  | { status: 'unavailable' }
+
+/** A charge that no try holds: what `tryStartedAt` and `tryId` say once a hold is over. */
+const NO_HOLD = { tryStartedAt: null, tryId: null } as const
 
 /**
  * Opens a try at the provider. When the card will be primary and money is owed, the try is
  * that payment, and the owed charge is marked pending so that a second try can't take it again.
+ * The hold carries the try's own id, which only that try can use to give it back.
  */
 export async function startTry(
   db: DrizzleD1Database,
@@ -109,13 +115,14 @@ export async function startTry(
   const due = dueOf(ctx)
   const charging = chargesNow(ctx) && willBePrimary(ctx, choice) && due.kind === 'owed'
   let charge: Charge | undefined
+  const hold = charging ? crypto.randomUUID() : null
   if (charging) {
     charge = await owedCharge(db, ctx.client.id)
     if (!charge) return { status: 'unavailable' }
     // Only one try gets the charge: the other sees it pending and is refused.
     const taken = await db
       .update(charges)
-      .set({ status: 'pending', tryStartedAt: new Date().toISOString() })
+      .set({ status: 'pending', tryStartedAt: new Date().toISOString(), tryId: hold })
       .where(and(eq(charges.id, charge.id), eq(charges.status, 'failed')))
       .run()
     if (taken.meta.changes !== 1) return { status: 'unavailable' }
@@ -127,7 +134,7 @@ export async function startTry(
       amountOre: charging ? due.payment.total : 0,
       customer: { name: ctx.client.name, email: link.email },
     })
-    return { status: 'started', session, charging }
+    return { status: 'started', session, charging, hold }
   } catch (error) {
     if (charge) await releaseCharge(db, charge.id)
     throw error
@@ -140,7 +147,7 @@ export const checkReference = (linkId: string) => `check_${linkId}`
 const releaseCharge = (db: DrizzleD1Database, id: string) =>
   db
     .update(charges)
-    .set({ status: 'failed', tryStartedAt: null })
+    .set({ status: 'failed', ...NO_HOLD })
     .where(and(eq(charges.id, id), eq(charges.status, 'pending')))
     .run()
 
@@ -153,7 +160,7 @@ const releaseCharge = (db: DrizzleD1Database, id: string) =>
 export const releaseAbandoned = (db: DrizzleD1Database, clientId: number, now = new Date()) =>
   db
     .update(charges)
-    .set({ status: 'failed', tryStartedAt: null })
+    .set({ status: 'failed', ...NO_HOLD })
     .where(
       and(
         eq(charges.clientId, clientId),
@@ -171,19 +178,16 @@ export const releaseAbandoned = (db: DrizzleD1Database, clientId: number, now = 
 /**
  * Gives back the hold a try took when the card field turned the card down before anything was
  * sent (a short CVC, a past expiry): the page starts again from the top, and a new try takes
- * the hold again. Only a hold that a try of this link, or one before it, began can be given back.
+ * the hold again. Only the try that took the hold can give it back: it names itself with the
+ * `hold` that `startTry` answered, so another tab's release, or a late or repeated one from an
+ * earlier try, finds a different id (or none) and frees nothing.
  */
-export const releaseHold = (db: DrizzleD1Database, clientId: number, linkId: string) =>
+export const releaseHold = (db: DrizzleD1Database, clientId: number, hold: string) =>
   db
     .update(charges)
-    .set({ status: 'failed', tryStartedAt: null })
+    .set({ status: 'failed', ...NO_HOLD })
     .where(
-      and(
-        eq(charges.clientId, clientId),
-        eq(charges.status, 'pending'),
-        isNotNull(charges.tryStartedAt),
-        sql`exists (select 1 from card_links where id = ${linkId} and created_at <= ${charges.tryStartedAt})`,
-      ),
+      and(eq(charges.clientId, clientId), eq(charges.status, 'pending'), eq(charges.tryId, hold)),
     )
     .run()
 
@@ -274,7 +278,7 @@ export async function finishTry(
     if (paying) {
       await db
         .update(charges)
-        .set({ providerOrderId: result.orderId, tryStartedAt: null })
+        .set({ providerOrderId: result.orderId, ...NO_HOLD })
         .where(and(eq(charges.id, paying.id), eq(charges.status, 'pending')))
     }
     return { status: 'done', done: { kind: 'pending' } }
@@ -350,7 +354,7 @@ export async function finishTry(
         .update(charges)
         .set({
           status: 'succeeded',
-          tryStartedAt: null,
+          ...NO_HOLD,
           paidAt: at,
           providerOrderId: result.orderId,
           paymentMethodId: cardId,
@@ -378,7 +382,7 @@ export async function finishTry(
     statements.push(
       db
         .update(charges)
-        .set({ status: 'failed', tryStartedAt: null, providerOrderId: result.orderId })
+        .set({ status: 'failed', ...NO_HOLD, providerOrderId: result.orderId })
         .where(eq(charges.id, paying.id)),
     )
     done = { kind: 'savedUnpaid', card: cardText(card), amountOre: paying.amountOre }

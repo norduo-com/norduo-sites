@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "8b92b0b2-04b3-496b-b00e-93ab5b769ba0",
+  "id": "fa046834-a37d-4848-be2d-1abcf57536e9",
   "prevId": "9425b93f-eafb-45f7-b009-c5fab175bd27",
   "tables": {
     "audit_log": {
@@ -220,6 +220,13 @@
         },
         "try_started_at": {
           "name": "try_started_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "try_id": {
+          "name": "try_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,
