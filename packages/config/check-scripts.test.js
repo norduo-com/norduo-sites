@@ -161,15 +161,22 @@ describe('exclusive.sh', { timeout: 60_000 }, () => {
 })
 
 describe('check.sh', () => {
+  // What `sysctl -n kern.sleeptime` prints on macOS. Zero is a Mac that never slept.
+  const sleptAt = (sec) => `echo '{ sec = ${String(sec)}, usec = 854683 } Mon Dec 28 2026'`
+  let sysctl
+
+  beforeEach(() => (sysctl = sleptAt(0)))
+
   async function checked(turboStatus, prettierStatus, ...args) {
     const log = join(root, 'log')
     const bin = stubs({
       turbo: `echo "turbo $*" >> "${log}"; exit ${String(turboStatus)}`,
       prettier: `echo "prettier $*" >> "${log}"; exit ${String(prettierStatus)}`,
+      sysctl,
     })
     env.PATH = `${bin}${delimiter}${env.PATH}`
-    const { status } = await run('sh', [check, ...args])
-    return { status, log: readFileSync(log, 'utf8').trim().split('\n') }
+    const { status, stderr } = await run('sh', [check, ...args])
+    return { status, stderr, log: readFileSync(log, 'utf8').trim().split('\n') }
   }
 
   it('runs the tasks and the Prettier check, passing arguments to turbo', async () => {
@@ -188,5 +195,26 @@ describe('check.sh', () => {
     const { status, log } = await checked(turbo, prettier)
     expect(status).toBe(1)
     expect(log).toHaveLength(2)
+  })
+
+  // A time far ahead stands for a sleep after the run started.
+  const during = 9_999_999_999
+
+  it('says a failed run slept, and to rerun it', async () => {
+    sysctl = sleptAt(during)
+    const { status, stderr } = await checked(1, 0)
+    expect(status).toBe(1)
+    expect(stderr).toContain('slept during this run')
+    expect(stderr).toContain('Rerun')
+  })
+
+  it.each([
+    ['the Mac last slept before it', 1, sleptAt(1)],
+    ['there is no sleep time, as on Linux', 1, 'exit 1'],
+    ['the run passed', 0, sleptAt(during)],
+  ])('says nothing about sleep when %s', async (_, turbo, stub) => {
+    sysctl = stub
+    const { stderr } = await checked(turbo, 0)
+    expect(stderr).toBe('')
   })
 })
