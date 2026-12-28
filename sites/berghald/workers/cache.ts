@@ -1,4 +1,4 @@
-import { lockedResponse, PREVIEW_PARAM, runMode, siteState } from '@norduo/cms/server'
+import { lockedResponse, matchesRoute, PREVIEW_PARAM, runMode, siteState } from '@norduo/cms/server'
 
 import { seasonOf } from '../app/seasons'
 import { lockedPage } from './locked'
@@ -17,7 +17,8 @@ import { lockedPage } from './locked'
  * answer is never stored, so lock and unlock both show on the next request.
  */
 
-const BYPASS = ['/vefstjorn', '/api/']
+/** Route patterns never cached: Vefstjórn and the API. */
+const BYPASS = ['vefstjorn/*', 'api/*']
 
 /**
  * Query params a cached response may depend on: React Router's own (`_routes` and `index` on
@@ -30,7 +31,9 @@ const KEPT_PARAMS = ['_routes', 'index', 'paths', 'version']
  * `?x=`) are dropped and the rest sorted, so they can't force a fresh render each time.
  */
 export function cacheUrl(url: URL): URL {
-  const out = new URL(url.pathname, url.origin)
+  // The path is set, not resolved against the origin, so it stays exactly as it came.
+  const out = new URL(url.origin)
+  out.pathname = url.pathname
   for (const [k, v] of url.searchParams) if (KEPT_PARAMS.includes(k)) out.searchParams.append(k, v)
   out.searchParams.sort()
   return out
@@ -115,7 +118,7 @@ export async function withPageCache(
   const cacheable =
     request.method === 'GET' &&
     runMode(env, request.url) === 'production' &&
-    !BYPASS.some((p) => url.pathname.startsWith(p))
+    !matchesRoute(url.pathname, BYPASS)
   if (!cacheable) return render(request)
   if (!state) return forBrowser(await render(request))
 
