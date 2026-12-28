@@ -4,6 +4,7 @@
   // Outside every package, so without this `--affected` would run no tests when it changes.
   "globalDependencies": [
     ".husky/commit-msg",
+    ".husky/post-checkout",
     ".husky/post-merge",
     ".husky/post-rewrite",
     ".husky/pre-commit",
@@ -43,7 +44,8 @@
       "outputs": [],
       "inputs": ["$TURBO_DEFAULT$", "!**/*.md"]
     },
-    // Its tests also read the root package.json (lint-staged) and turbo.json.
+    // Its tests also read the root package.json (lint-staged), turbo.json, Berghald's .dev.vars
+    // check (run by the session start hook), and a CMS file they lint with the CMS's own config.
     "@norduo/config#test": {
       "dependsOn": ["transit"],
       "outputs": [],
@@ -51,6 +53,10 @@
         "$TURBO_DEFAULT$",
         "$TURBO_ROOT$/package.json",
         "$TURBO_ROOT$/turbo.json",
+        "$TURBO_ROOT$/sites/berghald/scripts/check-dev-vars.sh",
+        "$TURBO_ROOT$/packages/cms/eslint.config.js",
+        "$TURBO_ROOT$/packages/cms/tsconfig.json",
+        "$TURBO_ROOT$/packages/cms/src/server/run-mode.ts",
         "!**/*.md"
       ]
     },
