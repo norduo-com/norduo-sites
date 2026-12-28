@@ -236,9 +236,11 @@ export async function collect(job: ChargingJob, charge: Charge) {
 
     // Nothing has been asked yet, and since then it has become one not to ask for. A new charge
     // is dropped. A retried one is owed all the same, so it stays failed; a cancellation or a
-    // missing card doesn't stop that, but a closed site does (reopening takes its own payment).
+    // missing card doesn't stop that, but a closed site does (reopening takes its own payment),
+    // and a pause stops an automatic try, not the client's own.
     const closed = sub.lockedOn !== null || sub.endedOn !== null
-    if (attempts.length === 0 && charge.retry && closed) {
+    const held = closed || (charge.retry?.try != null && sub.pausedOn !== null)
+    if (attempts.length === 0 && charge.retry && held) {
       await failed(job, charge, charge.paymentMethodId)
       return
     }

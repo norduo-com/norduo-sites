@@ -439,6 +439,22 @@ describe('a paused subscription that owes', () => {
     expect(payments()).toHaveLength(1)
     expect(billing.mailer.sent).toHaveLength(1)
   })
+
+  it('is not asked for a try that was taken up before the pause, which waits for its end', async () => {
+    await refused()
+    await billing.run()
+    failsOnce(billing.charges, 'createOrder')
+    expect(await billing.run('2027-03-13')).toMatchObject({ retried: 1, errors: 1 })
+    await billing.d1.prepare(`update subscriptions set paused_on = '2027-03-13'`).run()
+
+    await billing.run('2027-03-13', { minutes: 60 })
+    expect(payments()).toHaveLength(1)
+    expect(await charges()).toMatchObject([{ status: 'failed', retry: null }])
+    expect(await subscription()).toMatchObject({ failed_tries: 1 })
+
+    await billing.d1.prepare(`update subscriptions set paused_on = null`).run()
+    expect(await billing.run('2027-03-14')).toMatchObject({ retried: 1, refused: 1 })
+  })
 })
 
 describe('a retry and the webhook', () => {
