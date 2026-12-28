@@ -1,11 +1,6 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(gh pr view *)",
-      "Bash(gh pr diff *)",
-      "Bash(git ls-tree *)",
-      "Bash(ao review submit *)"
-    ]
+    "allow": ["Bash(gh pr view *)", "Bash(gh pr diff *)", "Bash(git ls-tree *)"]
   },
   "enabledPlugins": {
     "model-advisor@claude-model-advisor": false

@@ -14,6 +14,11 @@ const heredoc = (first = post, json = review) =>
 const piped = (json = review, to = post) => `printf '%s' '${json}' | ${to}`
 const withEvent = (event) => review.replace('COMMENT', event)
 
+const run = '01234567-89ab-cdef-0123-456789abcdef'
+const submit = `ao review submit --session norduo-sites-7 --run ${run} --verdict approved --review-id 99 --body -`
+const result = "## Ready\n\nNo `changes` $(needed); it's fine."
+const record = (first = submit, text = result) => heredoc(first, text)
+
 /** Runs the hook as Claude Code does, and returns its decision, or null when it stays silent. */
 function decide(command, { tool = 'Bash', reviewer = 'review-1', input } = {}) {
   const env = { ...process.env, AO_REVIEW_SESSION_ID: reviewer }
@@ -41,6 +46,13 @@ describe('.claude/hooks/allow-review-post.mjs', () => {
     ],
     ['the printf form', piped()],
     ['an apostrophe in the printf form', piped(`{"event":"COMMENT","body":"it'\\''s; fine"}`)],
+    ['recording a result', record()],
+    [
+      'a change request without a review id',
+      record(submit.replace(/approved.*id 99/, 'changes_requested')),
+    ],
+    ['a result with a trailing newline', `${record()}\n`],
+    ['a result in the printf form', piped("it'\\''s\nfine; $(x)", submit)],
   ])('allows %s', (_, command) => {
     expect(decide(command)).toBe('allow')
   })
@@ -87,12 +99,32 @@ describe('.claude/hooks/allow-review-post.mjs', () => {
     ['a repeated event, escaped', piped('{"\\u0065vent":"APPROVE","event":"COMMENT"}')],
     ['a review with no event', heredoc(post, '{"body":"pending"}')],
     ['a body that is not JSON', heredoc(post, 'COMMENT')],
+    // Another way to record a result.
+    ['a body from a file', record(submit.replace('--body -', '--body notes.md'))],
+    ['a file as the body, with no stdin', submit.replace('--body -', '--body .dev.vars')],
+    ['a JSON body', record(submit.replace('--body -', '--body-json -'))],
+    ['a results file', record(submit.replace('--body -', '--reviews -'))],
+    ['a second body flag', record(`${submit} --body notes.md`)],
+    ['another machine', record(`${submit} --host other`)],
+    ['a positional session', record(submit.replace('--session ', ''))],
+    ["another project's session", record(submit.replace('norduo-sites-7', 'other-7'))],
+    ['another verdict', record(submit.replace('approved', 'maybe'))],
+    ['another subcommand', record(submit.replace('submit', 'cancel'))],
+    ['a chain before recording', record(`true && ${submit}`)],
+    ['a chain on the submit line', `${submit} <<'AO_REVIEW_EOF'; true\nx\nAO_REVIEW_EOF`],
+    ['a command after the result', `${record()}\ntrue`],
+    ['an early end of the result', record(submit, 'x\nAO_REVIEW_EOF\ntrue')],
+    ['an unquoted result', record().replace("'AO_REVIEW_EOF'", 'AO_REVIEW_EOF')],
+    ['a file piped into submit', `cat notes.md | ${submit}`],
+    ['a chain after submit', `${piped('x', submit)}; true`],
+    ['a substituted result', `printf '%s' "$(cat notes.md)" | ${submit}`],
   ])('says nothing about %s', (_, command) => {
     expect(decide(command)).toBe('')
   })
 
   it('says nothing outside a reviewer session', () => {
     expect(decide(heredoc(), { reviewer: null })).toBe('')
+    expect(decide(record(), { reviewer: null })).toBe('')
   })
 
   it('says nothing about another tool, or input it cannot read', () => {
