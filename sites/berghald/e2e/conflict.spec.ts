@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { expectSaved, saveButton, saveStatus, unique } from './admin'
 
 const CONFLICT =
-  'Þessu var breytt annars staðar. Afritaðu það sem þú vilt halda og endurhlaðið síðunni.'
+  'Þessu var breytt annars staðar. Afritaðu það sem þú vilt halda og endurhladdu síðunni.'
 
 test('a save from a stale tab is refused, says so, and keeps what was typed', async ({ page }) => {
   const name = unique('Kranabíll')

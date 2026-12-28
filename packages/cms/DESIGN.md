@@ -257,6 +257,7 @@ Administrators (Stjórnandi) manage cards, frequency and cancelling. Editors (Ri
 - Do start a screen with `PageHead` and give it one solid button.
 - Do use `vs-` roles for colour and the shared tokens for spacing and radius.
 - Do put every string in the `vefstjorn` or `cms` namespace.
+- Do address the reader in the singular (“þú”): “Reyndu aftur”, never “Reynið aftur”. The heading “Athugið” is a set word.
 - Don't name a site, its fields or its colours in this package.
 - Don't add a control that does nothing yet.
 - Don't give resting cards borders or shadows, or make a tag look pressable.

@@ -1,4 +1,5 @@
 # After a pull or merge, install when pnpm-lock.yaml changed (see post-checkout).
-git diff --quiet ORIG_HEAD HEAD -- pnpm-lock.yaml 2>/dev/null || pnpm install --frozen-lockfile
+git diff --quiet ORIG_HEAD HEAD -- pnpm-lock.yaml 2>/dev/null || pnpm install --frozen-lockfile ||
+  echo 'Install failed, so packages may be out of date. Run: pnpm install --frozen-lockfile' >&2
 # A merge can add keys to .dev.vars.example; say so if this checkout's .dev.vars lacks them.
 if [ -f sites/berghald/.dev.vars ]; then sh sites/berghald/scripts/check-dev-vars.sh || true; fi

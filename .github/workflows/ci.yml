@@ -117,6 +117,10 @@ jobs:
           key: turbo-e2e-${{ github.sha }}
           restore-keys: turbo-e2e-
       - run: pnpm turbo run test:e2e ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+      # The mockup-kit's browser tests read a site's files too (see the check job). Also after a
+      # failed run above, which would otherwise hide theirs.
+      - if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        run: pnpm turbo run test:e2e --filter=@norduo/mockup-kit
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

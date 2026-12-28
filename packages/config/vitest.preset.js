@@ -9,5 +9,9 @@ export default {
     // Passing tests log expected errors, which bury a real failure's output.
     // `--silent=false` shows them.
     silent: 'passed-only',
+    // Failures and the summary only, so a failed `pnpm check` isn't cut off under a list of what
+    // passed. Vitest does this by itself for an agent, but turbo hides that from a task. CI keeps
+    // the default, with its annotations. `--reporter=default` shows everything.
+    ...(process.env.CI ? {} : { reporters: ['minimal'] }),
   },
 }

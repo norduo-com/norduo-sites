@@ -54,7 +54,8 @@ beforeEach(() => {
   // One line per install: the lockfile's lines joined.
   script(
     join(bin, 'pnpm'),
-    `tr '\\n' ' ' < pnpm-lock.yaml | sed 's/ $//' >> "${root}/installed"; echo >> "${root}/installed"`,
+    `[ -z "\${PNPM_FAILS:-}" ] || exit 1
+tr '\\n' ' ' < pnpm-lock.yaml | sed 's/ $//' >> "${root}/installed"; echo >> "${root}/installed"`,
   )
   // As husky runs them.
   for (const name of ['post-checkout', 'post-merge', 'post-rewrite']) {
@@ -89,21 +90,85 @@ function onMain(name, text) {
   installed()
 }
 
+/** Runs git where it may fail, and returns its status and output. */
+const tryGit = (args, extra = {}) =>
+  spawnSync('git', args, { cwd: repo, env: { ...env, ...extra }, encoding: 'utf8', timeout })
+
+/** A rebase that stops on a conflict in a.txt. The branch has a lockfile of its own. */
+function conflictingRebase() {
+  commit('pnpm-lock.yaml', 'base\ntopic\n')
+  commit('a.txt', 'topic\n')
+  onMain('a.txt', 'main\n')
+  expect(tryGit(['rebase', 'main']).status).not.toBe(0)
+}
+
 describe('after a rebase', () => {
-  it("installs the branch's own lockfile again when main did not change it", () => {
+  it("installs the branch's own lockfile when main did not change it", () => {
     commit('pnpm-lock.yaml', 'base\ntopic\n')
     commit('a.txt', 'a\n')
     onMain('b.txt', 'b\n')
     git('rebase', '-q', 'main')
-    // post-checkout installs main's when the rebase starts, then post-rewrite the branch's.
-    expect(installed()).toEqual(['base', 'base topic'])
+    expect(installed()).toEqual(['base topic'])
   })
 
-  it("installs main's new lockfile", () => {
+  it("installs main's new lockfile, once", () => {
     commit('a.txt', 'a\n')
     onMain('pnpm-lock.yaml', 'base\nmain\n')
     git('rebase', '-q', 'main')
-    expect(installed().at(-1)).toBe('base main')
+    expect(installed()).toEqual(['base main'])
+  })
+
+  it('installs at once when there is nothing to replay', () => {
+    onMain('pnpm-lock.yaml', 'base\nmain\n')
+    git('rebase', '-q', 'main')
+    expect(installed()).toEqual(['base main'])
+  })
+
+  // No hook runs on `--abort`, so nothing may have been installed before it.
+  it("keeps the branch's packages through a conflict and `--abort`", () => {
+    conflictingRebase()
+    git('rebase', '--abort')
+    expect(installed()).toEqual([])
+  })
+
+  it('installs after a conflict is resolved', () => {
+    conflictingRebase()
+    write('a.txt', 'both\n')
+    git('add', 'a.txt')
+    git('-c', 'core.editor=true', 'rebase', '--continue')
+    expect(installed()).toEqual(['base topic'])
+  })
+
+  it('installs when the last commit is skipped', () => {
+    commit('a.txt', 'topic\n')
+    git('switch', '-q', 'main')
+    commit('a.txt', 'main\n')
+    commit('pnpm-lock.yaml', 'base\nmain\n')
+    git('switch', '-q', 'topic')
+    installed()
+    expect(tryGit(['rebase', 'main']).status).not.toBe(0)
+    git('rebase', '--skip')
+    expect(installed()).toEqual(['base main'])
+  })
+
+  // What is installed then is not the rebased branch's, so there is nothing to keep.
+  it('installs when rebasing a branch that is not checked out', () => {
+    commit('a.txt', 'a\n')
+    onMain('b.txt', 'b\n')
+    git('switch', '-q', '-c', 'other', 'main')
+    commit('pnpm-lock.yaml', 'base\nother\n')
+    installed()
+    git('rebase', '-q', 'main', 'topic')
+    expect(installed().at(-1)).toBe('base')
+  })
+
+  // `--apply` says nothing about its commits at the checkout, so the base's are installed first.
+  it('installs the branch again after `git rebase --apply`', () => {
+    commit('pnpm-lock.yaml', 'base\ntopic\n')
+    commit('a.txt', 'a\n')
+    onMain('b.txt', 'b\n')
+    git('rebase', '-q', '--apply', 'main')
+    expect(installed()).toEqual(['base', 'base topic'])
   })
 
   it('does not install when no lockfile changed', () => {
@@ -117,6 +182,22 @@ describe('after a rebase', () => {
     commit('a.txt', 'a\n')
     write('pnpm-lock.yaml', 'base\namended\n')
     git('commit', '-q', '--amend', '--no-edit', '-a')
+    expect(installed()).toEqual([])
+  })
+})
+
+describe('a failed install', () => {
+  // Otherwise post-checkout's status becomes the status of the git command.
+  it.each([
+    ['post-checkout', ['switch', '-q', 'main']],
+    ['post-merge', ['merge', '-q', 'main']],
+    ['post-rewrite', ['rebase', '-q', 'main']],
+  ])('is printed by %s and fails nothing', (_, args) => {
+    commit('a.txt', 'a\n')
+    onMain('pnpm-lock.yaml', 'base\nmain\n')
+    const result = tryGit(args, { PNPM_FAILS: '1', GIT_MERGE_AUTOEDIT: 'no' })
+    expect(result.stderr).toContain('pnpm install --frozen-lockfile')
+    expect(result.status).toBe(0)
     expect(installed()).toEqual([])
   })
 })

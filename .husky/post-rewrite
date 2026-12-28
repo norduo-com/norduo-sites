@@ -1,10 +1,13 @@
-# After a rebase, install when the lockfile it ends on may not be the one installed. When the
-# rebase started, post-checkout installed the new base's packages, without this branch's own
-# changes. So compare with that base (the parent of the first replayed commit) as well as with
-# the old head. $1 is "rebase" or "amend"; stdin lists "<old> <new>" for each replayed commit.
+# After a rebase, install when the lockfile it ends on may not be the one installed. That is the
+# old head's (post-checkout skips the install at the start), except with `git rebase --apply`,
+# where post-checkout installed the new base's, without this branch's own changes. So compare
+# with that base (the parent of the first replayed commit) as well as with the old head.
+# $1 is "rebase" or "amend"; stdin lists "<old> <new>" for each replayed commit, dropped and
+# skipped ones too.
 [ "$1" = rebase ] || exit 0
 read -r _ first _ || exit 0
 if ! git diff --quiet ORIG_HEAD HEAD -- pnpm-lock.yaml 2>/dev/null ||
   ! git diff --quiet "$first^" HEAD -- pnpm-lock.yaml 2>/dev/null; then
-  pnpm install --frozen-lockfile
+  pnpm install --frozen-lockfile ||
+    echo 'Install failed, so packages may be out of date. Run: pnpm install --frozen-lockfile' >&2
 fi
