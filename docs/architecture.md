@@ -9,7 +9,8 @@ The CMS (Vefstjórn) is a shared package so future client sites can reuse it. Ea
 ```
 /
 ├─ apps/
-│  └─ billing/      # Norduo's billing Worker: its own D1, reached only by service binding
+│  ├─ billing/      # Norduo's billing Worker: its own D1, reached only by service binding
+│  └─ super-admin/  # admin.norduo.com: a static app in front of billing's admin routes
 ├─ packages/
 │  ├─ cms/          # Vefstjórn: admin UI (React), Hono API routes, generic D1 schema (Drizzle)
 │  ├─ ui/           # shared components, Tailwind preset, spacing tokens
@@ -107,6 +108,7 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 - **Card page:** "Bæta við korti" asks billing for a link signed with `LINK_SECRET` (15 minutes, one row in `card_links`, used up by the save that stores a card, never by a declined try). The page talks to the payment provider only through `CardGateway` (`src/gateway.ts`): the fake one stands in until #226. The card, its consent (time, card, terms version, hash of the text, user, IP) and, when the new primary card is to pay what is owed, that payment are written in one batch. A card number never reaches billing.
 - It is the only place client, payment and user-role data lives, so it works everything out: amounts, dunning dates and who is an administrator. The CMS passes on the address Cloudflare Access signed in and shows the answer (`packages/cms/src/subscription.ts` is the contract). Editors don't get Áskrift.
 - Opening Vefstjórn tells billing the user was seen (`client_users.last_seen_at`).
+- The super admin (`apps/super-admin`) serves a static app and passes `/api/*` to billing's `Admin` entrypoint. Billing checks the Cloudflare Access token on every one of those requests itself, so a binding alone reads nothing: site Workers bind to billing too. The default entrypoint has no admin routes. Read only so far.
 - Money is integers in øre. `invoices`, `consents` and `audit_log` are append-only: `src/db/append.ts` is their one writer and only inserts.
 - **Nothing of it is deployed yet**, so no site's `wrangler.jsonc` has the binding and no live or preview site shows Áskrift. Local dev and e2e add it (`vite.config.ts`). Turning it on: `docs/ops.md`, Billing.
 
