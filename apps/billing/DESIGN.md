@@ -2,7 +2,7 @@
 
 How Norduo's own surfaces look: the super admin (admin.norduo.com), the card page and terms page (pay.norduo.com), the billing emails and the invoice PDF. Written from the private prototype and email designs (both kept outside this repo).
 
-- **Built so far:** the card page and the terms page ([#202](https://github.com/norduo-com/norduo-sites/issues/202), `src/pay`), against a fake card provider. The super admin, the emails and the invoice PDF are not built.
+- **Built so far:** the card page and the terms page ([#202](https://github.com/norduo-com/norduo-sites/issues/202), `src/pay`), and the receipt email and the invoice PDF ([#204](https://github.com/norduo-com/norduo-sites/issues/204), `src/documents`), against a fake card provider. The super admin and the other emails are not built.
 - **The prototype is normative for the look; the [billing PRD](https://github.com/norduo-com/norduo-sites/issues/194) is normative for behaviour.** Where they disagree, see [Known differences](#known-differences).
 - The client's side of billing is Vefstjórn › Áskrift, specified in [`packages/cms/DESIGN.md`](../../packages/cms/DESIGN.md). It wears the site's colours, not these.
 - The invite email is the exception below: it wears the site's brand.
@@ -45,7 +45,7 @@ Text must reach 4.5:1. `muted` does on `card` and only just on `bg`, so don't se
 
 ## 3. Typography
 
-**Bricolage Grotesque** (variable, weights 300–800), falling back to `ui-sans-serif, system-ui, sans-serif`. Self-host it with `@fontsource`: the card page loads nothing from a font CDN. Icelandic letters must render in it. Base `line-height: 1.45` (card page 1.5, terms 1.6), antialiased.
+The emails and the invoice PDF are set in **Inter**: the approved pictures use it, and where they and their HTML differ the picture wins ([#222](https://github.com/norduo-com/norduo-sites/issues/222)). The web surfaces use **Bricolage Grotesque** (variable, weights 300–800), falling back to `ui-sans-serif, system-ui, sans-serif`. Self-host it with `@fontsource`: the card page loads nothing from a font CDN. Icelandic letters must render in it. Base `line-height: 1.45` (card page 1.5, terms 1.6), antialiased.
 
 | Role                     | Size / weight / tracking                             |
 | ------------------------ | ---------------------------------------------------- |
@@ -234,7 +234,7 @@ In the site's brand, from the site's side: a band in the site's colour with its 
 
 ### Building them
 
-- Tables and inline CSS; no flex, grid, classes or SVG. Logos are PNGs hosted by us, with `alt` text.
+- Tables and inline CSS; no flex, grid, classes or SVG. Logos and icons are PNGs with `alt` text, sent inside the email (`cid:`), so nothing has to be hosted.
 - Glows, gradients, shadows and round corners are extras: the email must read without them (Outlook draws none or few).
 - The web font usually won't load; check the layout in the system fallback.
 - One fluid column: the card's side padding drops from 40px to 20px on a phone, and the button may go full width.
@@ -302,6 +302,17 @@ Card page, built from the approved states ([#221](https://github.com/norduo-com/
 | "Reyna annað kort" after "saved but payment failed"                    | Only the way back: the link is used up by the save, and a new one comes from Áskrift                                                                                    |
 | Closed by Norduo, opened without payment, reactivation                 | Not built: billing has no manual lock or "opened without payment" yet (super admin, [#213](https://github.com/norduo-com/norduo-sites/issues/213)), and no reactivation |
 | Receipt wording on Áskrift's "Greiðsla tókst."                         | "Greiðsla tókst." alone, for the same reason                                                                                                                            |
+
+Receipt and invoice PDF, built from the approved designs ([#204](https://github.com/norduo-com/norduo-sites/issues/204)):
+
+| Design                                              | Build                                                                                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| The third box on the PDF is a transaction number    | "Tilvísun", the provider's order id: the only reference the PRD keeps. A long one takes two lines                                           |
+| "Sækja reikning" downloads the invoice              | Opens Vefstjórn › Áskrift, where downloads arrive with [#209](https://github.com/norduo-com/norduo-sites/issues/209). The PDF is attached   |
+| The client's site is named, with links to Vefstjórn | Only when billing knows the site's address (`clients.domain`, which nothing sets yet): otherwise no site name and no links                  |
+| "Next payment" is always there                      | Left out while the client is paused, cancelled or without a card                                                                            |
+| Blurred glows on the PDF                            | The same gradients without the blur                                                                                                         |
+| Not drawn                                           | A total of 0 says nothing was charged. The footer's company lines come from the `SELLER` setting; the VAT note and tagline are the design's |
 
 Prototype and PRD:
 

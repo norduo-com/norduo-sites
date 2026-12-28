@@ -87,6 +87,40 @@ The fake card field lists its test cards under the form: `4242 4242 4242 4242` i
 
 Billing's public side and its private side are two entrypoints of one Worker: the default one serves only the card page (`src/pay`), and Áskrift's routes are in `Internal`, which only a service binding that names it can reach (`apps/billing/src/index.ts`). The card page's address, secret and provider are billing's `PAY_BASE_URL` (var), `LINK_SECRET` (secret) and `GATEWAY` (var); with no `LINK_SECRET` or `GATEWAY` the button and the page refuse, so nothing works by accident.
 
+### Daily charge
+
+At 07:00 in Copenhagen billing's Cron Trigger charges what is due (primary card, then backups), invoices every paid charge that has no invoice (the card page's too), stores each PDF in R2 (`invoices/{year}/{number}.pdf`) and sends the receipt (`apps/billing/src/job`). Cron counts in UTC, so it starts at 05:00 and 06:00 and does nothing at the one that isn't 7 there. Every step is found again from D1, so a run that stopped is finished by the next one and running it twice changes nothing.
+
+**It is a dry run unless `DAILY_CHARGE` is `live`** (or `fake`, local only)**:** it logs what it would do and writes, charges and sends nothing. Its log lines start `daily-charge` and carry ids only; `daily-charge done` counts what happened. A run in which a step failed shows as a failed cron invocation.
+
+| Setting              | Kind                 | What                                                                                    |
+| -------------------- | -------------------- | --------------------------------------------------------------------------------------- |
+| `DAILY_CHARGE`       | var                  | `live` to charge and send; `fake` does it with the fake provider, for local runs        |
+| `GATEWAY`            | var                  | `revolut` for a live run. With `revolut` the card page stays closed until #226          |
+| `REVOLUT_API_URL`    | var                  | `https://merchant.revolut.com` or `https://sandbox-merchant.revolut.com`                |
+| `REVOLUT_SECRET_KEY` | secret               | Merchant API secret key                                                                 |
+| `SELLER`             | secret               | Who invoices are from: `{"name", "careOf"?, "address", "cvr", "email", "website"}` JSON |
+| `EMAIL`              | `send_email` binding | Cloudflare Email Service. Never add `"remote": true`: local runs would send real mail   |
+| `INVOICES`           | R2 binding           | The invoice PDFs                                                                        |
+
+A live run that lacks one of these fails before charging anything. Receipts say `[PRÓFUN]` in the subject unless the provider is Revolut's production address.
+
+**If something sticks:**
+
+- A charge left `pending` is waiting for the provider; each run looks it up again. After two days the run fails and logs `daily-charge stuck`: check the order in Revolut. No other card is tried while its payment may still go through.
+- A charge every card refused is `failed`, and the subscription has `failed_since`. Trying again is [#206](https://github.com/norduo-com/norduo-sites/issues/206).
+- `email outcome unknown` means a receipt may or may not have gone (its `emails_sent` row has neither `sent_at` nor `error`). It is never resent by itself. To send it again: `update emails_sent set error = 'resend' where key = 'receipt:<number>'`.
+- A client without a card stays due and is charged one period per run once a card is saved.
+
+**Run it locally** (nothing leaves the machine but the exchange-rate lookup; emails are written to files and listed in the log), from `apps/billing`:
+
+```sh
+npx wrangler d1 migrations apply norduo-billing --local
+npx wrangler dev --var DAILY_CHARGE:fake --var 'SELLER:{"name":"Test ApS","address":"Testgade 1","cvr":"00000000","email":"hi@example.com","website":"example.com"}'
+# time is in milliseconds and must be 07:00 in Copenhagen; this is 10 March 2027
+curl "http://localhost:8787/cdn-cgi/handler/scheduled?time=1804658400000"
+```
+
 **Before billing goes live** (owner, in this order):
 
 1. Turn on Workers Paid ([#199](https://github.com/norduo-com/norduo-sites/issues/199)).
@@ -102,6 +136,7 @@ Billing's public side and its private side are two entrypoints of one Worker: th
 
 5. Make billing's CI token (deploy guard, step 4), then give CI a billing deploy: a job of its own on the protected environment that runs `pnpm --filter @norduo/billing test`, the migrations and `wrangler deploy`. Run the test in that job: the check job only tests what a push touched, so it can miss an unapproved migration from an earlier push. Don't add a `deploy` script (`src/config.test.ts` forbids one): **Deploy sites** runs every package's `deploy`.
 6. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
+7. For the [daily charge](#daily-charge): create the invoice bucket and lock it for six years (`npx wrangler r2 bucket create norduo-billing-invoices --jurisdiction eu`, then `npx wrangler r2 bucket lock add norduo-billing-invoices invoices invoices/ --retention-days 2192 --jurisdiction eu`, and add `"jurisdiction": "eu"` to the binding), turn on sending for `norduo.com` (`npx wrangler email sending enable norduo.com`), and set the settings in the table. The bucket must exist before the first deploy. Leave `DAILY_CHARGE` unset until a dry run's log and a charge in Revolut's sandbox look right.
 
 ### Deploy guard
 
