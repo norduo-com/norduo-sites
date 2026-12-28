@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
+import { crc32 } from 'node:zlib'
 
 import { SEED_EDITOR, type SeedState } from '@norduo/billing/seed'
 import type { SubscriptionView } from '@norduo/cms/subscription'
@@ -442,8 +442,26 @@ test.describe('invoices as files', () => {
 
   async function downloaded(page: Page, press: () => Promise<unknown>) {
     const [download] = await Promise.all([page.waitForEvent('download'), press()])
-    const path = await download.path()
-    return { name: download.suggestedFilename(), path, bytes: await readFile(path) }
+    return { name: download.suggestedFilename(), bytes: await readFile(await download.path()) }
+  }
+
+  /**
+   * The files of a ZIP stored without compression, each checked against its checksum. CI's
+   * Playwright image has no `unzip`.
+   */
+  function zipFiles(zip: Buffer) {
+    const end = zip.length - 22
+    let at = zip.readUInt32LE(end + 16)
+    return Array.from({ length: zip.readUInt16LE(end + 10) }, () => {
+      const nameLength = zip.readUInt16LE(at + 28)
+      const name = zip.subarray(at + 46, at + 46 + nameLength).toString()
+      const local = zip.readUInt32LE(at + 42)
+      const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28)
+      const bytes = zip.subarray(start, start + zip.readUInt32LE(at + 20))
+      expect(crc32(bytes), name).toBe(zip.readUInt32LE(at + 16))
+      at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32)
+      return { name, bytes }
+    })
   }
 
   test('an invoice downloads as a PDF, and all of them as a ZIP', async ({ page }) => {
@@ -457,10 +475,9 @@ test.describe('invoices as files', () => {
 
     const zip = await downloaded(page, () => zipButton(page).click())
     expect(zip.name).toBe('reikningar-norduo.zip')
-    expect(zip.bytes.subarray(0, 4).toString('latin1')).toBe('PK\u0003\u0004')
-    // The system's unzip checks every checksum; the end record says how many files there are.
-    execFileSync('unzip', ['-tqq', zip.path])
-    expect(zip.bytes.readUInt16LE(zip.bytes.length - 12)).toBe(3)
+    const files = zipFiles(zip.bytes)
+    expect(files).toHaveLength(3)
+    expect(files.find((file) => file.name === pdf.name)?.bytes).toEqual(pdf.bytes)
     await expect(history(page).getByRole('alert')).toHaveCount(0)
   })
 
