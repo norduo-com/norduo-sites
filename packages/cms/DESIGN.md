@@ -211,7 +211,7 @@ Only shown when there are any. One row each: a 42px icon tile, title and explana
 
 ### History
 
-A table: invoice number, date, period, amount, Revolut reference, status (`ok` paid, `danger` failed) and "PDF" on paid rows (credit notes have no PDF yet). The card's head has "Sækja allar (ZIP)", busy while the file arrives; a download that fails says so under the head. Twelve rows at first, then "Sýna eldri" adds twelve; the ZIP has every invoice whatever is shown. `?invoice={number}` on the screen's address downloads that invoice (the receipt email links to it). Where the card is under 36rem the rows are stacked. Empty before the first charge.
+A table: invoice number, date, period, amount, Revolut reference, status (`ok` paid, `danger` failed) and "PDF" on paid rows (credit notes have no PDF yet). The card's head has "Sækja allar (ZIP)", busy while the file arrives; a download that fails says so under the head. Twelve rows at first, then "Sýna eldri" adds twelve; the ZIP has every invoice whatever is shown. `?invoice={number}` on the screen's address downloads that invoice (the receipt email links to it). Where the card is under 32rem the rows are stacked. Empty before the first charge.
 
 ### Cards
 

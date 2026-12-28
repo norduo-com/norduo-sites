@@ -62,7 +62,8 @@ function useDownload(api: AdminApi) {
       setBusy(which)
       setFailed(false)
       void (which === ZIP ? api.invoiceZip() : api.invoicePdf(which))
-        .then(save, () => {
+        .then(save)
+        .catch(() => {
           setFailed(true)
         })
         .finally(() => {

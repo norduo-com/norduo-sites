@@ -154,6 +154,7 @@ describe('a client’s invoices', () => {
   it('reads the ZIP from R2 as it is downloaded, one PDF at a time', async () => {
     let gets = 0
     const counted = {
+      head: (key: string) => billing.bucket.head(key),
       get: (key: string) => {
         gets += 1
         return billing.bucket.get(key)
@@ -171,8 +172,28 @@ describe('a client’s invoices', () => {
   })
 })
 
+const seller = JSON.stringify(testSeller)
+
+// Comes before the block that forgets the receipts: here the job has sent them all.
+describe('a PDF lost after it was stored', () => {
+  it('is reported, never built again from today’s details', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const original = await stored('2027-0003')
+    await billing.bucket.delete(invoiceKey('2027-0003'))
+    const res = await ask(`/sites/${A.site}/invoices/2027-0003`, { user: A.admin, seller })
+    expect(res.status).toBe(404)
+    expect(error).toHaveBeenCalledWith('invoice pdf lost', '2027-0003')
+    expect((await ask(`/sites/${A.site}/invoices.zip`, { user: A.admin, seller })).status).toBe(500)
+    expect(await billing.bucket.head(invoiceKey('2027-0003'))).toBeNull()
+    await billing.bucket.put(invoiceKey('2027-0003'), original)
+  })
+})
+
 describe('a PDF that was never stored', () => {
-  const seller = JSON.stringify(testSeller)
+  // As it is between the job writing an invoice and turning to its receipt.
+  beforeAll(async () => {
+    await sql('delete from emails_sent')
+  })
 
   it('is built and stored when first asked for', async () => {
     await billing.bucket.delete(invoiceKey('2027-0001'))
@@ -190,13 +211,12 @@ describe('a PDF that was never stored', () => {
     expect(zip.read('reikningur-2027-0003.pdf')).toEqual(await stored('2027-0003'))
   })
 
-  it('breaks off the ZIP rather than leave an invoice out', async () => {
+  it('answers with an error rather than a ZIP with an invoice left out', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     await billing.bucket.delete(invoiceKey('2027-0003'))
     // Without a seller nothing can be built.
     expect((await ask(`/sites/${A.site}/invoices/2027-0003`, { user: A.admin })).status).toBe(404)
-    const res = await ask(`/sites/${A.site}/invoices.zip`, { user: A.admin })
-    await expect(res.arrayBuffer()).rejects.toThrow('2027-0003 has no PDF')
+    expect((await ask(`/sites/${A.site}/invoices.zip`, { user: A.admin })).status).toBe(500)
     await ask(`/sites/${A.site}/invoices/2027-0003`, { user: A.admin, seller })
   })
 

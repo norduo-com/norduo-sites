@@ -158,7 +158,8 @@ export function seedSql(state: SeedState, siteId: string, today: string): string
         created_at: at(start),
       }
       rows.push(
-        // The charge behind the invoice: its PDF is built from both when first downloaded.
+        // The charge behind the invoice: its PDF is built from both when first downloaded, as long
+        // as there is no receipt row.
         insert('charges', {
           ...paid,
           id: charge,
@@ -173,15 +174,6 @@ export function seedSql(state: SeedState, siteId: string, today: string): string
           charge_id: charge,
           kind: 'invoice',
           issued_on: start,
-        }),
-        // Sent already, so a local run of the daily job sends nothing for it.
-        insert('emails_sent', {
-          client_id: 1,
-          key: `receipt:${start.slice(0, 4)}-${String(number).padStart(4, '0')}`,
-          kind: 'receipt',
-          recipient: SEED_BILLING_EMAIL,
-          created_at: at(start),
-          sent_at: at(start),
         }),
       )
     }
