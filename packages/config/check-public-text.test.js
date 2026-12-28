@@ -135,8 +135,12 @@ describe('.claude/hooks/check-public-text.mjs', { timeout: 60_000 }, () => {
     expect(reason).not.toMatch(/zyxa|000111/i)
   })
 
-  it('refuses a listed string in a title read from a file', () => {
-    const reason = refusal('gh issue edit 1 --title "$(cat bad-title.txt)"')
+  it.each([
+    'gh issue edit 1 --title "$(cat bad-title.txt)"',
+    'gh issue edit 1 --title="$(cat bad-title.txt)"',
+    'gh issue edit 1 -t"$(cat bad-title.txt)"',
+  ])('refuses a listed string in a title read from a file: %s', (command) => {
+    const reason = refusal(command)
     expect(reason).toContain('bad-title.txt:1')
     expect(reason).not.toMatch(/zyxa/i)
   })
@@ -161,6 +165,12 @@ describe('.claude/hooks/check-public-text.mjs', { timeout: 60_000 }, () => {
     ['a file left in its folder', '(cd sub); gh pr comment 1 -F only-here.md', 'there is no file'],
     ['a variable as the title', 'gh pr edit 1 --title "$TITLE"', "variable or command can't"],
     ['a command as the title', 'gh pr edit 1 --title "v $(date)"', "variable or command can't"],
+    [
+      'a command attached to -t',
+      'gh pr edit 1 -t"$(date)" -F body.md',
+      "variable or command can't",
+    ],
+    ['text around a file', 'gh pr edit 1 -t "v $(cat title.txt)"', "variable or command can't"],
     [
       'a heredoc written in the same command',
       'cat > body.md <<EOF\ntext\nEOF\ngh pr comment 1 -F body.md',

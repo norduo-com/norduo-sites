@@ -12,7 +12,7 @@ const known = new Map([
  * The commands of `source` in the order they would run, as `{ words, writes }` (`writes` are the
  * words output is redirected to), with 'open' and 'close' around each subshell. A word is
  * `{ text, dynamic, catOf }`: `dynamic` when part of it is only known once the shell runs it, and
- * `catOf` the file's word when all of it is `$(cat <file>)`.
+ * `catOf` the file's word when the value ends with `$(cat <file>)`: all of it when `text` is `$()`.
  */
 export function shellCommands(source) {
   const found = []
@@ -71,14 +71,13 @@ export function shellCommands(source) {
       command = { words: [], writes: [] }
     }
 
+    /** `$()` stands in the word's text for what the shell would put there. */
     function substitution(closing) {
-      add('')
-      const alone = !word.text && !word.dynamic
+      add('$()')
+      word.dynamic = true
       const [first, ...more] = subshell(closing)
       const [program, file, ...others] = first?.words ?? []
-      word.dynamic = true
-      if (alone && !more.length && program?.text === 'cat' && file && !others.length)
-        word.catOf = file
+      if (!more.length && program?.text === 'cat' && file && !others.length) word.catOf = file
     }
 
     function dollar(inQuotes) {
@@ -86,7 +85,7 @@ export function shellCommands(source) {
       if (ansi) {
         add(ansi[1].replace(/\\([^])/g, (_, c) => ({ n: '\n', t: '\t' })[c] ?? c))
       } else if (take(/\$\(\([^]*?\)\)/y)) {
-        add('')
+        add('$()')
         word.dynamic = true
       } else if (take(/\$\(/y)) {
         substitution(')')

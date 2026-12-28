@@ -103,7 +103,7 @@ function problems(command, startFolder) {
         return `${flag} -: standard input isn't checked. Write the text to a file first.`
       return checkFile(flag, value)
     }
-    if (value?.catOf) return checkFile(flag, value.catOf)
+    if (value?.text === '$()' && value.catOf) return checkFile(flag, value.catOf)
     if (!value || value.dynamic)
       return `${flag}: a variable or command can't be checked. Write the title itself, or "$(cat <file>)".`
     if (check(['-'], value.text).status === 0) return null
