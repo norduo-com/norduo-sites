@@ -23,6 +23,16 @@ Every deploy and PR preview compares these names with the secrets the site needs
 - **URL of a PR's preview**, from its branch (quote the URL: zsh treats `?` as a glob):
   `gh api "repos/norduo-com/norduo-sites/deployments?ref=<branch>" --jq '.[0].statuses_url' | xargs gh api --jq '.[0].environment_url'`
 
+## CI
+
+**One failed job's log while other jobs still run.** The job id ends its link in `gh pr checks <n>` (`…/job/<id>`):
+
+```sh
+gh api --allow-escape-sequences repos/norduo-com/norduo-sites/actions/jobs/<id>/logs > <file>
+```
+
+Then search the file for `##[error]` and `FAIL`.
+
 ## Logs
 
 - **Why a request failed, after the fact:** Cloudflare dashboard → Workers & Pages → `berghald` → Logs. Observability is on, so every `console.warn` is kept, e.g. `media upload refused { route, error, status }`.
@@ -70,8 +80,8 @@ The data is made up. The seed replaces everything, and only works on a local dat
 
 1. Turn on Workers Paid ([#199](https://github.com/norduo-com/norduo-sites/issues/199)).
 2. Create the database: `npx wrangler d1 create norduo-billing --jurisdiction eu`, and put its id in `apps/billing/wrangler.jsonc` in place of the zeros.
-3. Give `apps/billing` a `deploy` script (migrations, then `wrangler deploy`) behind the protected environment ([#216](https://github.com/norduo-com/norduo-sites/issues/216)), and change the test in `src/config.test.ts` that forbids one. CI's deploy job runs every package's `deploy`.
-4. Deploy billing once. **Only then** add the binding to the site, or the site's deploy fails:
+3. Do steps 1–3 and 5 of the [deploy guard](#deploy-guard).
+4. Deploy billing once by hand. On an up-to-date `main` with no local changes, run `pnpm --filter @norduo/billing test` (nothing else checks the migrations on this path), then from `apps/billing`: `npx wrangler d1 migrations apply norduo-billing --remote`, then `npx wrangler deploy`. **Only then** add the binding to the site, or the site's deploy fails:
 
    ```jsonc
    "services": [{ "binding": "BILLING", "service": "norduo-billing" }],
@@ -79,7 +89,35 @@ The data is made up. The seed replaces everything, and only works on a local dat
 
    Add it to the top level of `sites/<name>/wrangler.jsonc`. PR previews stay without it unless a preview billing Worker is made.
 
-5. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
+5. Make billing's CI token (deploy guard, step 4), then give CI a billing deploy: a job of its own on the protected environment that runs `pnpm --filter @norduo/billing test`, the migrations and `wrangler deploy`. Run the test in that job: the check job only tests what a push touched, so it can miss an unapproved migration from an earlier push. Don't add a `deploy` script (`src/config.test.ts` forbids one): **Deploy sites** runs every package's `deploy`.
+6. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
+
+### Deploy guard
+
+The repo asks for the owner's review and checks billing's migrations. A ruleset on `main` requires the CI checks, so a failing migration check blocks the merge. It does not require code-owner review yet.
+
+- **Review:** `.github/CODEOWNERS` asks the owner to review a PR that touches `apps/billing`. GitHub never asks a PR's own author, so a PR opened from the owner's account gets no request.
+- **Migrations:** [destructive ones](#destructive-migrations) fail CI until approved.
+
+**Owner steps** (GitHub and Cloudflare settings):
+
+1. Have agents open PRs from their own GitHub account or App, not yours.
+2. After step 1, in the `main` ruleset (Settings → Rules → Rulesets), turn on "Require a pull request before merging" with "Require review from Code Owners". Before step 1 you couldn't approve your own PRs.
+3. Protect the environment billing will deploy from. `production` exists without protection, and **Deploy sites** runs in it, so a required reviewer there holds every site deploy too. To hold only billing, create `billing-production` instead. Either way: yourself as required reviewer, "Prevent self-review" off, deployment branches `main` only. Create it before a workflow names it: GitHub creates a missing environment with no protection.
+4. Once `norduo-billing` exists: Cloudflare → Manage account → Account API tokens, a token with the Workers Editor role on `norduo-billing` only, plus D1 write. Save it in that environment as `CLOUDFLARE_API_TOKEN` (under another name if the environment is `production`, which holds the sites' token).
+5. Narrow the tokens in `production` and `preview` so they can't deploy `norduo-billing` or write its database. `preview` matters most: any branch of this repo can use it. Berghald's custom domain may not work with a token limited to one Worker, so keep the old token until a deploy passes with the new one.
+
+In step 4, see whether D1 write can be limited to one database. If it can't, every token that runs migrations can also write billing's data. Cloudflare's docs name no D1 permission that allows migrations but no other SQL, so a token only limits where CI writes, and the check below limits what a migration does.
+
+### Destructive migrations
+
+`apps/billing/src/migrations.test.ts`, part of `pnpm check` and CI, fails when a billing migration says `DROP` or `DELETE`, in any case. Comments, strings, quoted names and a foreign key's `ON DELETE no action` or `restrict` don't count. drizzle-kit writes a `DROP TABLE` when it rebuilds a table to change a column, so read the SQL. It looks for those two words only: an `UPDATE`, `REPLACE INTO` or `INSERT OR REPLACE` that loses data passes. Other ways to lose data are not checked, and neither are `packages/cms` migrations.
+
+**To approve one** (owner only; an agent never does): read the migration, then add the approval line from the failed run to `apps/billing/approved-destructive-migrations.txt` on the PR's branch (GitHub's web editor will do). Or, from `apps/billing`: `shasum -a 256 migrations/<file>.sql >> approved-destructive-migrations.txt`. It covers that file's exact content, so any change needs a new line. Nothing stops a PR from adding the line itself until the ruleset requires code-owner review ([deploy guard](#deploy-guard), step 2).
+
+## Admin screenshots
+
+`pnpm --filter berghald screenshots:admin` pictures Vefstjórn's screens and every Áskrift state, at desktop and phone width, to compare side by side with the prototype. It builds the site and serves it as the e2e tests do (fresh local data from the fixtures, needs `.dev.vars`), writes PNGs to a new folder outside the repo and prints its path. They never go into the repo or a PR. It shares the e2e run's port and local data, so don't run both at once in one checkout. A screen or state it misses is one more test in `sites/berghald/e2e-screenshots/admin.spec.ts`.
 
 ## Uptime and alerts
 
@@ -245,11 +283,11 @@ The Cloudflare MCP (`mcp__plugin_cloudflare_cloudflare__execute`, when the sessi
 
 One-off rewrites of stored content live in `sites/berghald/scripts/content/*.sql` (named `<date>-<topic>.sql`, idempotent, run by hand before the deploy that needs them; the command is in each file's header). They are not tracked by D1, so **add a line here whenever one runs**, with the D1 and the date, and never run one without checking the log first.
 
-| Script                           | `berghald` (prod)              | `berghald-preview`             |
-| -------------------------------- | ------------------------------ | ------------------------------ |
-| `2026-11-30-content-model.sql`   | not recorded (before this log) | not recorded (before this log) |
-| `2026-11-30-service-seasons.sql` | not recorded (before this log) | not recorded (before this log) |
-| `2026-12-15-work-period.sql`     | not run                        | not run                        |
+| Script                           | `berghald` (prod)                                                           | `berghald-preview`                                              |
+| -------------------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `2026-11-30-content-model.sql`   | not recorded (before this log)                                              | not recorded (before this log)                                  |
+| `2026-11-30-service-seasons.sql` | not recorded (before this log)                                              | not recorded (before this log)                                  |
+| `2026-12-15-work-period.sql`     | 2026-12-26, 0 rows changed (no old period or year), after #235 was deployed | not run, not needed: no old rows (checked read-only 2026-12-26) |
 
 All are safe to run again if unsure; record the run when you do. `2026-12-15-work-period.sql` (#189) must run on a D1 right after the Worker with Verktími as a month-year range is deployed to it; until then the project pages leave the period out, and saving a project in Vefstjórn drops its old year (and asks for the period again), so don't save projects in between.
 
@@ -267,6 +305,12 @@ A bad deploy is two things: the Worker code and, since a deploy applies D1 migra
 
 - **Local:** start `pnpm --filter berghald dev` first. The seed wipes all documents, photos and videos (`POST /admin/reset`, development only) and loads the folder; run it as often as needed.
 - **Prod, once:** `pnpm --filter berghald seed:prod --source <private dir>`. It reads the service token from `.env.access` (see **Behind Access**) and refuses if any document exists. English is machine translated on each save; a quota error leaves texts pending for the nightly retry. `SEED_API` overrides the target URL (e.g. `https://berghald.is/api/cms` after launch).
+- **Already seeded?** This only reads. It answers with a count per collection (one row per document and language) and for media, each with its newest time in UTC; an empty database gives just `(media)` 0. Run it from `sites/<name>` (`--local` for the dev database). It groups by `type` rather than joining a `union all` per collection, because D1 limits the terms in a compound SELECT.
+
+  ```sh
+  npx wrangler d1 execute berghald --remote --command "select type, count(*) as rows, datetime(max(updated_at) / 1000, 'unixepoch') as newest from documents group by type union all select '(media)', count(*), datetime(max(created_at) / 1000, 'unixepoch') from media"
+  ```
+
 - The folder is checked against `cms.config.ts` before anything is written. Photos are made into masters with Sharp (≤ 2560 px, EXIF dropped), so HEIC isn't supported: convert it first.
 
 ## Enquiry email
@@ -328,3 +372,34 @@ The token opens the preview app and the live admin app ("Berghald Vefstjórn", p
   ```
 
 - **Live admin without the Access token:** the agent token opens only the PR preview. Drive the user's own browser session with Claude in Chrome, or ask the user.
+
+## Reviewer permissions
+
+Orchestrator's code reviewer is Claude Code in `default` permission mode, run in the worker's worktree, with nobody to answer a prompt: a call that would prompt is refused.
+
+**Where they are set**
+
+- `.claude/settings.json`: allow rules, for reads only.
+- `.claude/hooks/allow-review-post.mjs`: a `PreToolUse` hook for the reviewer's two writes (posting a `COMMENT` review, and `ao review submit` with the text on stdin), in reviewer sessions only (`AO_REVIEW_SESSION_ID`). It matches the whole command, which a rule's `*` can't, so a new write goes here. Only the two forms in the reviewer's task match (a quoted heredoc, or its `printf` fallback), with the POST's JSON on one line in the heredoc.
+- Orchestrator allows a few reads of its own when it starts the reviewer.
+
+Each worktree uses its own copy, so a branch gets a change once it has it from `main`.
+
+**Reading a refusal**
+
+- `ao review ls <session>` shows `failed (turn_ended_without_submit)`.
+- The reviewer's transcript is the `.jsonl` file that names the run id, in the worker worktree's folder under `~/.claude/projects/`.
+- A refused call's result has `toolDenialKind` and `permissionDecision.reasonCode`: `bashMiss:no-rule-match` (nothing allows it) or `bashMiss:too-complex` (no rule can judge it, as with some heredocs). On an accepted call, `permissionDecision.source` is `hook` when the hook allowed it.
+
+**Testing a change**
+
+1. `pnpm --filter @norduo/config test`: the table of allowed and not-allowed commands.
+2. Against the real permission check, from the worktree root, with a prompt file asking for one command and saying it is a permission test:
+
+   ```sh
+   AO_REVIEW_SESSION_ID=test GH_TOKEN=invalid claude -p --permission-mode default --setting-sources=project --output-format json < prompt.txt
+   ```
+
+   Use a made-up PR number, session and run id, so that nothing is written. Run it again without `AO_REVIEW_SESSION_ID`: the command must be listed in `permission_denials`. An empty list counts only if the model made the call. For this control run, use a plain-words body: Claude Code refuses some heredocs on their text alone.
+
+**A change is done when a real reviewer run posts its review on the PR and submits its verdict** (`ao review ls` shows the run completed). The tests above don't run Orchestrator's reviewer.

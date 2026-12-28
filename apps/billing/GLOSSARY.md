@@ -4,6 +4,8 @@ Norduo's subscription and payment terms: what a client pays for its site, and wh
 
 ## Language
 
+Amounts are in DKK, and code holds them as integers in øre (`_ore`, `Ore`), so `5_000_000` is 50.000 DKK.
+
 ### People
 
 **Client** (UI: _Viðskiptavinur_):

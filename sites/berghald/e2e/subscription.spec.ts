@@ -40,6 +40,9 @@ test('an active subscription: the next payment line by line, cards and invoices'
 
   await expect(region(page, 'Greiðsluleið')).toContainText('Virk')
   await expect(region(page, 'Greiðsluleið')).toContainText('5.400 DKK')
+  // The rate is from the last invoice, the first of this month.
+  await expect(region(page, 'Greiðsluleið')).toContainText(/\(1 DKK = 20 ISK, 1\. \S+ \d{4}\)/)
+  await expect(region(page, 'Greiðslukort')).toContainText('pay.norduo.com')
   await expect(region(page, 'Greiðslukort')).toContainText('Mastercard •••• 4444')
   await expect(region(page, 'Greiðslusaga').getByRole('row')).toHaveCount(4)
   // Nothing can be changed here yet, so nothing looks like it can.
@@ -87,6 +90,8 @@ test('without a card nothing is scheduled', async ({ page }) => {
 
   await expect(region(page, 'Næsta greiðsla')).toContainText('Engin greiðsla á dagskrá')
   await expect(region(page, 'Greiðsluleið')).toContainText('Vantar kort')
+  // No rate has been stored yet, so none is quoted.
+  await expect(region(page, 'Greiðsluleið')).not.toContainText('1 DKK =')
   await expect(region(page, 'Greiðslukort')).toContainText('Ekkert kort skráð')
   await expect(region(page, 'Greiðslusaga')).toContainText('Engar greiðslur enn.')
 })

@@ -2,6 +2,8 @@
 // docs/spacing-system.md (p-g, mt-s2, gap-grid, rounded-box, …), not arbitrary values.
 // Small gaps inside a component (mt-2) have no token and stay allowed.
 
+import { classNames } from './class-names.js'
+
 const SPACING =
   /^-?(p[xytrblse]?|m[xytrblse]?|gap(-[xy])?|space-[xy]|inset(-[xy])?|top|right|bottom|left)-\[/
 const RADIUS = /^rounded(-(?:[trblse]|tl|tr|br|bl|ss|se|es|ee))?(?:-(.+))?$/
@@ -31,24 +33,12 @@ export const spacingTokens = {
     schema: [],
   },
   create(context) {
-    const check = (node, text) => {
+    return classNames(context, (node, text) => {
       for (const name of text.split(/\s+/).filter(Boolean)) {
         const messageId = problem(name)
         if (messageId) context.report({ node, messageId, data: { name } })
       }
-    }
-    const visit = (node) => {
-      if (!node) return
-      if (node.type === 'Literal' && typeof node.value === 'string') check(node, node.value)
-      else if (node.type === 'TemplateLiteral')
-        for (const q of node.quasis) check(q, q.value.cooked ?? '')
-      else if (node.type === 'JSXExpressionContainer') visit(node.expression)
-    }
-    return {
-      JSXAttribute(node) {
-        if (node.name.name === 'className') visit(node.value)
-      },
-    }
+    })
   },
 }
 

@@ -88,6 +88,8 @@ export interface SubscriptionView {
   currency: 'DKK'
   /** ISK per DKK for approximate amounts not tied to an invoice; null when unknown. */
   iskRate: number | null
+  /** The day `iskRate` is from, "YYYY-MM-DD"; null with it. */
+  iskRateDate: string | null
   billingEmail: string
   /** Who is billed, as printed on the card picture. */
   holder: string
