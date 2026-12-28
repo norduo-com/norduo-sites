@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 
-import { defineConfig, type Plugin } from 'vitest/config'
+import preset from '@norduo/config/vitest'
+import { defineConfig, mergeConfig, type Plugin } from 'vitest/config'
 
 /** Wrangler gives an imported `.bin` as an ArrayBuffer; this does the same under Vitest. */
 const binary: Plugin = {
@@ -12,13 +13,12 @@ const binary: Plugin = {
   },
 }
 
-export default defineConfig({
-  plugins: [binary],
-  test: {
-    include: ['src/**/*.test.ts'],
-    // Miniflare's D1 takes a few seconds to start on CI runners.
-    testTimeout: 20_000,
-    // It starts in `beforeAll`, so the hook needs longer too, or the whole file is skipped.
-    hookTimeout: 60_000,
-  },
-})
+export default mergeConfig(
+  preset,
+  defineConfig({
+    plugins: [binary],
+    test: {
+      include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    },
+  }),
+)

@@ -12,25 +12,29 @@
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run",
+    "render": "tsx scripts/render.ts",
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "1.1.1",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.19",
+    "hono": "^5.0.5",
     "pdf-lib": "1.17.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261117.1",
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@norduo/cms": "workspace:*",
     "@norduo/config": "workspace:*",
-    "@types/node": "^22.20.5",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
     "drizzle-kit": "^0.31.11",
-    "eslint": "^9.39.5",
-    "miniflare": "5.20261116.0-beta",
+    "eslint": "^10.17.0",
+    "miniflare": "5.20261217.1",
+    "pdfjs-dist": "^6.5.438",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3",
-    "vitest": "^5.1.0",
-    "wrangler": "^4.171.0"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

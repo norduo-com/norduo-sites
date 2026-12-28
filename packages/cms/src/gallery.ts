@@ -89,7 +89,7 @@ export const galleryEmbed = z.object({
   kind: z.literal('embed'),
   url: z
     .string()
-    .refine((v) => parseVideoLink(v) !== null, { message: 'Not a YouTube or Vimeo link' }),
+    .refine((v) => parseVideoLink(v) !== null, { error: 'Not a YouTube or Vimeo link' }),
   alt: z.string().optional(),
 })
 
@@ -100,9 +100,9 @@ const isCover = (item: GalleryItem) => item.kind !== 'embed' && item.cover === t
 
 export const galleryValue = z
   .array(galleryItem)
-  .refine((items) => items.filter(isCover).length <= 1, { message: 'More than one cover' })
+  .refine((items) => items.filter(isCover).length <= 1, { error: 'More than one cover' })
   .refine((items) => items.every((i) => i.kind !== 'video' || !i.cover || i.poster), {
-    message: 'A video cover needs a poster',
+    error: 'A video cover needs a poster',
   })
 export type GalleryValue = z.infer<typeof galleryValue>
 
