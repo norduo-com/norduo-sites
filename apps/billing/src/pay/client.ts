@@ -167,6 +167,13 @@ export const payScript = String.raw`(function () {
           location.reload()
           return null
         }
+        // The page says it is paying but this try took no debt (another try holds it): nothing
+        // has been sent, so load the page again with the wording that is true now.
+        if (paying && !started.body.charging) {
+          stop()
+          location.reload()
+          return null
+        }
         hold = started.body.hold || null
         return field.confirm(started.body.session, {
           onBank: function () {
@@ -188,7 +195,8 @@ export const payScript = String.raw`(function () {
               setBusy(false)
             },
             function () {
-              setBusy(false)
+              // The debt could not be given back: load the page again to show what is true now.
+              location.reload()
             },
           )
         }
