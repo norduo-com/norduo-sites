@@ -1,6 +1,6 @@
 import type { MediaInfo } from '../media'
 import type { AdminDocument, AdminMedia, MediaUses, Overview, VideoTicket } from '../server'
-import type { SubscriptionView } from '../subscription'
+import type { SessionAnswer, SubscriptionView } from '../subscription'
 
 export type Status = AdminDocument['status']
 
@@ -41,7 +41,7 @@ export function adminApi(base: string) {
 
   return {
     /** What the signed-in user may open. Also tells billing they were seen. */
-    session: () => request<{ subscription: boolean }>('GET', '/session'),
+    session: () => request<SessionAnswer>('GET', '/session'),
     /** Áskrift, for administrators. */
     subscription: () => request<SubscriptionView>('GET', '/subscription'),
     /** Yfirlit: the latest edits and Birt/Drög counts. */

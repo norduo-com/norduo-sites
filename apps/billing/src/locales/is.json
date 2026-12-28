@@ -1,0 +1,38 @@
+{
+  "invite": {
+    "from": "{{site}} vefstjórn",
+    "inviter": "Norduo",
+    "subject": "{{inviter}} bauð þér í vefstjórn {{domain}}",
+    "greetingName": "Hæ {{name}},",
+    "greeting": "Hæ,",
+    "body": "{{inviter}} bauð þér í vefstjórn {{domain}} sem {{role}}. Þar getur þú breytt efni vefsins.",
+    "roles": { "admin": "stjórnanda", "editor": "ritstjóra" },
+    "button": "Opna vefstjórn",
+    "until": "Hlekkurinn gildir í {{days}} daga, til {{weekday}} {{day}}. {{month}}.",
+    "copy": "Virkar hnappurinn ekki? Afritaðu þennan hlekk í vafrann:",
+    "footnote": "Þú skráir þig inn með þessu netfangi og kóða sem er sendur á það. Ekkert lykilorð. Áttir þú ekki von á þessu boði, getur þú hunsað póstinn.",
+    "weekdaysUntil": [
+      "sunnudagsins",
+      "mánudagsins",
+      "þriðjudagsins",
+      "miðvikudagsins",
+      "fimmtudagsins",
+      "föstudagsins",
+      "laugardagsins"
+    ],
+    "months": [
+      "janúar",
+      "febrúar",
+      "mars",
+      "apríl",
+      "maí",
+      "júní",
+      "júlí",
+      "ágúst",
+      "september",
+      "október",
+      "nóvember",
+      "desember"
+    ]
+  }
+}

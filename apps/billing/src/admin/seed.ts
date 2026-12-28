@@ -179,6 +179,9 @@ export function seedAdminSql(variant: AdminSeed, today: string): string {
         name: spec.name,
         kennitala: `999999-${String(id).padStart(4, '0')}`,
         billing_email: `bokhald.${spec.site}@example.com`,
+        site_url: `https://${spec.site}.example.com`,
+        access_app_id: `app-${spec.site}`,
+        access_policy_id: `policy-${spec.site}`,
         created_at: at(since),
       }),
       insert('subscriptions', {
@@ -266,6 +269,16 @@ export function seedAdminSql(variant: AdminSeed, today: string): string {
         invited_at: at(addDays(today, -4)),
         invite_expires_at: at(addDays(today, 26)),
         created_at: at(addDays(today, -4)),
+      }),
+      // An invite that ran out, which the daily clean-up has yet to remove.
+      insert('client_users', {
+        client_id: 1,
+        email: 'gamli.tomatur@example.com',
+        role: 'editor',
+        status: 'invited',
+        invited_at: at(addDays(today, -40)),
+        invite_expires_at: at(addDays(today, -10)),
+        created_at: at(addDays(today, -40)),
       }),
       insert('discounts', {
         client_id: 1,

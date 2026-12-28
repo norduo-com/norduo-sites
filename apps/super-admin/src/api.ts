@@ -1,4 +1,5 @@
-/* Reads from billing, through this app's own Worker. */
+/* Reads from and changes in billing, through this app's own Worker. */
+import { USER_ERRORS, type UserChanged, type UserError } from '@norduo/billing/admin'
 import { createContext, useContext, useEffect, useState } from 'react'
 
 /** Cloudflare Access no longer knows who this is. */
@@ -6,6 +7,38 @@ export class SignInExpired extends Error {}
 export class NotFound extends Error {}
 
 const TIMEOUT_MS = 15_000
+/** A change waits for Cloudflare Access and for an email. */
+const WRITE_TIMEOUT_MS = 65_000
+
+/** A change billing refused, or could only partly make. */
+export class Refused extends Error {
+  readonly code: UserError
+
+  constructor(code: UserError) {
+    super(code)
+    this.code = code
+  }
+}
+
+export async function send(
+  method: 'POST' | 'PATCH' | 'DELETE',
+  path: string,
+  body: object = {},
+): Promise<UserChanged> {
+  const res = await fetch(`/api/${path}`, {
+    method,
+    headers: { accept: 'application/json', 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    redirect: 'manual',
+    signal: AbortSignal.timeout(WRITE_TIMEOUT_MS),
+  })
+  if (res.type === 'opaqueredirect' || res.status === 401) throw new SignInExpired()
+  if (res.ok) return res.json<UserChanged>()
+  const { error } = await res.json<{ error?: string }>()
+  const code = USER_ERRORS.find((known) => known === error)
+  if (!code) throw new Error(`HTTP ${String(res.status)}`)
+  throw new Refused(code)
+}
 
 export async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const timeout = AbortSignal.timeout(TIMEOUT_MS)
@@ -32,7 +65,11 @@ export type Load<T> =
   | { state: 'expired' }
   | { state: 'missing' }
 
-export function useLoad<T>(path: string): { load: Load<T>; retry: () => void } {
+export function useLoad<T>(path: string): {
+  load: Load<T>
+  retry: () => void
+  refresh: () => Promise<void>
+} {
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<{ key: string; load: Load<T> }>()
   const expire = useContext(ExpiredContext)
@@ -65,10 +102,25 @@ export function useLoad<T>(path: string): { load: Load<T>; retry: () => void } {
     }
   }, [path, key, expire])
 
+  /** Reads again without going back to "loading", after a change. */
+  const refresh = async () => {
+    try {
+      const data = await getJson<T>(path)
+      setResult({ key, load: { state: 'ok', data } })
+    } catch (error) {
+      if (error instanceof SignInExpired) expire()
+      else {
+        console.warn('refresh', error instanceof Error ? error.message : 'Error')
+        setResult({ key, load: { state: 'error' } })
+      }
+    }
+  }
+
   return {
     load: result?.key === key ? result.load : { state: 'loading' },
     retry: () => {
       setAttempt((n) => n + 1)
     },
+    refresh,
   }
 }

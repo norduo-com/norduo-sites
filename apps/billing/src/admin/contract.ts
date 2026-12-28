@@ -84,7 +84,69 @@ export interface ClientUser {
   role: UserRole
   status: 'invited' | 'active'
   invitedAt: string | null
+  inviteExpiresAt: string | null
+  /** An invite nobody used in time. */
+  expired: boolean
   lastSeenAt: string | null
+  /** `opening` or `closing` that stays: Cloudflare Access was not changed yet. */
+  accessState: 'opening' | 'open' | 'closing'
+  /** The newest invite link, which "send again" names; null if none was ever made. */
+  inviteId: number | null
+  /** false: the newest invite email did not go out. */
+  inviteSent: boolean
+}
+
+/** POST /admin/clients/:id/users */
+export interface InviteRequest {
+  email: string
+  name: string | null
+  role: UserRole
+}
+
+/** POST /admin/clients/:id/users/:user/resend */
+export interface ResendRequest {
+  inviteId: number | null
+}
+
+/** PATCH /admin/clients/:id/users/:user */
+export interface RoleRequest {
+  role: UserRole
+}
+
+/**
+ * Why a change to a client's users was refused or only partly made. A refusal is
+ * `{ "error": "<one of these>" }`.
+ */
+export const USER_ERRORS = [
+  'bad_request',
+  'not_found',
+  /** The address is on the client's list already. */
+  'exists',
+  'last_admin',
+  /** Someone else changed the user first. */
+  'changed',
+  /** Another change to this client's users is under way. */
+  'busy',
+  /** A setting is missing: the Access token, the client's site and Access ids, or email. */
+  'not_configured',
+  /** Cloudflare Access failed, or didn't answer. */
+  'access_failed',
+  /** The Access policy holds rules that billing did not put there. */
+  'policy_not_ours',
+  /** Another rule on the Access application still lets the address in. */
+  'still_allowed',
+  /** Access was changed, but the email did not go out. */
+  'send_failed',
+  /** A new link was sent within the last hour. */
+  'too_soon',
+] as const
+export type UserError = (typeof USER_ERRORS)[number]
+
+/** What a change to a client's users answers when it went through. */
+export interface UserChanged {
+  ok: true
+  /** The user is gone from the client, but the address is Norduo's and still gets in. */
+  keeps?: 'norduo'
 }
 
 export interface ClientInvoice {

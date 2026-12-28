@@ -13,26 +13,6 @@ import { Perks } from './Perks'
 import { Plans } from './Plans'
 import { Steps } from './Steps'
 
-/**
- * Whether the menu shows Áskrift: the site has it, billing is connected and the signed-in user
- * is an administrator. Asking also tells billing the user was seen, so it runs once.
- */
-export function useSubscriptionAccess(api: AdminApi): boolean {
-  const [allowed, setAllowed] = useState(false)
-  useEffect(() => {
-    api.session().then(
-      (session) => {
-        setAllowed(session.subscription)
-      },
-      () => {
-        // Expected when the session can't be read: the menu just has no Áskrift, and the
-        // screen the user opens says what is wrong.
-      },
-    )
-  }, [api])
-  return allowed
-}
-
 /** Áskrift: the plan, the next payment, cards and invoices, as billing has them. Read only. */
 export function SubscriptionScreen({ api }: { api: AdminApi }) {
   const { t } = useTranslation('vefstjorn')

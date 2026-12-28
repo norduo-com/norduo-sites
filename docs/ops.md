@@ -92,6 +92,27 @@ The data is made up. The seed replaces everything, and only works on a local dat
 5. Make billing's CI token (deploy guard, step 4), then give CI a billing deploy: a job of its own on the protected environment that runs `pnpm --filter @norduo/billing test`, the migrations and `wrangler deploy`. Run the test in that job: the check job only tests what a push touched, so it can miss an unapproved migration from an earlier push. Don't add a `deploy` script (`src/config.test.ts` forbids one): **Deploy sites** runs every package's `deploy`.
 6. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
 
+### Users and invites
+
+The super admin's Notendur tab invites, resends, changes a role and removes. Billing keeps each client's Access policy equal to its users and emails the invite, whose link opens `/bod/<token>` on the site. A change is refused with "Uppsetningu vantar" until all of the below is in place.
+
+**Once** (owner):
+
+1. Cloudflare → Manage account → Account API tokens: an account-owned token with, and nothing more than, `Individual Access Policy: Admin` on each client's policy, `Individual Access App: Read` on its application, and `Access: Apps Revoke` on the account. If resource-scoped permissions aren't offered, use `Access: Policies Write`, `Access: Apps Read` and `Access: Apps Revoke` on the account.
+2. From `apps/billing`: `npx wrangler secret put ACCESS_API_TOKEN` and `npx wrangler secret put CF_ACCOUNT_ID`. Optionally `NORDUO_EMAILS`, a comma-separated list of Norduo's own addresses, which keep their access when a client drops them.
+3. Compute → Email Service → Email Sending: onboard `norduo.com`. This adds records under `cf-bounce.norduo.com`; it is not Email Routing and doesn't change where mail to the domain goes. The `EMAIL` binding only sends as `vefstjorn@norduo.com`.
+
+**For each client:**
+
+1. Zero Trust → Access → Policies: a reusable **Allow** policy that includes only the email `nobody@example.invalid`, attached to the site's Vefstjórn application. Billing owns this policy: it refuses to write one that holds an address or rule it doesn't know.
+2. The application's other policies must list single emails or service tokens only. A group, domain or "everyone" rule could still let a removed user in, so billing then refuses to report the removal as done. For the same reason, once the client's users are in billing, take their addresses out of those other policies: an address left there can't be removed from the super admin.
+3. The application must **not** cover `/bod/`, or the invited person meets the sign-in before the page that explains it.
+4. Set the client's `site_url`, `site_name`, `brand_color`, `logo_url` (the last two may stay empty), `access_app_id` and `access_policy_id` in billing's `clients` table.
+
+Removing a user ends **every** session of that site's application (Access can't end one person's), so everyone signed in to the site signs in again.
+
+**The 30-day clean-up** is `expireInvites(env)` in `apps/billing/src/users/users.ts`: it removes invites never used and finishes removals that failed half way. Billing's daily job has to call it; until then nothing expires on its own.
+
 ### Deploy guard
 
 The repo asks for the owner's review and checks billing's migrations. A ruleset on `main` requires the CI checks, so a failing migration check blocks the merge. It does not require code-owner review yet.

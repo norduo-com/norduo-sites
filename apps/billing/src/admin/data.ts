@@ -10,6 +10,8 @@ import {
   clients,
   clientUsers,
   consents,
+  emailsSent,
+  invites,
   invoices,
   otherIncome,
   paymentMethods,
@@ -251,7 +253,7 @@ export async function loadClient(
   if (!client || !sub) return null
 
   const view = await subscriptionView(db, client, sub)
-  const [allCards, consentRows, users, invoiceRows, pending] = await db.batch([
+  const [allCards, consentRows, users, invoiceRows, pending, links, emails] = await db.batch([
     // Removed cards too: a consent keeps naming the card it was given for.
     db.select().from(paymentMethods).where(eq(paymentMethods.clientId, id)),
     db.select().from(consents).where(eq(consents.clientId, id)).orderBy(desc(consents.id)),
@@ -262,7 +264,13 @@ export async function loadClient(
       .from(charges)
       .where(and(eq(charges.clientId, id), eq(charges.status, 'pending')))
       .orderBy(desc(charges.createdAt)),
+    db.select().from(invites).where(eq(invites.clientId, id)).orderBy(desc(invites.id)),
+    db
+      .select()
+      .from(emailsSent)
+      .where(and(eq(emailsSent.clientId, id), eq(emailsSent.kind, 'invite'))),
   ])
+  const now = new Date().toISOString()
 
   const primary = view.cards[0]
   const charge = pending[0]
@@ -311,15 +319,25 @@ export async function loadClient(
     ),
     credits: view.credits.filter((c) => !c.used),
     attention: attentionOf(client, sub, primary, users, today),
-    users: users.map((u) => ({
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      role: u.role,
-      status: u.status,
-      invitedAt: u.invitedAt,
-      lastSeenAt: u.lastSeenAt,
-    })),
+    users: users.map((u) => {
+      const newest = links.find((link) => link.email === u.email)
+      const mail = newest && emails.find((e) => e.key === `invite:${String(newest.id)}`)
+      return {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        status: u.status,
+        invitedAt: u.invitedAt,
+        inviteExpiresAt: u.inviteExpiresAt,
+        expired: u.status === 'invited' && (u.inviteExpiresAt ?? now) < now,
+        lastSeenAt: u.lastSeenAt,
+        accessState: u.accessState,
+        inviteId: newest?.id ?? null,
+        // A row set up by hand has no link, and so none that failed to go out.
+        inviteSent: newest === undefined || Boolean(mail?.sentAt),
+      }
+    }),
     invoices: invoiceRows.map((i) => {
       const reversed = invoiceRows.find((other) => other.number === i.reversesNumber)
       return {

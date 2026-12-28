@@ -44,4 +44,6 @@ export default [
   route('sitemap.xml', 'routes/sitemap.ts'),
   route('llms.txt', 'routes/llms.ts'),
   route('vefstjorn/*', 'routes/vefstjorn.tsx'),
+  // The link in an invite email.
+  route('bod/:token', 'routes/bod.tsx'),
 ] satisfies RouteConfig

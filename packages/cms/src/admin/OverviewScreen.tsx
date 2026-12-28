@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type CmsConfig, NEW_ITEM, PAGES_SCREEN } from '../define'
+import { type CmsConfig, NEW_ITEM, PAGES_SCREEN, SUBSCRIPTION_SCREEN } from '../define'
 import { collectionLabelKey, pageLabelKey, shortcutLabelKey, singletonLabelKey } from '../labels'
 import type { Overview } from '../server'
+import type { Welcome } from '../subscription'
 import type { AdminApi } from './api'
 import { formatMoment } from './dates'
 import { Icon } from './Icon'
@@ -37,6 +38,27 @@ function LockedBanner() {
   )
 }
 
+/** Greets someone invited on their first visit, and sends a client with no card to Áskrift. */
+function WelcomeBanner({ welcome, base }: { welcome: Welcome; base: string }) {
+  const { t } = useTranslation('vefstjorn')
+  const first = welcome.name?.trim().split(/\s+/)[0]
+  return (
+    <div role="status" className="vs-banner vs-banner-ok">
+      <p>
+        <strong>
+          {first ? t('overview.welcome.named', { name: first }) : t('overview.welcome.unnamed')}
+        </strong>{' '}
+        {t(welcome.needsCard ? 'overview.welcome.card' : 'overview.welcome.edit')}
+      </p>
+      {welcome.needsCard && (
+        <a href={`${base}/${SUBSCRIPTION_SCREEN}`} className="vs-btn">
+          {t('overview.welcome.addCard')}
+        </a>
+      )}
+    </div>
+  )
+}
+
 /**
  * Yfirlit, Vefstjórn's start screen: a greeting, the latest edits across the site, Birt and
  * Drög per collection, and the site's shortcuts.
@@ -45,10 +67,12 @@ export function OverviewScreen({
   api,
   config,
   base,
+  welcome,
 }: {
   api: AdminApi
   config: CmsConfig
   base: string
+  welcome?: Welcome
 }) {
   const { t } = useTranslation(['vefstjorn', 'cms'])
   const [overview, setOverview] = useState<Overview | null>(null)
@@ -109,6 +133,8 @@ export function OverviewScreen({
         heading={hour === null ? t('nav.overview') : t(`overview.greeting.${greetingFor(hour)}`)}
         sub={config.site.name}
       />
+
+      {welcome && <WelcomeBanner welcome={welcome} base={base} />}
 
       {overview?.locked && <LockedBanner />}
 

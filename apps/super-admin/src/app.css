@@ -378,6 +378,8 @@
   }
 
   .scroll {
+    /* So a screen reader's text inside a wide table is clipped with it, not left widening the page. */
+    position: relative;
     overflow-x: auto;
   }
 
@@ -615,6 +617,68 @@
 
   .dlg::backdrop {
     background: rgb(15 74 82 / 0.35);
+  }
+
+  .dlg form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 16px;
+  }
+
+  .dlg .btns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .btn.danger {
+    background: var(--color-card);
+    color: var(--color-danger);
+    box-shadow: inset 0 0 0 1.5px var(--color-danger-line);
+  }
+
+  .btn.danger:hover:not(:disabled) {
+    background: var(--color-danger-bg);
+  }
+
+  .spin {
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  .toasts {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 4;
+    max-width: calc(100% - 40px);
+  }
+
+  .toast {
+    padding: 12px 18px;
+    border-radius: 999px;
+    background: var(--color-ink);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 12px 30px rgb(15 74 82 / 0.25);
+  }
+
+  /* The links that act on a row of a table. */
+  .actions {
+    display: flex;
+    gap: 14px;
+  }
+
+  .lnk:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 
   @media (max-width: 767px) {

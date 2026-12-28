@@ -171,7 +171,7 @@ Sign-in is Cloudflare Access; the app draws no login screen.
 - **Yfirlit**: heading and a sentence; four KPI cards (monthly recurring revenue, active subscriptions, subscription income this year, turnover against the yearly limit). The second shows a `danger` pill "n need attention" that opens a list of client, problem and "Opna →". Then the client table (client and site, frequency, per month, users, status) with "new client" in its head.
 - **Client**: way back; name, status tag and a line of facts; issue tiles; subtabs:
   - **Áskrift**: main column: cards and recorded consents, the cancellation box, price (input, what each frequency then costs, the notice to the client), discount (percent or amount, number of payments or open-ended, the invoice text), credit (quick amounts, amount, reason, optional email, or refund instead). Side column: next payment, the collection timeline while failing, and actions (charge now, close or open the site, pause, cancel or undo).
-  - **Notendur**: table of users (name and email, role, invited or active, resend and remove); beside it the invite form (email, name, role with a sentence saying what it may do). The last administrator can't be removed or demoted.
+  - **Notendur**: table of users (name and email, role, status with its dates) with the row's actions as links: resend or send a new invite, change role, withdraw or remove. "+ Bjóða notanda" opens a dialog (email, optional name, role, a sentence saying access opens at once and lasts 30 days unused). Removing and changing a role confirm in a dialog; a toast says it is done only when billing does. The last administrator can't be removed or demoted.
   - **Reikningar**: table (number, date, period, amount, reference, PDF) and "all PDFs (ZIP)".
   - **Saga**: the client's log, newest first.
 - **Reikningar**: year and client filters, summary bar with CSV and ZIP, the table with the client linked.
@@ -228,7 +228,9 @@ An email not listed here follows the reminder before a charge. The subject says 
 
 ### Invite
 
-In the site's brand, from the site's side: a band in the site's colour with its logo, a greeting by name, a sentence, one button, how long the link lasts (7 days, with the date), the link written out in a box, and a short footnote. No password is mentioned.
+In the site's brand, from the site's side: a band in the site's colour with its logo, a greeting by name, a sentence, one button, how long the link lasts (30 days, with the date), the link written out in a box, and a short footnote. No password is mentioned.
+
+The button opens `/bod/<token>` on the site, a page Vefstjórn draws (`packages/cms/DESIGN.md`, The invite page).
 
 ### Building them
 

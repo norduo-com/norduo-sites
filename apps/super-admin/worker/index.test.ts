@@ -7,7 +7,12 @@ afterEach(() => {
 })
 
 function fakeEnv(billing = () => Promise.resolve(Response.json({ ok: true }))) {
-  const toBilling: { url: string; headers: Record<string, string> }[] = []
+  const toBilling: {
+    url: string
+    method?: string
+    headers: Record<string, string>
+    body?: unknown
+  }[] = []
   const toAssets: string[] = []
   const env = {
     ASSETS: {
@@ -18,7 +23,8 @@ function fakeEnv(billing = () => Promise.resolve(Response.json({ ok: true }))) {
     },
     BILLING: {
       fetch: (url: string, init: RequestInit) => {
-        toBilling.push({ url, headers: init.headers as Record<string, string> })
+        const { method, body } = init
+        toBilling.push({ url, method, headers: init.headers as Record<string, string>, body })
         expect(init.signal).toBeInstanceOf(AbortSignal)
         return billing()
       },
@@ -47,6 +53,7 @@ describe('the super admin Worker', () => {
     expect(toBilling).toEqual([
       {
         url: 'https://billing/admin/clients/1/log?before=9',
+        method: 'GET',
         headers: { 'cf-access-jwt-assertion': 'the.access.token' },
       },
     ])
@@ -66,9 +73,58 @@ describe('the super admin Worker', () => {
     ])
   })
 
-  it('reads only', async () => {
+  const own = {
+    origin: 'https://admin.example.com',
+    'sec-fetch-site': 'same-origin',
+    'content-type': 'application/json',
+    'cf-access-jwt-assertion': 'the.access.token',
+  }
+
+  it('passes on a change the app itself sent', async () => {
     const { env, toBilling } = fakeEnv()
-    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+    for (const method of ['POST', 'PATCH', 'DELETE']) {
+      const res = await call(env, '/api/clients/1/users', {
+        method,
+        headers: { ...own, cookie: 'a=b' },
+        body: '{"role":"admin"}',
+      })
+      expect(res.status, method).toBe(200)
+    }
+    expect(toBilling.map((b) => [b.method, b.headers, b.body])).toEqual(
+      ['POST', 'PATCH', 'DELETE'].map((method) => [
+        method,
+        { 'cf-access-jwt-assertion': 'the.access.token', 'content-type': 'application/json' },
+        '{"role":"admin"}',
+      ]),
+    )
+  })
+
+  it.each([
+    ['another website', { origin: 'https://elsewhere.example' }],
+    ['no origin', { origin: undefined }],
+    ['an opaque origin', { origin: 'null' }],
+    ['a sibling subdomain', { 'sec-fetch-site': 'same-site' }],
+    ['another site, by the browser’s word', { 'sec-fetch-site': 'cross-site' }],
+    ['a form', { 'content-type': 'application/x-www-form-urlencoded' }],
+    ['a form posing as text', { 'content-type': 'text/plain' }],
+  ])('refuses a change from %s', async (_, changed) => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    const { env, toBilling } = fakeEnv()
+    const headers = Object.fromEntries(
+      Object.entries({ ...own, ...changed }).filter(
+        (h): h is [string, string] => h[1] !== undefined,
+      ),
+    )
+    for (const method of ['POST', 'PATCH', 'DELETE']) {
+      const res = await call(env, '/api/clients/1/users', { method, headers, body: '{}' })
+      expect(res.status, method).toBe(403)
+    }
+    expect(toBilling).toEqual([])
+  })
+
+  it('takes no other method', async () => {
+    const { env, toBilling } = fakeEnv()
+    for (const method of ['PUT', 'HEAD', 'OPTIONS']) {
       expect((await call(env, '/api/overview', { method })).status, method).toBe(405)
     }
     expect(toBilling).toEqual([])

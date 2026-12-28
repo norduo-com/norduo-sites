@@ -2,7 +2,16 @@ import type { SubscriptionView } from '@norduo/cms/subscription'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { app, USER_HEADER } from './app'
-import { SEED_ADMIN, SEED_EDITOR, SEED_STATES, seedSql, type SeedState } from './seed'
+import {
+  SEED_ADMIN,
+  SEED_EDITOR,
+  SEED_INVITES,
+  SEED_NEW_ADMIN,
+  SEED_NEW_EDITOR,
+  SEED_STATES,
+  seedSql,
+  type SeedState,
+} from './seed'
 import { testDatabase } from './test/d1'
 
 const TODAY = '2030-03-15'
@@ -225,6 +234,39 @@ describe('GET /sites/:site/billing', () => {
   })
 })
 
+describe('GET /sites/:site/invites/:token', () => {
+  it.each(Object.entries(SEED_INVITES))('the seeded %s link says so', async (state, { token }) => {
+    await seed('active')
+    const res = await request(`/sites/${SITE}/invites/${token}`)
+    expect(await res.json()).toMatchObject({ state })
+    expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+})
+
+describe('POST /sites/:site/seen on a first visit', () => {
+  const welcome = async (state: SeedState, user: string, sql: string[] = []) => {
+    await seed(state)
+    if (sql.length > 0) await db.run(sql)
+    const res = await request(`/sites/${SITE}/seen`, user, 'POST')
+    return res.json()
+  }
+  const removed = "update payment_methods set removed_at = '2030-01-01T00:00:00.000Z'"
+
+  it('asks an administrator for a card only while the client has none', async () => {
+    const asked = (needsCard: boolean) => ({ role: 'admin', welcome: { needsCard } })
+    expect(await welcome('noCard', SEED_NEW_ADMIN)).toMatchObject(asked(true))
+    expect(await welcome('active', SEED_NEW_ADMIN)).toMatchObject(asked(false))
+    expect(await welcome('active', SEED_NEW_ADMIN, [removed])).toMatchObject(asked(true))
+  })
+
+  it('never asks an editor for one', async () => {
+    expect(await welcome('noCard', SEED_NEW_EDITOR)).toMatchObject({
+      role: 'editor',
+      welcome: { needsCard: false },
+    })
+  })
+})
+
 describe('POST /sites/:site/seen', () => {
   const lastSeen = () =>
     db.d1
@@ -245,6 +287,6 @@ describe('POST /sites/:site/seen', () => {
     await seed('active')
     const res = await request(`/sites/${SITE}/seen`, 'stranger@example.com', 'POST')
     expect(await res.json()).toEqual({ role: null })
-    expect((await lastSeen()).map((u) => u.last_seen_at)).toEqual([null, null])
+    expect((await lastSeen()).filter((u) => u.last_seen_at)).toEqual([])
   })
 })

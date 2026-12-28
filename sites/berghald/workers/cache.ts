@@ -1,5 +1,6 @@
 import { lockedResponse, PREVIEW_PARAM, runMode, siteState } from '@norduo/cms/server'
 
+import { INVITE_SEGMENT } from '../app/invite-path'
 import { seasonOf } from '../app/seasons'
 import { lockedPage } from './locked'
 
@@ -77,19 +78,24 @@ function versionedUrl(
   return key.href
 }
 
+/** The page behind an invite link: the token is in its path. */
+const INVITE_PATH = new RegExp(`^/${INVITE_SEGMENT}/`, 'i')
+
 /**
- * A page opened with a preview token (Forskoða): never read from or written to the cache, never
- * stored by a browser or proxy, and never indexed, whatever the status (a bad token's 403 too).
+ * A page for one person: never read from or written to the cache, never stored by a browser or
+ * proxy, and never indexed, whatever the status (a bad preview token's 403 too).
  */
-async function renderPreview(
+async function renderPrivate(
   request: Request,
   render: (request: Request) => Promise<Response>,
+  extra: Record<string, string> = {},
 ): Promise<Response> {
   const response = await render(request)
   // Responses from the renderer may have immutable headers.
   const copy = new Response(response.body, response)
   copy.headers.set('cache-control', 'private, no-store')
   copy.headers.set('x-robots-tag', 'noindex')
+  for (const [name, value] of Object.entries(extra)) copy.headers.set(name, value)
   return copy
 }
 
@@ -110,8 +116,13 @@ export async function withPageCache(
     const closed = await lockedResponse(request, () => lockedPage(request, env))
     if (closed) return closed
   }
+  // The path carries the token, so no other request may learn it from a referrer. Not
+  // `no-referrer`: that sends the form's own Origin as "null", which React Router refuses.
+  if (INVITE_PATH.test(url.pathname))
+    return renderPrivate(request, render, { 'referrer-policy': 'strict-origin' })
+  // A page opened with a preview token (Forskoða).
   if (request.method === 'GET' && url.searchParams.has(PREVIEW_PARAM))
-    return renderPreview(request, render)
+    return renderPrivate(request, render)
   const cacheable =
     request.method === 'GET' &&
     runMode(env, request.url) === 'production' &&

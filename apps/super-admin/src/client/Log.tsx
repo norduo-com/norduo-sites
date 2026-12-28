@@ -9,10 +9,12 @@ import { dayOf, money } from '../format'
 /** An entry as a sentence; an action this app doesn't know yet shows as it is stored. */
 function sentence(t: TFunction, { action, detail }: LogEntry): string {
   const text = (value: unknown) => (typeof value === 'string' ? value : '')
+  const role = text(detail?.role)
   return t(`log.${action}`, {
     defaultValue: action,
     label: text(detail?.label),
     email: text(detail?.email),
+    role: role === 'admin' || role === 'editor' ? t(`users.${role}`) : role,
     amount: typeof detail?.amount === 'number' ? money(t, detail.amount) : '',
   })
 }

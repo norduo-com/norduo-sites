@@ -34,10 +34,10 @@ export async function isLocked(db: D1Database): Promise<boolean> {
 }
 
 /**
- * What a locked site's page handler still serves: Vefstjórn, and React Router's route
- * manifest, which Vefstjórn's own navigation can ask for.
+ * What a locked site's page handler still serves: Vefstjórn, the page behind an invite to it,
+ * and React Router's route manifest, which Vefstjórn's own navigation can ask for.
  */
-const STAYS_OPEN = /^\/(vefstjorn(\/|\.data$|$)|__manifest$)/
+const STAYS_OPEN = /^\/(vefstjorn(\/|\.data$|$)|[Bb][Oo][Dd]\/|__manifest$)/
 
 /**
  * A locked site's answer to a request for a public page, or null if the path stays open.

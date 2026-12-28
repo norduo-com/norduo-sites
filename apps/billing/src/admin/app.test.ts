@@ -1,55 +1,20 @@
-import { sign } from 'hono/jwt'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { app as siteApp } from '../app'
+import { accessToken, AUD, certs, EMAIL, type KeyPair, keyPair, TEAM } from '../test/access'
 import { testDatabase } from '../test/d1'
 import { adminApp } from './app'
 import type { ClientPage, ClientRow, LogPage, Overview } from './contract'
 import { type AdminSeed, seedAdminSql } from './seed'
 
-const TEAM = 'team.cloudflareaccess.test'
-const AUD = 'super-admin-aud'
 const TODAY = '2030-03-15'
-const EMAIL = 'norduo@example.com'
 
 let db: Awaited<ReturnType<typeof testDatabase>>
+let trusted: KeyPair
+let attacker: KeyPair
 
-async function keyPair() {
-  const pair = await crypto.subtle.generateKey(
-    {
-      name: 'RSASSA-PKCS1-v1_5',
-      modulusLength: 2048,
-      publicExponent: new Uint8Array([1, 0, 1]),
-      hash: 'SHA-256',
-    },
-    true,
-    ['sign', 'verify'],
-  )
-  return {
-    publicJwk: await crypto.subtle.exportKey('jwk', pair.publicKey),
-    privateJwk: await crypto.subtle.exportKey('jwk', pair.privateKey),
-  }
-}
-
-let trusted: Awaited<ReturnType<typeof keyPair>>
-let attacker: Awaited<ReturnType<typeof keyPair>>
-
-/** A token as Access signs it, valid for ten minutes on the same clock the check reads. */
-function token(claims: Record<string, unknown> = {}, key = trusted.privateJwk) {
-  const now = Math.floor(Date.now() / 1000)
-  return sign(
-    {
-      iss: `https://${TEAM}`,
-      aud: [AUD],
-      email: EMAIL,
-      iat: now,
-      exp: now + 600,
-      ...claims,
-    },
-    { ...key, kid: 'k1' },
-    'RS256',
-  )
-}
+const token = (claims: Record<string, unknown> = {}, key = trusted.privateJwk) =>
+  accessToken(key, claims)
 
 const env = () => ({ DB: db.d1, ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD })
 
@@ -85,7 +50,7 @@ beforeEach(() => {
     const url = input instanceof Request ? input.url : String(input)
     return Promise.resolve(
       url === `https://${TEAM}/cdn-cgi/access/certs`
-        ? Response.json({ keys: [{ ...trusted.publicJwk, kid: 'k1', alg: 'RS256', use: 'sig' }] })
+        ? certs(trusted)
         : new Response('', { status: 404 }),
     )
   })
@@ -97,17 +62,39 @@ beforeEach(() => {
 })
 
 /** Every route the super admin has, from the app itself, so a new one is checked too. */
-const ROUTES = [...new Set(adminApp.routes.filter((r) => r.path !== '/*').map((r) => r.path))].map(
-  (path) => path.replace(':id', '1'),
-)
+const ROUTES = [
+  ...new Set(
+    adminApp.routes
+      .filter((r) => r.path !== '/*')
+      .map((r) => `${r.method} ${r.path.replace(/:\w+/g, '1')}`),
+  ),
+].map((route) => {
+  const [method = '', path = ''] = route.split(' ')
+  return { route, method, path }
+})
+
+const call = async (
+  { method, path }: (typeof ROUTES)[number],
+  jwt?: string,
+  bindings: object = env(),
+) =>
+  adminApp.request(
+    path,
+    { method, headers: jwt ? { 'cf-access-jwt-assertion': jwt } : {} },
+    bindings,
+  )
 
 describe('Cloudflare Access on every super admin route', () => {
   it('knows the routes', () => {
-    expect(ROUTES).toEqual([
-      '/admin/me',
-      '/admin/overview',
-      '/admin/clients/1',
-      '/admin/clients/1/log',
+    expect(ROUTES.map((r) => r.route)).toEqual([
+      'GET /admin/me',
+      'GET /admin/overview',
+      'GET /admin/clients/1',
+      'GET /admin/clients/1/log',
+      'POST /admin/clients/1/users',
+      'POST /admin/clients/1/users/1/resend',
+      'PATCH /admin/clients/1/users/1',
+      'DELETE /admin/clients/1/users/1',
     ])
   })
 
@@ -124,10 +111,10 @@ describe('Cloudflare Access on every super admin route', () => {
 
   it.each(refused)('refuses %s', async (_, jwt) => {
     const sent = await jwt()
-    for (const path of ROUTES) {
-      const res = await get(path, sent)
-      expect(res.status, path).toBe(401)
-      expect(await res.json(), path).toEqual({ error: 'Unauthorized' })
+    for (const route of ROUTES) {
+      const res = await call(route, sent)
+      expect(res.status, route.route).toBe(401)
+      expect(await res.json(), route.route).toEqual({ error: 'Unauthorized' })
     }
   })
 
@@ -140,14 +127,20 @@ describe('Cloudflare Access on every super admin route', () => {
 
   it.each(unset)('refuses a good token without %s', async (_, settings) => {
     const jwt = await token()
-    for (const path of ROUTES) {
-      expect((await get(path, jwt, { DB: db.d1, ...settings })).status, path).toBe(503)
+    for (const route of ROUTES) {
+      const res = await call(route, jwt, { DB: db.d1, ...settings })
+      expect(res.status, route.route).toBe(503)
     }
   })
 
   it('lets a good token through, and says who it is', async () => {
     const jwt = await token()
-    for (const path of ROUTES) expect((await get(path, jwt)).status, path).toBe(200)
+    for (const route of ROUTES) {
+      const { status } = await call(route, jwt)
+      // A write with no body, or without the settings for Access, is refused further in.
+      if (route.method === 'GET') expect(status, route.route).toBe(200)
+      else expect([400, 503], route.route).toContain(status)
+    }
     const res = await get('/admin/me', jwt)
     expect(await res.json()).toEqual({ email: EMAIL })
     expect(res.headers.get('cache-control')).toBe('no-store')
@@ -158,9 +151,9 @@ describe('Cloudflare Access on every super admin route', () => {
   })
 
   it('is not among the routes a site can reach', async () => {
-    for (const path of ROUTES) {
-      const res = await siteApp.request(path, {}, { DB: db.d1 })
-      expect(res.status, path).toBe(404)
+    for (const { method, path, route } of ROUTES) {
+      const res = await siteApp.request(path, { method }, { DB: db.d1 })
+      expect(res.status, route).toBe(404)
     }
   })
 })
@@ -274,9 +267,10 @@ describe('GET /admin/clients/:id', () => {
     expect(page.pendingPlanMonths).toBe(12)
     expect(page.discounts).toEqual([expect.objectContaining({ label: 'Prufuafsláttur' })])
     expect(page.credits).toEqual([expect.objectContaining({ amount: 7_500 })])
-    expect(page.users.map((u) => [u.role, u.status])).toEqual([
-      ['admin', 'active'],
-      ['editor', 'invited'],
+    expect(page.users.map((u) => [u.role, u.status, u.expired])).toEqual([
+      ['admin', 'active', false],
+      ['editor', 'invited', false],
+      ['editor', 'invited', true],
     ])
     const note = page.invoices.find((i) => i.reverses !== null)
     expect(note?.amount).toBe(-40_000)

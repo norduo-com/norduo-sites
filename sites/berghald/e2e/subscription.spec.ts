@@ -1,4 +1,4 @@
-import { SEED_EDITOR, type SeedState } from '@norduo/billing/seed'
+import { SEED_EDITOR, SEED_NEW_ADMIN, SEED_NEW_EDITOR, type SeedState } from '@norduo/billing/seed'
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { seedBilling } from '../scripts/billing-local'
@@ -126,6 +126,49 @@ test('an ended subscription says how long the content is kept', async ({ page })
   await expect(region(page, 'Áskrift lokið')).toContainText('Efnið er geymt til')
   await expect(region(page, 'Greiðsluleið')).toContainText('Áskrift lokið')
 })
+
+for (const [who, email, state, words, askedForCard] of [
+  [
+    'an administrator without a card is welcomed once and sent to Áskrift',
+    SEED_NEW_ADMIN,
+    'noCard',
+    'Velkomin, Nanna. Byrjaðu á að skrá greiðslukort',
+    true,
+  ],
+  [
+    'an administrator of a paying client is welcomed without asking for a card',
+    SEED_NEW_ADMIN,
+    'active',
+    'Velkomin, Nanna. Þú getur breytt efni vefsins.',
+    false,
+  ],
+  [
+    'an editor is welcomed once',
+    SEED_NEW_EDITOR,
+    'noCard',
+    'Velkomin, Nökkvi. Þú getur breytt efni vefsins.',
+    false,
+  ],
+] as const) {
+  test(`first visit: ${who}`, async ({ page }) => {
+    seedBilling(STATE, state)
+    await page.setExtraHTTPHeaders({ 'x-dev-user': email })
+    const welcome = page.getByRole('status').filter({ hasText: /Velkomin/ })
+    const addCard = welcome.getByRole('link', { name: 'Skrá kort', exact: true })
+
+    await page.goto('/vefstjorn')
+    await expect(welcome).toContainText(words)
+    await expect(addCard).toHaveCount(askedForCard ? 1 : 0)
+    if (askedForCard) {
+      await addCard.click()
+      await expect(page.getByRole('heading', { name: 'Áskrift', exact: true })).toBeVisible()
+    }
+
+    await page.goto('/vefstjorn')
+    await expect(page.getByRole('heading', { name: 'Nýlega breytt', exact: true })).toBeVisible()
+    await expect(welcome).toHaveCount(0)
+  })
+}
 
 test('the menu has Áskrift for an administrator, not for an editor', async ({ page }) => {
   seedBilling(STATE, 'active')

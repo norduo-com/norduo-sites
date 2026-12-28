@@ -21,8 +21,9 @@ import { OverviewScreen } from './OverviewScreen'
 import { PageHead } from './PageHead'
 import { screenIcon } from './screenIcon'
 import { Shell } from './Shell'
-import { SubscriptionScreen, useSubscriptionAccess } from './subscription/SubscriptionScreen'
+import { SubscriptionScreen } from './subscription/SubscriptionScreen'
 import { LocalizedEditor } from './TranslationEditor'
+import { useSession } from './useSession'
 
 /**
  * Admin shell. Screens are generated from the site's config: one list + editor per
@@ -59,7 +60,7 @@ export function Vefstjorn({
   )
   const hasPagesScreen = Object.keys(pages).length > 0 || underPages.length > 0
 
-  const billed = useSubscriptionAccess(api)
+  const { subscription: billed, welcome } = useSession(api)
 
   const known = [
     ...Object.keys(config.collections),
@@ -183,7 +184,7 @@ export function Vefstjorn({
         ) : screen ? (
           <PageHead heading={labelOf(screen)} sub={t('screens.comingSoon')} />
         ) : (
-          <OverviewScreen api={api} config={config} base={base} />
+          <OverviewScreen api={api} config={config} base={base} welcome={welcome} />
         )}
       </Shell>
     </AdminContext.Provider>

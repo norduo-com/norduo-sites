@@ -1,13 +1,20 @@
-import { and, eq } from 'drizzle-orm'
+import type { InviteView, SeenAnswer } from '@norduo/cms/subscription'
+import { and, eq, isNull } from 'drizzle-orm'
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { clients, clientUsers, subscriptions } from './db/schema'
+import { clients, clientUsers, invites, paymentMethods, subscriptions } from './db/schema'
+import type { AccessEnv } from './users/access'
+import { findInvite, renewInvite } from './users/users'
 import { subscriptionView } from './view'
 
-export interface Env {
+export interface Env extends AccessEnv {
   DB: D1Database
+  /** The `send_email` binding the invite emails go out through. */
+  EMAIL?: SendEmail
+  /** Norduo's own addresses, comma separated: they keep their access when a client drops them. */
+  NORDUO_EMAILS?: string
 }
 
 /**
@@ -20,7 +27,7 @@ const email = z.email().max(254).toLowerCase()
 
 /**
  * The signed-in user's row for the site's client, or undefined. An invite that expired before
- * its first sign-in makes nobody a user.
+ * its first sign-in makes nobody a user, and nor does a row that is being removed.
  */
 async function userOf(db: DrizzleD1Database, site: string, address: string | undefined) {
   const parsed = email.safeParse(address)
@@ -30,6 +37,7 @@ async function userOf(db: DrizzleD1Database, site: string, address: string | und
     .from(clientUsers)
     .innerJoin(clients, eq(clients.id, clientUsers.clientId))
     .where(and(eq(clients.siteId, site), eq(clientUsers.email, parsed.data)))
+  if (row?.user.accessState === 'closing') return undefined
   if (row?.user.status === 'invited') {
     const expires = row.user.inviteExpiresAt
     if (expires && expires < new Date().toISOString()) return undefined
@@ -46,13 +54,64 @@ export const app = new Hono<{ Bindings: Env }>()
 app.post('/sites/:site/seen', async (c) => {
   const db = drizzle(c.env.DB)
   const found = await userOf(db, c.req.param('site'), c.req.header(USER_HEADER))
-  if (!found) return c.json({ role: null })
-  await db
+  if (!found) return c.json({ role: null } satisfies SeenAnswer)
+  const { user } = found
+  const at = new Date().toISOString()
+  const seen = db
     .update(clientUsers)
-    .set({ lastSeenAt: new Date().toISOString(), status: 'active' })
-    .where(eq(clientUsers.id, found.user.id))
-  return c.json({ role: found.user.role })
+    // Getting in proves Access has them, whatever a failed call left on the row.
+    .set({ lastSeenAt: at, status: 'active', accessState: 'open' })
+    .where(eq(clientUsers.id, user.id))
+  if (user.status !== 'invited') {
+    await seen
+    return c.json({ role: user.role } satisfies SeenAnswer)
+  }
+  await db.batch([
+    seen,
+    db
+      .update(invites)
+      .set({ acceptedAt: at })
+      .where(
+        and(
+          eq(invites.clientId, user.clientId),
+          eq(invites.email, user.email),
+          isNull(invites.acceptedAt),
+        ),
+      ),
+  ])
+  const needsCard = user.role === 'admin' && !(await hasCard(db, user.clientId))
+  return c.json({ role: user.role, welcome: { name: user.name, needsCard } } satisfies SeenAnswer)
 })
+
+async function hasCard(db: DrizzleD1Database, clientId: number) {
+  const cards = await db
+    .select({ id: paymentMethods.id })
+    .from(paymentMethods)
+    .where(and(eq(paymentMethods.clientId, clientId), isNull(paymentMethods.removedAt)))
+    .limit(1)
+  return cards.length > 0
+}
+
+/* The page behind an invite link. It takes no user: whoever has the link was sent it. */
+
+app.get('/sites/:site/invites/:token', async (c) => {
+  c.header('cache-control', 'no-store')
+  const found = await findInvite(drizzle(c.env.DB), c.req.param('site'), c.req.param('token'))
+  const view: InviteView =
+    found.state === 'valid'
+      ? {
+          state: found.state,
+          email: found.invite.email,
+          role: found.invite.role,
+          expiresAt: found.invite.expiresAt,
+        }
+      : { state: found.state }
+  return c.json(view)
+})
+
+app.post('/sites/:site/invites/:token/renew', async (c) =>
+  c.json(await renewInvite(c.env, c.req.param('site'), c.req.param('token'))),
+)
 
 /** The subscription as Vefstjórn shows it. Administrators only. */
 app.get('/sites/:site/billing', async (c) => {
