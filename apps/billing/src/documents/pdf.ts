@@ -309,7 +309,17 @@ function cardText(c: Canvas, f: Fonts, x: number, top: number, value: string, su
       c.text(part, x, top + 32 + i * 15, small, 15)
     }
   }
-  c.text(sub, x, top + (fits ? 53.5 : 63), { font: f.regular, size: 12, color: MUTED }, 14.5)
+  const under: TextStyle = { font: f.regular, size: 12, color: MUTED }
+  c.text(sub, x, top + (fits ? 53.5 : 63), fitted(c, sub, room, under), 14.5)
+}
+
+/** What the next payment takes, naming its card when it isn't the one that paid this. */
+function nextCharge({ total, otherCard }: NonNullable<InvoiceData['next']>): string {
+  if (total === 0) return t('pdf.next.free')
+  const amount = dkkExact(total)
+  return otherCard
+    ? t('pdf.next.amount.card', { amount, card: `${otherCard.brand} •••• ${otherCard.last4}` })
+    : t('pdf.next.amount', { amount })
 }
 
 /** How it was paid, what comes next, and the provider's reference. */
@@ -324,13 +334,7 @@ function cards(c: Canvas, f: Fonts, data: InvoiceData, top: number) {
     ],
   ]
   if (next) {
-    boxes.push([
-      t('pdf.next'),
-      longDay(next.date),
-      next.total === 0
-        ? t('pdf.next.free')
-        : t('pdf.next.amount', { amount: dkkExact(next.total) }),
-    ])
+    boxes.push([t('pdf.next'), longDay(next.date), nextCharge(next)])
   }
   if (orderId) boxes.push([t('pdf.order'), orderId, t('pdf.order.provider')])
 

@@ -42,7 +42,7 @@ const invoice: InvoiceData = {
     email: 'bokhald@example.com',
     domain: 'daemisaga.example',
   },
-  next: { date: '2027-04-10', total: 21_600 },
+  next: { date: '2027-04-10', total: 21_600, otherCard: null },
 }
 
 export const pdfs = {

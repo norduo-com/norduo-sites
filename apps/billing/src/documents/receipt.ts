@@ -54,6 +54,14 @@ interface Words {
   line: string
 }
 
+function nextCharge({ total, otherCard }: NonNullable<InvoiceData['next']>): string {
+  if (total === 0) return t('email.next.free')
+  const amount = dkk(total)
+  return otherCard
+    ? t('email.next.amount.card', { amount, card: `${otherCard.brand} •••• ${otherCard.last4}` })
+    : t('email.next.amount', { amount })
+}
+
 function words(data: InvoiceData, seller: Seller, test: boolean): Words {
   const { domain, contactName } = data.client
   const free = data.total === 0
@@ -89,10 +97,7 @@ function words(data: InvoiceData, seller: Seller, test: boolean): Words {
     ],
     next: data.next && {
       heading: t('email.next.heading', { date: longDay(data.next.date) }),
-      detail:
-        data.next.total === 0
-          ? t('email.next.free')
-          : t('email.next.amount', { amount: dkk(data.next.total) }),
+      detail: nextCharge(data.next),
     },
     note: t(data.planMonths === 1 ? 'email.note.monthly' : 'email.note.longer'),
     help: t('email.footer.help', { email: seller.email }),

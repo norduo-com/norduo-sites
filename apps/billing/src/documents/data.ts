@@ -33,7 +33,12 @@ export interface InvoiceData {
     domain: string | null
   }
   /** The payment after this one, if one is scheduled. */
-  next: { date: string; total: number } | null
+  next: {
+    date: string
+    total: number
+    /** The card it is charged to when that is not the one that paid this, so it is named. */
+    otherCard: { brand: string; last4: string } | null
+  } | null
 }
 
 export async function invoiceData(
@@ -56,6 +61,12 @@ export async function invoiceData(
   // The same next payment Áskrift shows; none while paused, cancelled or without a card.
   const view = await subscriptionView(db, client, subscription)
   const next = view.state === 'active' && view.payment ? view.payment : null
+  // The primary is asked first, whichever card paid this one.
+  const [primary] = view.cards
+  const otherCard =
+    primary && primary.id !== charge.paymentMethodId
+      ? { brand: primary.brand, last4: primary.last4 }
+      : null
 
   return {
     number: invoiceNumber(invoice.issuedOn, invoice.number),
@@ -79,6 +90,6 @@ export async function invoiceData(
       email: client.billingEmail,
       domain: client.domain,
     },
-    next: next ? { date: next.date, total: next.total } : null,
+    next: next ? { date: next.date, total: next.total, otherCard } : null,
   }
 }
