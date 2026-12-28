@@ -48,8 +48,14 @@ test('an active subscription: the next payment line by line, cards and invoices'
   await expect(region(page, 'Greiðslukort')).toContainText('pay.norduo.com')
   await expect(region(page, 'Greiðslukort')).toContainText('Mastercard •••• 4444')
   await expect(region(page, 'Greiðslusaga').getByRole('row')).toHaveCount(4)
-  // The one thing to do here is add a card.
-  await expect(page.getByRole('main').getByRole('button')).toHaveText(['Bæta við korti'])
+  // What can be done here: save the invoices, and add a card.
+  await expect(page.getByRole('main').getByRole('button')).toHaveText([
+    'Sækja allar (ZIP)',
+    'PDF',
+    'PDF',
+    'PDF',
+    'Bæta við korti',
+  ])
 
   await page.setViewportSize({ width: 360, height: 800 })
   const overflow = await page.evaluate(

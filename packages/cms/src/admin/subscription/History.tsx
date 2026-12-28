@@ -123,7 +123,7 @@ export function History({ view, api }: { view: SubscriptionView; api: AdminApi }
     return (
       <button
         type="button"
-        className="vs-link"
+        className="vs-link shrink-0"
         aria-label={text('pdfLabel', { number })}
         aria-busy={busy === number}
         disabled={busy !== null}
@@ -167,11 +167,11 @@ export function History({ view, api }: { view: SubscriptionView; api: AdminApi }
         <p className="text-vs-muted">{text('empty')}</p>
       ) : (
         <>
-          <table className="vs-history @xl:table hidden">
+          <table className="vs-history @lg:table hidden">
             <thead>
               <tr>
                 {COLUMNS.map((column) => (
-                  <th key={column} scope="col" className={column === 'receipt' ? 'text-right' : ''}>
+                  <th key={column} scope="col">
                     {text(column)}
                   </th>
                 ))}
@@ -189,12 +189,12 @@ export function History({ view, api }: { view: SubscriptionView; api: AdminApi }
                     <span className="min-w-20 text-xs block break-all">{row.reference ?? '–'}</span>
                   </td>
                   <td>{status(row)}</td>
-                  <td className="text-right">{pdf(row)}</td>
+                  <td>{pdf(row)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <ul aria-labelledby="history-heading" className="text-sm @xl:hidden flex flex-col">
+          <ul aria-labelledby="history-heading" className="text-sm @lg:hidden flex flex-col">
             {rows.map((row) => (
               <li key={keyOf(row)} className="gap-1 border-vs-line py-3 flex flex-col border-t">
                 <div className="gap-3 flex items-start justify-between">
