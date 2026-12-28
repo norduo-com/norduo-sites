@@ -33,12 +33,12 @@ pnpm --filter berghald dev
 
 ## Scripts (root)
 
-| Command         | What it does                              |
-| --------------- | ----------------------------------------- |
-| `pnpm dev`      | Dev servers for all sites                 |
-| `pnpm check`    | Lint, typecheck and unit tests everywhere |
-| `pnpm test:e2e` | Playwright end-to-end tests               |
-| `pnpm format`   | Prettier (with Tailwind class sorting)    |
+| Command         | What it does                             |
+| --------------- | ---------------------------------------- |
+| `pnpm dev`      | Dev servers for all sites                |
+| `pnpm check`    | Lint, typecheck, unit tests and Prettier |
+| `pnpm test:e2e` | Playwright end-to-end tests              |
+| `pnpm format`   | Prettier (with Tailwind class sorting)   |
 
 Add `--filter berghald` (or `--filter @norduo/cms`) to run something for one package only.
 
@@ -55,7 +55,7 @@ Migrations are shared by every site and applied automatically on deploy.
 
 ## CI/CD
 
-GitHub Actions (`.github/workflows/ci.yml`) uses Turborepo's `--affected`. It lints, typechecks, tests and builds only what changed, plus everything that depends on it. A change in `packages/cms`, for example, also tests `sites/berghald`. Pushes to `main` deploy every site.
+GitHub Actions (`.github/workflows/ci.yml`) uses Turborepo's `--affected` on pull requests. It lints, typechecks, tests and builds only what changed, plus everything that depends on it. A change in `packages/cms`, for example, also tests `sites/berghald`. Pushes to `main` test every package and deploy every site.
 
 Repository secrets (in a `production` environment):
 

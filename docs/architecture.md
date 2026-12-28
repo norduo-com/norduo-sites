@@ -209,7 +209,7 @@ Expected cost: 0 kr on Cloudflare free tiers (100k Worker requests/day, D1 5 GB,
 
 ## 10. CI – GitHub Actions
 
-- Turborepo's `--affected` means only the changed parts get linted, tested and built.
+- On a PR, Turborepo's `--affected` means only the changed parts get linted, tested and built. A push to `main` runs every package, since it deploys every site; unchanged ones replay from the Turborepo cache.
 - Changes to `*.md` files only run the Prettier check: lint, typecheck, test, build, e2e, preview and deploy are skipped.
 - The pnpm store and the Turborepo cache are cached between runs. The e2e job runs in the Playwright image (`mcr.microsoft.com/playwright`), which already has Chromium, WebKit and their system libraries; its tag must match `@playwright/test`, and a CI step fails if it doesn't. `.dev.vars` is a build input, so the e2e build (which bundles it) never shares a cache entry with a deploy build.
 - A change in `sites/berghald` runs only Berghald's tests.
