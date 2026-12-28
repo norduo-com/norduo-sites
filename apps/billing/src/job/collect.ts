@@ -1,15 +1,16 @@
-import { and, asc, desc, eq, isNotNull, isNull, lt, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, lt, ne, or, sql } from 'drizzle-orm'
 
 import { consumeLines } from '../card'
 import { appendAuditIf } from '../db/append'
 import { type ChargeAttempt, charges, clients, paymentMethods, subscriptions } from '../db/schema'
-import { type Job, type LiveJob, log, step } from './context'
+import { type ChargingJob, type Job, type LiveJob, log, step } from './context'
 
 /*
  * Phase 2: take the money for the job's pending charges, on the primary card and then the
  * backups. The provider takes no idempotency key, so a run that died is never trusted to know
  * what it did: the order's id is stored before anything is paid, every payment is written down
- * before it is asked for, and the order is looked up before another is asked.
+ * before it is asked for, and the order is looked up before another is asked. The webhook
+ * settles charges through the same functions (`reconcile.ts`).
  */
 
 /**
@@ -24,26 +25,25 @@ export const CLAIM_MS = 20 * 60 * 1000
  */
 const STUCK_MS = 2 * 24 * 60 * 60 * 1000
 
-type Charge = typeof charges.$inferSelect
+export type Charge = typeof charges.$inferSelect
 
-/** The job's own charges: a failing subscription's are the card page's and the retries'. */
+/**
+ * Which charges are the job's to collect (with the charge's subscription joined): a failing
+ * subscription's are the card page's and the retries'.
+ */
+export const collectedByTheJob = sql<number>`(${charges.attempts} is not null
+  and ${charges.tryStartedAt} is null and ${subscriptions.failedSince} is null)`
+
 const openChargesOfTheJob = (job: Job) =>
   job.db
     .select({ id: charges.id })
     .from(charges)
     .innerJoin(subscriptions, eq(subscriptions.clientId, charges.clientId))
-    .where(
-      and(
-        eq(charges.status, 'pending'),
-        isNotNull(charges.attempts),
-        isNull(charges.tryStartedAt),
-        isNull(subscriptions.failedSince),
-      ),
-    )
+    .where(and(eq(charges.status, 'pending'), collectedByTheJob))
     .orderBy(asc(charges.createdAt), asc(charges.id))
 
 /** Takes the charge for this run, and reads it as it is once taken. */
-async function claim(job: Job, id: string): Promise<Charge | null> {
+export async function claim(job: Job, id: string): Promise<Charge | null> {
   const now = job.now()
   const taken = await job.db
     .update(charges)
@@ -61,6 +61,17 @@ async function claim(job: Job, id: string): Promise<Charge | null> {
   return charge ?? null
 }
 
+/**
+ * Says so when a charge has waited on the provider for too long, counting from `since`: the
+ * charge's own age for the job's, but when the try began for one tried later.
+ */
+export function reportStuck(job: Job, charge: Charge, since = charge.createdAt) {
+  if (job.now().getTime() - Date.parse(since) > STUCK_MS) {
+    job.summary.errors += 1
+    console.error('daily-charge stuck', JSON.stringify({ charge: charge.id }))
+  }
+}
+
 /** Gives back a charge whose state is known: a later run may look at it at once. */
 const release = async (job: Job, id: string) => {
   await job.db.update(charges).set({ claimedUntil: null }).where(eq(charges.id, id))
@@ -70,10 +81,14 @@ const release = async (job: Job, id: string) => {
 const stillPending = (id: string) =>
   sql`exists (select 1 from charges where id = ${id} and status = 'pending')`
 
-/** The money is taken, or none was asked: the period is paid and the next one is due at its end. */
-async function settle(job: Job, charge: Charge, cardId: number | null) {
+/**
+ * The money is taken, or none was asked: the period is paid and the next one is due at its end.
+ * A charge that was given up as failed is settled too, since the money is in. Written once,
+ * however many find it paid. `orderId` is the order that took it, when the caller looked it up.
+ */
+export async function settle(job: Job, charge: Charge, cardId: number | null, orderId?: string) {
   const at = job.now().toISOString()
-  const guard = stillPending(charge.id)
+  const guard = sql`exists (select 1 from charges where id = ${charge.id} and status != 'succeeded')`
   await job.db.batch([
     appendAuditIf(
       job.db,
@@ -89,12 +104,27 @@ async function settle(job: Job, charge: Charge, cardId: number | null) {
     ...consumeLines(job.db, charge.lines, guard),
     job.db
       .update(subscriptions)
-      .set({ nextChargeOn: charge.periodEnd, failedSince: null, failedTries: 0 })
+      .set({
+        // A cancelled subscription has no next payment, and a late payment moves none back.
+        nextChargeOn: sql`case when ${subscriptions.cancelOn} is null
+          then max(coalesce(${subscriptions.nextChargeOn}, ''), ${charge.periodEnd})
+          else ${subscriptions.nextChargeOn} end`,
+        failedSince: null,
+        failedTries: 0,
+      })
       .where(and(eq(subscriptions.clientId, charge.clientId), guard)),
     job.db
       .update(charges)
-      .set({ status: 'succeeded', paidAt: at, paymentMethodId: cardId, claimedUntil: null })
-      .where(and(eq(charges.id, charge.id), eq(charges.status, 'pending'))),
+      .set({
+        status: 'succeeded',
+        paidAt: at,
+        paymentMethodId: cardId,
+        claimedUntil: null,
+        tryStartedAt: null,
+        tryId: null,
+        ...(orderId ? { providerOrderId: orderId } : {}),
+      })
+      .where(and(eq(charges.id, charge.id), ne(charges.status, 'succeeded'))),
   ])
   job.summary.paid += 1
 }
@@ -144,7 +174,8 @@ function seenBy(attempts: ChargeAttempt[], order: string, refused: number): Char
   return attempts.filter((a) => a.rejected === true || a.order !== order || seen++ < refused)
 }
 
-async function collect(job: LiveJob, charge: Charge) {
+/** A claimed charge of the job's: look its order up, and ask the next card if one is due. */
+export async function collect(job: ChargingJob, charge: Charge) {
   if (charge.amountOre === 0) {
     await settle(job, charge, null)
     return
@@ -168,10 +199,7 @@ async function collect(job: LiveJob, charge: Charge) {
   const waits = async () => {
     job.summary.waiting += 1
     await release(job, charge.id)
-    if (job.now().getTime() - Date.parse(charge.createdAt) > STUCK_MS) {
-      job.summary.errors += 1
-      console.error('daily-charge stuck', JSON.stringify({ charge: charge.id }))
-    }
+    reportStuck(job, charge)
   }
 
   for (let first = true; ; first = false) {

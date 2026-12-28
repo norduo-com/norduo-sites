@@ -237,6 +237,10 @@
     "payment": {
       "succeeded": "Greiðsla {{amount}} tókst"
     },
+    "charge": {
+      "paid_twice": "Greitt tvisvar fyrir sama tímabil, þarf að skoða",
+      "amount_differs": "Greidd upphæð stemmir ekki, þarf að skoða"
+    },
     "discount": {
       "added": "Afslætti bætt við: {{label}}"
     },

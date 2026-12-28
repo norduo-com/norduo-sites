@@ -95,7 +95,42 @@ describe('Revolut', () => {
     [{ state: 'cancelled' }, { paid: false, inFlight: false, closed: true, refused: 0 }],
   ])('reads the order %o', async (order, state) => {
     const { charges } = provider([200, { id: 'order-1', ...order }])
-    expect(await charges.order('order-1')).toEqual(state)
+    expect(await charges.order('order-1')).toEqual({ ...state, reference: null, amountOre: null })
+  })
+
+  it('reads an order’s reference and amount, and none off a refund or another currency', async () => {
+    const order = {
+      id: 'order-1',
+      state: 'completed',
+      type: 'payment',
+      amount: 12_300,
+      currency: 'DKK',
+      merchant_order_data: { reference: 'ch_1' },
+    }
+    const read = (over: object) => provider([200, { ...order, ...over }]).charges.order('order-1')
+    expect(await read({})).toMatchObject({ reference: 'ch_1', amountOre: 12_300 })
+    const made = '2027-03-09T06:00:00.000000Z'
+    expect(await read({ created_at: made })).toMatchObject({ createdAt: made })
+    expect(await read({ type: 'refund' })).toMatchObject({ reference: null })
+    expect(await read({ currency: 'EUR' })).toMatchObject({ amountOre: null })
+  })
+
+  it('lists the payment orders made with our reference', async () => {
+    const { calls, charges } = provider([
+      200,
+      {
+        orders: [
+          { id: 'order-1', type: 'payment' },
+          { id: 'order-2', type: 'refund' },
+          { id: 'order-3', type: 'payment' },
+        ],
+      },
+    ])
+    expect(await charges.ordersFor('ch_1_2027-03-10')).toEqual(['order-1', 'order-3'])
+    expect(calls[0]).toMatchObject({
+      method: 'GET',
+      url: 'https://sandbox-merchant.revolut.com/api/orders?merchant_order_data_reference=ch_1_2027-03-10',
+    })
   })
 
   it('is live only at the production address', () => {
