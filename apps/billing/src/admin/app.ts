@@ -6,7 +6,7 @@
 import { verifyAccessJwt } from '@norduo/cms/access'
 import { drizzle } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
-import { createMiddleware } from 'hono/factory'
+import { defineMiddleware } from 'hono/handler'
 import { z } from 'zod'
 
 import type { Env } from '../app'
@@ -24,7 +24,7 @@ interface Context {
   Variables: { email: string }
 }
 
-const requireAccess = createMiddleware<Context>(async (c, next) => {
+const requireAccess = defineMiddleware<Context>(async (c, next) => {
   c.header('cache-control', 'no-store')
   const { ACCESS_TEAM_DOMAIN: teamDomain, ACCESS_AUD: aud } = c.env
   // Without both, the token could not be tied to this application: refuse everyone.

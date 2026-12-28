@@ -193,15 +193,12 @@ export function multiSelect<
   M extends number = 0,
 >(choices: O, options: PlainOptions<R> & { min?: M } = {}) {
   const min = options.min ?? 0
-  const schema = z
-    .array(z.enum(choices))
-    .min(min)
-    .refine(isDistinct, { message: 'Duplicate choice' })
+  const schema = z.array(z.enum(choices)).min(min).refine(isDistinct, { error: 'Duplicate choice' })
   const required = (min > 0 || options.required === true) as M extends 0 ? R : true
   return { ...make('multiSelect', schema, { required }), choices, min }
 }
 
-const distinctIds = z.array(z.string().min(1)).refine(isDistinct, { message: 'Duplicate item' })
+const distinctIds = z.array(z.string().min(1)).refine(isDistinct, { error: 'Duplicate item' })
 
 /** A link to one item in another collection, or to several with `many: true`. Stores ids. */
 export function relation<R extends boolean | undefined = undefined>(
