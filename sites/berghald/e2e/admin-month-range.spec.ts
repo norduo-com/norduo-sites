@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { openKeepingHeight } from './admin'
+
 // A month and year picker has Icelandic month names and keys, in every browser and size.
 test('a month and year is picked with the keyboard, in Icelandic', async ({ page }) => {
   await page.goto('/vefstjorn/projects/_new')
@@ -41,14 +43,10 @@ for (const end of ['Frá', 'Til'] as const) {
     await page.goto('/vefstjorn/projects/_new')
     const period = page.getByRole('group', { name: 'Verktími', exact: true })
     const card = page.locator('.vs-card', { has: period }).last()
-    await card.scrollIntoViewIfNeeded()
-    const closed = await card.boundingBox()
-
-    await period.getByRole('button', { name: new RegExp(`^${end} `) }).click()
     const panel = period.getByRole('group', { name: /^Mánuðir ársins / })
-    await expect(panel).toBeVisible()
+    const opener = period.getByRole('button', { name: new RegExp(`^${end} `) })
+    await openKeepingHeight(card, opener, panel)
 
-    expect((await card.boundingBox())?.height).toBe(closed?.height)
     const box = await panel.boundingBox()
     const screen = page.viewportSize()
     expect(box?.x).toBeGreaterThanOrEqual(0)

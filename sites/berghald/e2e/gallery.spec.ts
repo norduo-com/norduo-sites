@@ -1,5 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 
+import { expectSaved, saveButton } from './admin'
+
 /** The local D1 persists between runs, so every item gets a name no other run uses. */
 const tag = () => crypto.randomUUID().slice(0, 8)
 
@@ -61,8 +63,8 @@ test('a gallery takes a photo, an MP4 and a YouTube link, keeps their order and 
   await expect(covers.nth(1)).toBeDisabled()
   await gallery.getByRole('button', { name: 'Færa atriði 3 upp', exact: true }).click()
 
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
 
   // Reload only once the new item has its own address, or it reopens an empty _new.
   await expect(page).toHaveURL(/\/vefstjorn\/projects\/[0-9a-f-]{36}$/)

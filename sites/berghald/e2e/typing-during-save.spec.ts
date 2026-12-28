@@ -1,10 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
-/** The local D1 persists between runs, so every item gets a name no other run uses. */
-const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
-
-// Eyða has the same animation, so it has the class too.
-const save = (page: Page) => page.locator('button.vs-save:not(.vs-save-delete):visible')
+import { saveButton, saveStatus, unique } from './admin'
 
 const birting = (page: Page) => page.locator('.vs-birting:visible')
 const unsaved = (page: Page) => birting(page).getByText('Óvistaðar breytingar', { exact: true })
@@ -14,8 +10,8 @@ const unsaved = (page: Page) => birting(page).getByText('Óvistaðar breytingar'
  * unsaved. The line is checked, since the button is "Vista" again after a moment either way.
  */
 async function expectStillUnsaved(page: Page) {
-  await expect(birting(page).getByRole('status')).toHaveText('')
-  await expect(save(page)).toHaveAccessibleName('Vista')
+  await expect(saveStatus(birting(page))).toHaveText('')
+  await expect(saveButton(page)).toHaveAccessibleName('Vista')
   await expect(unsaved(page)).toBeVisible()
 }
 
@@ -40,7 +36,7 @@ async function delaySaves(page: Page, { conflict = false } = {}) {
   })
   return async () => {
     release?.()
-    await expect(save(page)).not.toHaveAttribute('data-state', 'saving')
+    await expect(saveButton(page)).not.toHaveAttribute('data-state', 'saving')
     await page.unroute('**/api/cms/admin/content/**')
   }
 }
@@ -59,8 +55,8 @@ async function newEquipment(page: Page) {
   await page.getByLabel('Heiti').fill(name)
   // English is only stored for fields that have Icelandic text.
   await page.getByLabel('Lýsing').fill('Lítill valtari')
-  await save(page).click()
-  await expect(save(page)).toHaveAccessibleName('Vistað')
+  await saveButton(page).click()
+  await expect(saveButton(page)).toHaveAccessibleName('Vistað')
   await expect(page).toHaveURL(/\/vefstjorn\/equipment\/[0-9a-f-]{36}$/)
   return name
 }
@@ -71,15 +67,15 @@ test('text typed while a save is running is kept and can be saved', async ({ pag
   await description.fill('Fyrst')
 
   const release = await delaySaves(page)
-  await startSave(save(page))
+  await startSave(saveButton(page))
   await description.fill('Fyrst og svo meira')
   await release()
 
   await expect(description).toHaveValue('Fyrst og svo meira')
   await expectStillUnsaved(page)
 
-  await save(page).click()
-  await expect(save(page)).toHaveAccessibleName('Vistað')
+  await saveButton(page).click()
+  await expect(saveButton(page)).toHaveAccessibleName('Vistað')
   await expect(unsaved(page)).toBeHidden()
   await page.reload()
   await expect(description).toHaveValue('Fyrst og svo meira')
@@ -93,7 +89,7 @@ test('the same on a first save, where the server fills in the address', async ({
   await title.fill(`Stoðveggur ${id}`)
 
   const release = await delaySaves(page)
-  await startSave(save(page))
+  await startSave(saveButton(page))
   await title.fill(`Stoðveggur ${id} við húsið`)
   await release()
 
@@ -102,8 +98,8 @@ test('the same on a first save, where the server fills in the address', async ({
   await expectStillUnsaved(page)
 
   // A draft's address follows its title, so the second save moves it.
-  await save(page).click()
-  await expect(save(page)).toHaveAccessibleName('Vistað')
+  await saveButton(page).click()
+  await expect(saveButton(page)).toHaveAccessibleName('Vistað')
   await page.reload()
   await expect(title).toHaveValue(`Stoðveggur ${id} við húsið`)
   await expect(page.getByText(`stodveggur-${id}-vid-husid`, { exact: true })).toBeVisible()
@@ -131,7 +127,7 @@ test('the English form keeps text typed while a save is running', async ({ page 
   await heiti.fill('Road roller')
 
   const release = await delaySaves(page)
-  await startSave(save(page))
+  await startSave(saveButton(page))
   await heiti.fill('Road roller, small')
   await lysing.fill('Typed during the save')
   await release()
@@ -144,8 +140,8 @@ test('the English form keeps text typed while a save is running', async ({ page 
   await expect(heiti).toHaveValue('Road roller, small')
   await expect(lysing).toHaveValue('Typed during the save')
 
-  await save(page).click()
-  await expect(save(page)).toHaveAccessibleName('Vistað')
+  await saveButton(page).click()
+  await expect(saveButton(page)).toHaveAccessibleName('Vistað')
   await page.reload()
   await page.getByRole('tab', { name: 'Enska', exact: true }).click()
   await expect(heiti).toHaveValue('Road roller, small')
@@ -157,11 +153,11 @@ test('the English form keeps it when the save is refused as a conflict', async (
   await heiti.fill('Road roller')
 
   const release = await delaySaves(page, { conflict: true })
-  await startSave(save(page))
+  await startSave(saveButton(page))
   await lysing.fill('Typed during the save')
   await release()
 
-  await expect(page.getByRole('status')).toContainText('breyttist')
+  await expect(saveStatus(page)).toContainText('breyttist')
   await expect(heiti).toHaveValue('Road roller')
   await expect(lysing).toHaveValue('Typed during the save')
 })
