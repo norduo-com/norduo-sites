@@ -11,8 +11,15 @@ execFileSync('sh', [join(import.meta.dirname, 'scripts/check-dev-vars.sh')], { s
 // Each checkout has its own port; E2E_PORT overrides it.
 const port = e2ePorts(import.meta.dirname, process.env).main
 const e2eState = '.wrangler/e2e'
+// Fewer workers, so worktrees running at the same time don't starve each other.
+const workers = process.env.E2E_WORKERS
+// Áskrift reseeds the local billing database, which other specs read at the same time
+// (SQLITE_BUSY), so it has a project of its own that runs after the others. A failure in
+// those skips it.
+const billing = /subscription\.spec/
 
 export default defineConfig({
+  ...(workers ? { workers: Number(workers) } : {}),
   testDir: './e2e',
   // Seeds seed/fixtures once the web server is up.
   globalSetup: './e2e/global-setup.ts',
@@ -42,8 +49,8 @@ export default defineConfig({
     },
   },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', testIgnore: billing, use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile', testIgnore: billing, use: { ...devices['Pixel 7'] } },
     // Safari can't encode WebP, so photo upload takes the JPEG path there (issue #27), and it
     // only loads a video's frames once it has played, so the poster still needs a play first.
     {
@@ -55,6 +62,12 @@ export default defineConfig({
       name: 'iphone',
       testMatch: /photos\.spec|gallery\.spec/,
       use: { ...devices['iPhone 15'] },
+    },
+    {
+      name: 'subscription',
+      testMatch: billing,
+      dependencies: ['desktop', 'mobile', 'webkit', 'iphone'],
+      use: { ...devices['Desktop Chrome'] },
     },
   ],
   // The build must contain .dev.vars (ENVIRONMENT=development): it turns off the Access
