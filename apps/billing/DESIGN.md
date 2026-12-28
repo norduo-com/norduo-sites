@@ -240,6 +240,7 @@ In the site's brand, from the site's side: a band in the site's colour with its 
 - One fluid column: the card's side padding drops from 40px to 20px on a phone, and the button may go full width.
 - Send a plain-text part too.
 - The "from, to, subject" box in the mock-ups is not part of the email.
+- To compare with the approved design, `pnpm --filter @norduo/billing render <folder outside the repository>` draws every email (HTML and PNG, desktop and phone width) and the PDF (PNG, by pdf.js in Chromium) from invented data. Add a new email to `scripts/examples.ts`.
 
 ### Invoice PDF
 
