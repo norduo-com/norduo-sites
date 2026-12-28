@@ -89,6 +89,15 @@ describe('the reconcile step', () => {
     expect(await billing.run('2027-03-12')).toMatchObject({ waiting: 1, errors: 1 })
   })
 
+  it('counts them from the order for a payment the card page handed over', async () => {
+    // Handing it over clears the try's start: the order made for the try dates it.
+    const order = await left('inFlight')
+    const made = billing.charges.orders.get(order)
+    if (made) made.createdAt = '2027-03-09T06:00:00.000Z'
+    expect(await billing.run()).toMatchObject({ waiting: 1, errors: 0 })
+    expect(await billing.run('2027-03-12')).toMatchObject({ waiting: 1, errors: 1 })
+  })
+
   it('finds by our reference the payment of a try that never came back', async () => {
     const order = await left('paid', { told: false, tryStartedAt: '2027-03-09T12:00:00.000Z' })
     expect(await billing.run()).toMatchObject({ paid: 1, invoiced: 1 })

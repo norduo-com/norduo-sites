@@ -109,7 +109,7 @@ A live run that lacks one of these fails before charging anything. Receipts say 
 
 **If something sticks:**
 
-- A charge left `pending` is waiting for the provider; the [webhook](#webhook-and-reconcile) or the next run looks it up again. After two days the run fails and logs `daily-charge stuck`: check the order in Revolut. No other card is tried while its payment may still go through.
+- A charge left `pending` is waiting for the provider; the [webhook](#webhook-and-reconcile) or the next run looks it up again. After two days the run fails and logs `daily-charge stuck` (counted from when a card page try began, not from when the charge was made): check the order in Revolut. No other card is tried while its payment may still go through.
 - `charge.paid_twice` (in the log and in `audit_log`) means two orders took money for one charge: refund one in Revolut. `charge.amount_differs` means a paid order's amount or currency isn't the charge's: it is left unsettled, so check both.
 - A charge every card refused is `failed`, and the subscription has `failed_since`. Trying again is [#206](https://github.com/norduo-com/norduo-sites/issues/206).
 - `email outcome unknown` means a receipt may or may not have gone (its `emails_sent` row has neither `sent_at` nor `error`). It is never resent by itself. To send it again: `update emails_sent set error = 'resend' where key = 'receipt:<number>'`.

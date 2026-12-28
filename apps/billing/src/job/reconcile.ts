@@ -182,18 +182,21 @@ async function reconcile(job: LiveJob, charge: Charge) {
     return
   }
 
-  if (!orders.some((o) => o.state.inFlight)) {
+  const own = orders.find((o) => o.id === charge.providerOrderId)
+  const waitedOn = orders.find((o) => o.state.inFlight)
+  if (!waitedOn) {
     // A try walked away from, with nothing taken and nothing on its way.
     if (charge.tryStartedAt) {
       await releaseAbandoned(job.db, charge.clientId, job.now())
       return
     }
-    const own = orders.find((o) => o.id === charge.providerOrderId)
     if (own && (await releaseRefused(job, charge, own.id, own.state))) return
   }
   job.summary.waiting += 1
-  // A card page try may be on a charge that failed long ago.
-  reportStuck(job, charge, charge.tryStartedAt ?? charge.createdAt)
+  // A card page try may be on a charge that failed long ago. One handed over to the provider has
+  // no start of its own left, so the order made for it dates it.
+  const began = charge.tryStartedAt ?? (waitedOn ?? own)?.state.createdAt
+  reportStuck(job, charge, began ?? charge.createdAt)
 }
 
 /**

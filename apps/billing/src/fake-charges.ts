@@ -10,6 +10,8 @@ interface FakeOrder {
   reference: string
   amountOre: number
   payments: { card: string; result: PaymentResult }[]
+  /** Set by a test that dates an order. */
+  createdAt?: string
 }
 
 export interface FakeCharges extends ChargeGateway {
@@ -39,8 +41,9 @@ export function fakeCharges(outcomes: Record<string, PaymentResult> = {}): FakeC
       return Promise.resolve(id)
     },
     order(id) {
-      const { reference, amountOre, payments } = known(id)
+      const { reference, amountOre, payments, createdAt } = known(id)
       return Promise.resolve({
+        ...(createdAt ? { createdAt } : {}),
         paid: payments.some((p) => p.result === 'paid'),
         inFlight: payments.some((p) => p.result === 'inFlight'),
         closed: false,

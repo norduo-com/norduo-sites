@@ -22,6 +22,7 @@ const orderSchema = z.object({
   id: z.string(),
   state: z.string(),
   type: z.string().optional(),
+  created_at: z.string().optional(),
   amount: z.number().optional(),
   currency: z.string().optional(),
   merchant_order_data: z.object({ reference: z.string().optional() }).optional(),
@@ -102,6 +103,7 @@ export function revolutCharges({
         refused: results.filter((r) => r === 'refused').length,
         reference: isPayment(order) ? (order.merchant_order_data?.reference ?? null) : null,
         amountOre: order.currency === 'DKK' ? (order.amount ?? null) : null,
+        ...(order.created_at ? { createdAt: order.created_at } : {}),
       } satisfies OrderState
     },
 
