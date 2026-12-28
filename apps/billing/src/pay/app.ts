@@ -189,17 +189,21 @@ payApp.post('/card/start', async (c) => {
     primary: body.primary !== false,
   })
   if (started.status !== 'started') return c.json({ error: 'unavailable' }, 409)
-  return c.json({ session: started.session, charging: started.charging })
+  return c.json({ session: started.session, charging: started.charging, hold: started.hold })
 })
 
-/** The card field turned the card down before sending it: the try's hold on the debt goes back. */
+/**
+ * The card field turned the card down before sending it: the try's hold on the debt goes back.
+ * Only the try that took the hold knows its `hold`; with another or none, nothing is freed.
+ */
 payApp.post('/card/release', async (c) => {
   const body = await readBody(c)
   const state = await ready(c, text(body.t))
   if (!state) return c.json({ error: 'unavailable' }, 503)
   const { link } = state
   if (link.status !== 'ok') return refuse(c, link)
-  await releaseHold(drizzle(c.env.DB), link.payload.clientId, link.payload.id)
+  const hold = text(body.hold)
+  if (hold) await releaseHold(drizzle(c.env.DB), link.payload.clientId, hold)
   return c.json({ status: 'released' })
 })
 

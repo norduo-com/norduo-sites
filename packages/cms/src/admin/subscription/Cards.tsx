@@ -211,10 +211,7 @@ export function Cards({
       )}
       <button
         type="button"
-        className={
-          // Solid only while there is no card at all.
-          view.cards.length > 0 ? 'vs-btn vs-btn-lg vs-btn-sec w-full' : 'vs-btn vs-btn-lg w-full'
-        }
+        className={`vs-btn vs-btn-lg w-full ${view.cards.length > 0 ? 'vs-btn-sec' : ''}`}
         disabled={opening}
         onClick={add}
       >

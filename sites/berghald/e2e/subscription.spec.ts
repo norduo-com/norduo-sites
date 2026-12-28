@@ -51,10 +51,10 @@ test('an active subscription: the next payment line by line, cards and invoices'
     '',
     'Bæta við korti',
   ])
-  // With a card on file, adding another is the quieter button.
-  await expect(page.getByRole('button', { name: 'Bæta við korti', exact: true })).toHaveClass(
-    /\bvs-btn-sec\b/,
-  )
+  // With a card on file, adding another is the secondary button, and still the full width.
+  const add = page.getByRole('button', { name: 'Bæta við korti', exact: true })
+  await expect(add).toHaveClass(/\bw-full\b/)
+  await expect(add).toHaveClass(/\bvs-btn-sec\b/)
 
   await page.setViewportSize({ width: 360, height: 800 })
   const overflow = await page.evaluate(
@@ -421,6 +421,29 @@ test.describe('adding a card', () => {
     await expect(page.getByText(/Greiðsla tókst./)).toBeVisible()
     await expect(region(page, 'Greiðsluleið')).toContainText('Virk')
     await expect(region(page, 'Greiðsla sem mistókst')).toHaveCount(0)
+  })
+
+  test('a page that says it pays loads again when another try already holds the debt', async ({
+    page,
+  }) => {
+    await open(page, 'failed1')
+    await openCardPage(page)
+    await expect(saveButton(page)).toHaveText('Vista kort og greiða 500 DKK')
+
+    // Another tab takes the debt after this page was drawn.
+    const link = new URL(page.url()).searchParams.get('t')
+    const taken = await page.request.post('/__dev/pay/card/start', {
+      data: { t: link, consent: true, primary: true },
+    })
+    expect(((await taken.json()) as { charging: boolean }).charging).toBe(true)
+
+    await fillCard(page, GOOD_CARD)
+    await consentBox(page).check()
+    await saveButton(page).click()
+
+    // Nothing was sent; the page is drawn again with what is true now.
+    await expect(page.getByText(/Greiðsla á 500 DKK er þegar í vinnslu/)).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Kort vistað', exact: true })).toHaveCount(0)
   })
 
   test('a backup card is not charged: the debt stays and Áskrift says so', async ({ page }) => {
