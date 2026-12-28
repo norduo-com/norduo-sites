@@ -82,6 +82,8 @@ describe('lockedResponse', () => {
     '/__manifest',
     '/bod/abc',
     '/bod/abc.data',
+    // Routes match any case.
+    '/BOD/abc',
   ])('leaves %s open', async (path) => {
     expect(await ask(path)).toBeNull()
   })

@@ -621,6 +621,16 @@ describe('the daily clean-up', () => {
     expect(await expireInvites(env(), new Date())).toEqual({ removed: 1, failed: 0 })
     expect((await log()).at(-1)).toMatchObject({ action: 'user.removed' })
   })
+
+  it('logs a removal it finishes as a removal, however old the invite', async () => {
+    await invite()
+    later(31)
+    access.fail(() => 'error')
+    await remove(NEW)
+    access.fail(() => undefined)
+    expect(await expireInvites(env(), new Date())).toEqual({ removed: 1, failed: 0 })
+    expect((await log()).at(-1)).toMatchObject({ action: 'user.removed' })
+  })
 })
 
 describe('the invite link', () => {

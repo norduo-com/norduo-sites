@@ -504,9 +504,12 @@ export async function expireInvites(env: Env, now = new Date()) {
           .where(and(eq(clientUsers.id, row.id), due))
           .returning()
         if (!user) return undefined
+        // An admin's removal withdrew the link: finishing it is a removal, not an expiry.
+        const newest = await newestInvite(db, user.clientId, user.email)
         return finishRemoval(env, db, access, user, {
           actor: SYSTEM,
-          action: isExpired(user, at) ? 'user.invite_expired' : 'user.removed',
+          action:
+            isExpired(user, at) && !newest?.withdrawnAt ? 'user.invite_expired' : 'user.removed',
         })
       })
       if (outcome?.ok) removed += 1
