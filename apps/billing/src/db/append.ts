@@ -1,4 +1,4 @@
-import type { SQL } from 'drizzle-orm'
+import { type SQL, sql } from 'drizzle-orm'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
 
 import { auditLog, consents, invoices } from './schema'
@@ -23,3 +23,32 @@ export const appendConsent = (
 
 export const appendAudit = (db: Db, row: typeof auditLog.$inferInsert) =>
   db.insert(auditLog).values(row)
+
+/** The entry, only while `when` holds: two runs of one job record one thing once. */
+export const appendAuditIf = (
+  db: Db,
+  row: Required<
+    Pick<typeof auditLog.$inferInsert, 'clientId' | 'actor' | 'action' | 'detail' | 'createdAt'>
+  >,
+  when: SQL,
+) =>
+  db.insert(auditLog).select(sql`
+    select null, ${row.clientId}, ${row.actor}, ${row.action}, ${JSON.stringify(row.detail)},
+      ${row.createdAt}
+    where ${when}
+  `)
+
+/**
+ * The consent, only while `when` holds. An `insert … select` takes the values in the order of
+ * the table's columns in the schema.
+ */
+export const appendConsentIf = (
+  db: Db,
+  row: Omit<typeof consents.$inferInsert, 'id' | 'paymentMethodId'> & { paymentMethodId: SQL },
+  when: SQL,
+) =>
+  db.insert(consents).select(sql`
+    select null, ${row.clientId}, ${row.paymentMethodId}, ${row.termsVersion}, ${row.textHash},
+      ${row.userEmail}, ${row.ip ?? null}, ${row.createdAt}
+    where ${when}
+  `)

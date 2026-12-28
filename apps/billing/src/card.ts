@@ -1,10 +1,10 @@
 import type { AmountLine, Payment, SubscriptionView } from '@norduo/cms/subscription'
-import { and, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, type SQL, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
 
 import { claimLink, type LinkPayload, releaseLink } from './card-link'
-import { appendAudit, appendConsent } from './db/append'
+import { appendAuditIf, appendConsentIf } from './db/append'
 import { charges, clients, credits, discounts, paymentMethods, subscriptions } from './db/schema'
 import type { CardGateway, DeclineReason, ProviderReport, SavedCard } from './gateway'
 import { subscriptionView } from './view'
@@ -215,8 +215,12 @@ export interface Consent {
 
 const cardText = (card: SavedCard) => `${card.brand} •••• ${card.last4}`
 
-/** The discount and credit lines of a payment, used up by paying it. */
-function consumeLines(db: DrizzleD1Database, lines: readonly AmountLine[]): BatchItem<'sqlite'>[] {
+/** The discount and credit lines of a payment, used up by paying it, only while `when` holds. */
+export function consumeLines(
+  db: DrizzleD1Database,
+  lines: readonly AmountLine[],
+  when?: SQL,
+): BatchItem<'sqlite'>[] {
   const statements: BatchItem<'sqlite'>[] = []
   for (const line of lines) {
     if (line.kind === 'discount') {
@@ -224,7 +228,7 @@ function consumeLines(db: DrizzleD1Database, lines: readonly AmountLine[]): Batc
         db
           .update(discounts)
           .set({ paymentsUsed: sql`${discounts.paymentsUsed} + 1` })
-          .where(eq(discounts.id, line.id)),
+          .where(and(eq(discounts.id, line.id), when)),
       )
     } else if (line.kind === 'credit') {
       // A credit's line is negative: what it took off this payment.
@@ -232,7 +236,7 @@ function consumeLines(db: DrizzleD1Database, lines: readonly AmountLine[]): Batc
         db
           .update(credits)
           .set({ usedOre: sql`${credits.usedOre} - ${line.amount}` })
-          .where(eq(credits.id, line.id)),
+          .where(and(eq(credits.id, line.id), when)),
       )
     }
   }
@@ -243,6 +247,11 @@ function consumeLines(db: DrizzleD1Database, lines: readonly AmountLine[]): Batc
  * Takes the provider's report on a try and stores what it says. The card, its consent and the
  * payment it settled are written in one batch, with the link used up in the same breath; a
  * refused card writes nothing, so the link serves another try.
+ *
+ * A payment settles once. The charge was read as pending a while before the batch, so two links
+ * of one client that finish with the same report can both have read it so: every statement of
+ * the batch holds only while the charge is still pending, and the charge's own update, last,
+ * settles it. The one that finds it settled writes nothing at all, and is refused.
  */
 export async function finishTry(
   db: DrizzleD1Database,
@@ -300,29 +309,28 @@ export async function finishTry(
   const owedOre = owedNow.kind === 'owed' ? owedNow.payment.total : 0
   const cardId = sql`(select id from payment_methods where client_id = ${client.id} and provider_id = ${card.providerId})`
 
+  // The owed payment, while it is still pending: what every statement below waits on.
+  const open = paying
+    ? sql`exists (select 1 from charges where id = ${paying.id} and status = 'pending')`
+    : sql`true`
+
   const statements: BatchItem<'sqlite'>[] = [
     ...(primary
       ? [
           db
             .update(paymentMethods)
             .set({ isPrimary: false })
-            .where(eq(paymentMethods.clientId, client.id)),
+            .where(and(eq(paymentMethods.clientId, client.id), open)),
         ]
       : []),
     // A card the client already had, or removed earlier, comes back as the same row; a backup
-    // choice never takes the primary mark off a card that has it.
+    // choice never takes the primary mark off a card that has it. Values in column order.
     db
       .insert(paymentMethods)
-      .values({
-        clientId: client.id,
-        providerId: card.providerId,
-        brand: card.brand,
-        last4: card.last4,
-        expMonth: card.expMonth,
-        expYear: card.expYear,
-        isPrimary: primary,
-        createdAt: at,
-      })
+      .select(
+        sql`select null, ${client.id}, ${card.providerId}, ${card.brand}, ${card.last4},
+          ${card.expMonth}, ${card.expYear}, ${primary ? 1 : 0}, ${at}, null where ${open}`,
+      )
       .onConflictDoUpdate({
         target: [paymentMethods.clientId, paymentMethods.providerId],
         set: {
@@ -334,33 +342,30 @@ export async function finishTry(
           isPrimary: primary ? true : sql`${paymentMethods.isPrimary}`,
         },
       }),
-    appendConsent(db, {
-      clientId: client.id,
-      paymentMethodId: cardId,
-      termsVersion: consent.termsVersion,
-      textHash: consent.textHash,
-      userEmail: consent.userEmail,
-      ip: consent.ip,
-      createdAt: at,
-    }),
+    appendConsentIf(
+      db,
+      {
+        clientId: client.id,
+        paymentMethodId: cardId,
+        termsVersion: consent.termsVersion,
+        textHash: consent.textHash,
+        userEmail: consent.userEmail,
+        ip: consent.ip,
+        createdAt: at,
+      },
+      open,
+    ),
   ]
+  // What settles the payment, put last: the statements before it wait on the charge, which this
+  // one ends.
+  let settles: BatchItem<'sqlite'> | undefined
 
   let done: Done
   if (paying && result.status === 'saved') {
     // The owed payment is paid: its charge settles, and the subscription is no longer failing.
     const { subscription } = ctx
     statements.push(
-      db
-        .update(charges)
-        .set({
-          status: 'succeeded',
-          ...NO_HOLD,
-          paidAt: at,
-          providerOrderId: result.orderId,
-          paymentMethodId: cardId,
-        })
-        .where(eq(charges.id, paying.id)),
-      ...consumeLines(db, paying.lines),
+      ...consumeLines(db, paying.lines, open),
       db
         .update(subscriptions)
         .set({
@@ -370,8 +375,18 @@ export async function finishTry(
           // where the next one begins.
           nextChargeOn: subscription.cancelOn ? subscription.nextChargeOn : paying.periodEnd,
         })
-        .where(eq(subscriptions.id, subscription.id)),
+        .where(and(eq(subscriptions.id, subscription.id), open)),
     )
+    settles = db
+      .update(charges)
+      .set({
+        status: 'succeeded',
+        ...NO_HOLD,
+        paidAt: at,
+        providerOrderId: result.orderId,
+        paymentMethodId: cardId,
+      })
+      .where(and(eq(charges.id, paying.id), eq(charges.status, 'pending')))
     done = {
       kind: 'paid',
       card: cardText(card),
@@ -379,12 +394,10 @@ export async function finishTry(
       iskRate: ctx.view.iskRate,
     }
   } else if (paying && result.status === 'savedUnpaid') {
-    statements.push(
-      db
-        .update(charges)
-        .set({ status: 'failed', ...NO_HOLD, providerOrderId: result.orderId })
-        .where(eq(charges.id, paying.id)),
-    )
+    settles = db
+      .update(charges)
+      .set({ status: 'failed', ...NO_HOLD, providerOrderId: result.orderId })
+      .where(and(eq(charges.id, paying.id), eq(charges.status, 'pending')))
     done = { kind: 'savedUnpaid', card: cardText(card), amountOre: paying.amountOre }
   } else if (owedNow.kind === 'owed') {
     done = {
@@ -399,19 +412,29 @@ export async function finishTry(
   }
 
   statements.push(
-    appendAudit(db, {
-      clientId: client.id,
-      actor: consent.userEmail,
-      action: 'card.saved',
-      detail: { last4: card.last4, primary, paid: done.kind === 'paid', link: link.id },
-      createdAt: at,
-    }),
+    appendAuditIf(
+      db,
+      {
+        clientId: client.id,
+        actor: consent.userEmail,
+        action: 'card.saved',
+        detail: { last4: card.last4, primary, paid: done.kind === 'paid', link: link.id },
+        createdAt: at,
+      },
+      open,
+    ),
   )
+  if (settles) statements.push(settles)
 
   // The link is used up first, so two saves can't both have it; a save that then fails frees it.
   if (!(await claimLink(db, link.id, now))) return { status: 'refused' }
   try {
-    await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]])
+    const written = await db.batch(statements as [BatchItem<'sqlite'>, ...BatchItem<'sqlite'>[]])
+    // The charge was settled by another save meanwhile: none of this one's statements held.
+    if (settles && (written.at(-1) as D1Result).meta.changes !== 1) {
+      await releaseLink(db, link.id)
+      return { status: 'refused' }
+    }
   } catch (error) {
     // The same card saved twice lost the race, or the database failed: nothing was stored.
     console.warn('card-save', error instanceof Error ? error.message : String(error))
