@@ -159,18 +159,14 @@ export const payScript = String.raw`(function () {
     // The id of the hold this try took on the debt: null when the try is only a card check.
     var hold = null
 
-    post('card/start', choice)
+    // What the page showed, so a debt given back meanwhile is not taken on a page that said it
+    // would not be.
+    post('card/start', { t: choice.t, consent: true, primary: choice.primary, paying: paying })
       .then(function (started) {
         if (started.status !== 200) {
           stop()
-          // The link ran out or was used, or there is nothing to pay any more: the page says which.
-          location.reload()
-          return null
-        }
-        // The page says it is paying but this try took no debt (another try holds it): nothing
-        // has been sent, so load the page again with the wording that is true now.
-        if (paying && !started.body.charging) {
-          stop()
+          // The link ran out or was used, or what the page said would happen no longer holds (the
+          // debt was taken or given back meanwhile): load the page again, which says what is true.
           location.reload()
           return null
         }
