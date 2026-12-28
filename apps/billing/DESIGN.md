@@ -8,6 +8,8 @@ How Norduo's own surfaces look: the super admin (admin.norduo.com), the card pag
 - The invite email is the exception below: it wears the site's brand.
 - Public repo: no client names, amounts, photos or sample data here. `{client}`, `{site}`, `{amount}` and `{date}` are placeholders.
 
+Before building a screen from a design page, read [Building from a design page](../../docs/agents/design-mockups.md#building-from-a-design-page).
+
 ## 1. Visual theme
 
 - Fresh and open: a very pale green-white page, white cards with large radii and a soft wide shadow, deep teal text.
