@@ -121,6 +121,7 @@ export async function settle(job: Job, charge: Charge, cardId: number | null, or
         paymentMethodId: cardId,
         claimedUntil: null,
         tryStartedAt: null,
+        tryId: null,
         ...(orderId ? { providerOrderId: orderId } : {}),
       })
       .where(and(eq(charges.id, charge.id), ne(charges.status, 'succeeded'))),

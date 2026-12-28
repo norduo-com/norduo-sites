@@ -75,6 +75,19 @@ describe('the reconcile step', () => {
     expect(await charge()).toMatchObject({ status: 'failed' })
   })
 
+  it('leaves a charge that got another order while the old one was looked up', async () => {
+    await left('refused')
+    const lookUp = billing.charges.order.bind(billing.charges)
+    vi.spyOn(billing.charges, 'order').mockImplementation(async (id) => {
+      const state = await lookUp(id)
+      await billing.d1.prepare(`update charges set provider_order_id = 'ord_newer'`).run()
+      return state
+    })
+    await billing.run()
+    expect(await charge()).toMatchObject({ status: 'pending', provider_order_id: 'ord_newer' })
+    expect(await billing.rows(`select 1 from audit_log where action = 'charge.failed'`)).toEqual([])
+  })
+
   it('waits for a payment still being decided, and says so after two days', async () => {
     await left('inFlight', { createdAt: '2027-03-09T06:00:00.000Z' })
     expect(await billing.run()).toMatchObject({ waiting: 1, errors: 0 })

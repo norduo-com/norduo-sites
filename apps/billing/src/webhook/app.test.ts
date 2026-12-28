@@ -74,7 +74,7 @@ async function deliver(
 const charge = async () =>
   (
     await billing.rows(
-      'select status, provider_order_id, payment_method_id, try_started_at from charges',
+      'select status, provider_order_id, payment_method_id, try_started_at, try_id from charges',
     )
   )[0]
 const subscription = async () =>
@@ -290,9 +290,12 @@ async function cardPageTry({ started }: { started: boolean }) {
   await billing.charges.pay(order, 'card_new')
   // While the try is on the page it holds the charge; a 'pending' answer hands it over.
   await billing.d1
-    .prepare(`update charges set status = 'pending', try_started_at = ?, provider_order_id = ?`)
+    .prepare(
+      `update charges set status = 'pending', try_started_at = ?, try_id = ?, provider_order_id = ?`,
+    )
     .bind(
       started ? '2027-03-10T07:00:00.000Z' : null,
+      started ? 'try_1' : null,
       // The page learns the card order's id only when the try ends.
       started ? orderId() : order,
     )
@@ -347,6 +350,7 @@ describe('a payment from the card page', () => {
       status: 'succeeded',
       provider_order_id: order,
       try_started_at: null,
+      try_id: null,
     })
   })
 

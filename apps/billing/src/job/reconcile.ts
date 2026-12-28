@@ -105,8 +105,10 @@ async function releaseRefused(job: Job, charge: Charge, orderId: string, state: 
   if (charge.tryStartedAt || orderId !== charge.providerOrderId) return false
   if (state.inFlight || !(state.closed || state.refused > 0)) return false
   const at = job.now().toISOString()
+  // The charge was read before the provider was asked: by now it may wait on another order.
   const unheld = sql`exists (select 1 from charges where id = ${charge.id} and status = 'pending'
-    and try_started_at is null and (claimed_until is null or claimed_until < ${at}))`
+    and provider_order_id = ${orderId} and try_started_at is null
+    and (claimed_until is null or claimed_until < ${at}))`
   await job.db.batch([
     appendAuditIf(
       job.db,
@@ -126,6 +128,7 @@ async function releaseRefused(job: Job, charge: Charge, orderId: string, state: 
         and(
           eq(charges.id, charge.id),
           eq(charges.status, 'pending'),
+          eq(charges.providerOrderId, orderId),
           isNull(charges.tryStartedAt),
           or(isNull(charges.claimedUntil), lt(charges.claimedUntil, at)),
         ),
