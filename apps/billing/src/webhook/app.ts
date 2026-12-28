@@ -34,6 +34,7 @@ function parsed(body: Uint8Array): unknown {
   try {
     return JSON.parse(new TextDecoder().decode(body))
   } catch {
+    // Not JSON: the schema refuses the null, and the refusal is logged there.
     return null
   }
 }
@@ -44,15 +45,26 @@ export function webhookRoutes({
 }: { gateway?: (env: Env) => ChargeGateway | null; now?: () => Date } = {}) {
   const routes = new Hono<{ Bindings: Env }>()
 
+  /** A refusal is logged with its reason, which is all the sender is not told. */
+  const refused = (reason: string) => {
+    console.warn('revolut-webhook refused', reason)
+  }
+
   routes.post('/revolut', async (c) => {
     const secret = c.env.REVOLUT_WEBHOOK_SECRET
     const provider = gateway(c.env)
     // Without the secret nothing can be told from a forgery; without the provider nothing can
     // be looked up.
-    if (!secret || !provider) return c.text('Unavailable', 503)
+    if (!secret || !provider) {
+      refused('not-configured')
+      return c.text('Unavailable', 503)
+    }
 
     const body = new Uint8Array(await c.req.arrayBuffer())
-    if (body.byteLength > MAX_BODY) return c.text('Too large', 413)
+    if (body.byteLength > MAX_BODY) {
+      refused('too-large')
+      return c.text('Too large', 413)
+    }
     const signed = await verifySignature({
       secret,
       body,
@@ -60,10 +72,16 @@ export function webhookRoutes({
       signature: c.req.header('revolut-signature'),
       now: now().getTime(),
     })
-    if (!signed) return c.text('Unauthorized', 401)
+    if (!signed) {
+      refused('signature-or-timestamp')
+      return c.text('Unauthorized', 401)
+    }
 
     const event = eventSchema.safeParse(parsed(body))
-    if (!event.success) return c.text('Bad request', 400)
+    if (!event.success) {
+      refused('not-an-event')
+      return c.text('Bad request', 400)
+    }
     const orderId = event.data.order_id
     if (!orderId) return c.body(null, 204)
 
