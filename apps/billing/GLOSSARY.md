@@ -33,7 +33,7 @@ The amount due for one period of a subscription, taken from a saved card. Discou
 _Avoid_: Transaction, order (the payment provider's record of a charge)
 
 **Try** (UI: _Tilraun_):
-One attempt to collect a charge, on the primary card and then the backup cards. The first is on the day the charge is due; after a failure two more follow, three and seven days later. Nothing is tried automatically after the third.
+One attempt to collect a charge, on the primary card and then the backup cards. The first is on the day the charge is due; after a failure two more follow, three and seven days later. Nothing is tried automatically after the third. The client can charge again at any time while the site is open ("Reyna greiðslu aftur"); that is not one of the three.
 _Avoid_: Attempt, retry for the first one
 
 **Dunning** (UI: _Hvað gerist næst_):

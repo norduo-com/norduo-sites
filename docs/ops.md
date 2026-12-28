@@ -89,7 +89,7 @@ Billing's public side and its private side are two entrypoints of one Worker: th
 
 ### Daily charge
 
-At 07:00 in Copenhagen billing's Cron Trigger charges what is due (primary card, then backups), invoices every paid charge that has no invoice (the card page's too), stores each PDF in R2 (`invoices/{year}/{number}.pdf`) and sends the receipt (`apps/billing/src/job`). Cron counts in UTC, so it starts at 05:00 and 06:00 and does nothing at the one that isn't 7 there. Every step is found again from D1, so a run that stopped is finished by the next one and running it twice changes nothing.
+At 07:00 in Copenhagen billing's Cron Trigger charges what is due (primary card, then backups), invoices every paid charge that has no invoice (the card page's too), stores each PDF in R2 (`invoices/{year}/{number}.pdf`) and sends the receipt (`apps/billing/src/job`). A payment every card refused is tried again on day 3 and day 7, with an email after each of the three tries and a final warning two days before the site locks. Cron counts in UTC, so it starts at 05:00 and 06:00 and does nothing at the one that isn't 7 there. Every step is found again from D1, so a run that stopped is finished by the next one and running it twice changes nothing.
 
 **It is a dry run unless `DAILY_CHARGE` is `live`** (or `fake`, local only)**:** it logs what it would do and writes, charges and sends nothing. Its log lines start `daily-charge` and carry ids only; `daily-charge done` counts what happened. A run in which a step failed shows as a failed cron invocation.
 
@@ -108,8 +108,8 @@ A live run that lacks one of these fails before charging anything. Receipts say 
 **If something sticks:**
 
 - A charge left `pending` is waiting for the provider; each run looks it up again. After two days the run fails and logs `daily-charge stuck`: check the order in Revolut. No other card is tried while its payment may still go through.
-- A charge every card refused is `failed`, and the subscription has `failed_since`. Trying again is [#206](https://github.com/norduo-com/norduo-sites/issues/206).
-- `email outcome unknown` means a receipt may or may not have gone (its `emails_sent` row has neither `sent_at` nor `error`). It is never resent by itself. To send it again: `update emails_sent set error = 'resend' where key = 'receipt:<number>'`.
+- A charge every card refused is `failed`, and the subscription has `failed_since`. The job tries it again on day 3 and day 7 from then, and nothing is charged by itself after the third try. A retry reopens the same charge (`charges.retry` says which try it is); "Reyna greiðslu aftur" in Áskrift does the same at once and isn't one of the three.
+- `email outcome unknown` means an email may or may not have gone (its `emails_sent` row has neither `sent_at` nor `error`). It is never resent by itself. To send it again: `update emails_sent set error = 'resend' where key = '<key>'`; the keys are `receipt:<number>`, `payment-failed:<charge id>:<try>` and `final-warning:<charge id>`.
 - A client without a card stays due and is charged one period per run once a card is saved.
 
 **Run it locally** (nothing leaves the machine but the exchange-rate lookup; emails are written to files and listed in the log), from `apps/billing`:
