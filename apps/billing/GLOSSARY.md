@@ -113,7 +113,7 @@ What has been done for one client, by whom and when, newest first. Entries are n
 _Avoid_: History (Áskrift's _Greiðslusaga_ lists invoices and failed payments), audit trail
 
 **Yearly limit** (UI: _mörk_, on _Velta_):
-The most Norduo's turnover (_Velta_) may reach in a year. Invoiced subscriptions and other income both count against it.
+The most Norduo's turnover (_Velta_) may reach in a year. Invoiced subscriptions and other income both count against it. It is a constant in øre: `YEARLY_LIMIT_ORE` in `apps/billing/src/admin/data.ts`, `5_000_000` = 50.000 DKK.
 _Avoid_: Quota, cap, budget
 
 **Other income** (UI: _Aðrir reikningar_):
