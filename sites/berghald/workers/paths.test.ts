@@ -17,14 +17,14 @@ vi.mock('@norduo/cms/server', async (original) => ({
   siteState: () => Promise.resolve({ contentVersion: 1, locked: false }),
 }))
 
-/** Route ids whose loader the last request ran. */
-const loaded: string[] = []
+/** Paths of the routes whose loader the last request ran. */
+const loaded: (string | undefined)[] = []
 
 function serverBuild(entries: readonly RouteConfigEntry[]): ServerBuild {
   const manifest: Record<string, object> = {}
   const add = (entry: Omit<RouteConfigEntry, 'file'>, id: string, parentId?: string) => {
     const loader = () => {
-      loaded.push(id)
+      loaded.push(entry.path)
       return null
     }
     const module = { default: () => null, loader }
@@ -54,7 +54,7 @@ async function served(path: string): Promise<'admin' | 'manifest' | 'other'> {
   const response = await router(new Request(`https://berghald.is${path}`))
   // A manifest request for another build is told to reload.
   if (response.headers.has('x-remix-reload-document')) return 'manifest'
-  return loaded.includes('routes/vefstjorn') ? 'admin' : 'other'
+  return loaded.includes('vefstjorn/*') ? 'admin' : 'other'
 }
 
 /** Whether the page cache stores the answer to a path. */
