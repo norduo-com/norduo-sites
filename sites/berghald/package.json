@@ -12,7 +12,7 @@
     "typecheck": "tsc",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "sh ../../packages/config/browser-turn.sh sh ../../packages/config/run-both.sh 'playwright test' 'playwright test -c playwright.production.config.ts \"$@\"'",
+    "test:e2e": "sh ../../packages/config/browser-turn.sh sh ../../packages/config/run-both.sh 'playwright test ${1+--pass-with-no-tests} \"$@\"' 'playwright test -c playwright.production.config.ts ${1+--pass-with-no-tests} \"$@\"'",
     "e2e": "pnpm build && sh ../../packages/config/browser-turn.sh playwright test",
     "screenshots:admin": "pnpm build && sh ../../packages/config/browser-turn.sh playwright test -c playwright.screenshots.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply berghald --local",

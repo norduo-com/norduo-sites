@@ -5,7 +5,9 @@
 git diff --quiet "$1" "$2" -- pnpm-lock.yaml 2>/dev/null && exit 0
 # A rebase with commits to replay ends in post-rewrite, which installs then. Keep the branch's
 # packages until then, as `git rebase --abort` runs no hook to bring them back. ("done" appears
-# with the first replayed commit; `git rebase --apply` has neither file.)
+# with the first replayed commit; `git rebase --apply` has neither file. `--quit` runs no hook
+# either, so install by hand after it.) ORIG_HEAD is the rebased branch: it differs from $1 in
+# `git rebase main other-branch`, where what is installed is not that branch's.
 todo=$(git rev-parse --git-path rebase-merge/git-rebase-todo)
 if [ ! -e "$(git rev-parse --git-path rebase-merge/done)" ] &&
   grep -qE '^(pick|p|reword|r|edit|e|merge|m) ' "$todo" 2>/dev/null &&
