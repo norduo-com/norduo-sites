@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 
 import { SEED_EDITOR, type SeedState } from '@norduo/billing/seed'
@@ -441,7 +442,8 @@ test.describe('invoices as files', () => {
 
   async function downloaded(page: Page, press: () => Promise<unknown>) {
     const [download] = await Promise.all([page.waitForEvent('download'), press()])
-    return { name: download.suggestedFilename(), bytes: await readFile(await download.path()) }
+    const path = await download.path()
+    return { name: download.suggestedFilename(), path, bytes: await readFile(path) }
   }
 
   test('an invoice downloads as a PDF, and all of them as a ZIP', async ({ page }) => {
@@ -456,7 +458,8 @@ test.describe('invoices as files', () => {
     const zip = await downloaded(page, () => zipButton(page).click())
     expect(zip.name).toBe('reikningar-norduo.zip')
     expect(zip.bytes.subarray(0, 4).toString('latin1')).toBe('PK\u0003\u0004')
-    // The end record says how many files there are.
+    // The system's unzip checks every checksum; the end record says how many files there are.
+    execFileSync('unzip', ['-tqq', zip.path])
     expect(zip.bytes.readUInt16LE(zip.bytes.length - 12)).toBe(3)
     await expect(history(page).getByRole('alert')).toHaveCount(0)
   })
