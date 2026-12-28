@@ -22,6 +22,12 @@ _Avoid_: Owner, super admin, "admin" on its own in prose
 A client's Vefstjórn user who edits content and never sees the subscription.
 _Avoid_: Member, author
 
+### Days
+
+**Day**:
+A calendar day in Copenhagen, written `YYYY-MM-DD`: the day a charge is due, a payment made or an invoice issued. A timestamp (stored in UTC) is turned into its day with `inCopenhagen`, never by cutting it, which gives yesterday for the first hour or two after midnight.
+_Avoid_: UTC date, the client's local date
+
 ### Paying
 
 **Payment frequency** (UI: _Greiðsluleið_; code: `planMonths`):
