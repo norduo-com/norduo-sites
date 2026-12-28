@@ -202,7 +202,7 @@ test('a text whose translation failed says so', async ({ page }) => {
   expect(res.ok()).toBe(true)
 
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name, exact: false }).first().click()
+  await page.getByRole('link', { name, exact: true }).click()
   const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
   // The translation runs after the save; reopening the tab loads the latest.
   await expect(async () => {
