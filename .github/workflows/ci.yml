@@ -10,15 +10,18 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  # --affected compares against this. On a PR, the base commit (a bare `main` doesn't exist
-  # in the checkout, so turbo would assume everything changed); on main, the previous push.
-  TURBO_SCM_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+  # PRs run with --affected, which compares against this: the base commit (a bare `main`
+  # doesn't exist in the checkout, so turbo would assume everything changed).
+  TURBO_SCM_BASE: ${{ github.event.pull_request.base.sha }}
   TURBO_TELEMETRY_DISABLED: 1
 
+# Every job has a timeout several times its normal run time: without one, a hung step holds the
+# job for 6 hours, and later deploys from main queue behind it.
 jobs:
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       code: ${{ steps.filter.outputs.code }}
     steps:
@@ -36,6 +39,7 @@ jobs:
   format:
     name: Format (Prettier)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -51,6 +55,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,13 +71,23 @@ jobs:
           path: .turbo/cache
           key: turbo-check-${{ github.sha }}
           restore-keys: turbo-check-
-      - run: pnpm turbo run lint typecheck test build --affected
+      # PRs test what they changed. Main tests every package, because "Deploy sites" ships
+      # every site: `--affected` would only cover this push, so a push that fails, followed by
+      # one that touches another package, would deploy untested code. Unchanged packages replay
+      # from the turbo cache. The e2e job does the same.
+      - run: pnpm turbo run lint typecheck test build ${{ github.event_name == 'pull_request' && '--affected' || '' }}
+      # `--affected` picks packages by their own files, not by a task's `inputs`, and the config
+      # tests read files elsewhere in the repo (turbo.json). So every PR runs them; turbo replays
+      # them from cache when nothing they read changed.
+      - if: github.event_name == 'pull_request'
+        run: pnpm turbo run test --filter=@norduo/config
 
   e2e:
     name: End-to-end (Playwright)
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     # Browsers and their system libraries come with the image. Installing them with apt took
     # up to 13 minutes a run. Bump the tag together with @playwright/test; the step below
     # fails if they differ.
@@ -101,7 +116,7 @@ jobs:
           path: .turbo/cache
           key: turbo-e2e-${{ github.sha }}
           restore-keys: turbo-e2e-
-      - run: pnpm turbo run test:e2e --affected
+      - run: pnpm turbo run test:e2e ${{ github.event_name == 'pull_request' && '--affected' || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -120,6 +135,7 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: write
@@ -183,6 +199,7 @@ jobs:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [check, e2e]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: production
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -201,9 +218,9 @@ jobs:
           key: turbo-check-${{ github.sha }}
           restore-keys: turbo-check-
       # Each site's `deploy` script applies D1 migrations, then runs `wrangler deploy`.
-      # Deploys every site, not just the affected ones: `--affected` compares against the previous
-      # push, so a failed run, or a main run dropped by the concurrency group, would leave its
-      # changes undeployed until a later push touched the same site. Deploying is idempotent.
+      # Deploys every site, not just the ones this push touched: a failed run, or a main run
+      # dropped by the concurrency group, would otherwise leave its changes undeployed until a
+      # later push touched the same site. Deploying is idempotent.
       - run: pnpm turbo run deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

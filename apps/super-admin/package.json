@@ -10,7 +10,7 @@
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "sh ../../packages/config/awake.sh playwright test"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "5.3.2",

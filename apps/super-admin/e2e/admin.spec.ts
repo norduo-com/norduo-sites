@@ -150,6 +150,32 @@ test.describe('client page', () => {
     await expect(page.getByText(/aðeins Norduo opnar vefinn\./)).toBeVisible()
   })
 
+  test('shows the end, not a way back, once a locked subscription has ended', async ({ page }) => {
+    // Billing's own answer for a locked client, with the end of its subscription now past.
+    await page.route('**/api/clients/*', async (route) => {
+      const response = await route.fetch()
+      const client = (await response.json()) as Record<string, unknown>
+      await route.fulfill({
+        response,
+        json: {
+          ...client,
+          endedOn: '2026-11-30',
+          contentKeptUntil: '2028-11-30',
+          payment: null,
+          dunning: null,
+          attention: [],
+        },
+      })
+    })
+    await open(page, 'Gulrót ehf.')
+    await expect(text(page, 'Lokaður')).toBeVisible()
+    await expect(page.getByText(/ · lauk 30\. nóv\. 2026$/)).toBeVisible()
+    await expect(
+      text(page, 'Vefurinn er lokaður. Efnið er geymt til 30. nóvember 2028'),
+    ).toBeVisible()
+    await expect(page.getByText(/opnast sjálfkrafa þegar greitt er/)).toBeHidden()
+  })
+
   test('shows users, invoices and the log in their own tabs', async ({ page }) => {
     await open(page, 'Tómatur ehf.')
 

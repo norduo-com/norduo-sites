@@ -27,7 +27,7 @@ test('a project saves services, work period and rich text, and gets a slug', asy
   const id = tag()
   const service = `Hellulögn ${id}`
   await page.goto('/vefstjorn/services')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(service)
   await page.getByRole('group', { name: 'Árstíðir', exact: true }).getByLabel('Sumar').check()
   await page.getByRole('button', { name: 'Vista', exact: true }).click()

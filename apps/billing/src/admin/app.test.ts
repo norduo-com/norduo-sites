@@ -221,10 +221,12 @@ describe('GET /admin/overview', () => {
     const data = await overview()
     const prices = (status: ClientRow['status']) =>
       data.clients.filter((c) => c.status === status).map((c) => c.perMonthOre ?? 0)
-    // Active: monthly, yearly (10% off) and half-yearly (5% off); and the cancelled one.
+    // Active: monthly, yearly (10% off) and half-yearly (5% off). A charge on its way changes
+    // nothing about a subscription; the cancelled one pays until it ends.
     expect(prices('active')).toEqual([40_000, 36_000, 38_000])
-    expect(data.mrrOre).toBe(40_000 + 36_000 + 38_000 + 40_000)
-    expect(data.activeClients).toBe(3)
+    expect(prices('processing')).toEqual([40_000])
+    expect(data.mrrOre).toBe(40_000 + 36_000 + 38_000 + 40_000 + 40_000)
+    expect(data.activeClients).toBe(4)
     expect(data.year).toBe(2030)
     // Invoices issued in 2030, the credit note taken off, and the bill sent outside.
     expect(data.turnoverOre - data.subscriptionIncomeOre).toBe(250_000)
@@ -294,6 +296,31 @@ describe('GET /admin/clients/:id', () => {
     // The month the site was closed for and the new one.
     expect(locked.payment?.total).toBe(80_000)
     expect(locked.lockedByHand).toBe(false)
+  })
+
+  it('claims no tries or warning when we lock before the month is up', async () => {
+    // Client 2 has had one try of three; the lock of a month after it has not come.
+    await db.d1.prepare(`update subscriptions set locked_on = '${TODAY}' where client_id = 2`).run()
+    expect(await clientPage(2)).toMatchObject({ lockedByHand: true, dunning: null })
+    // A lock that followed the failed tries shows them.
+    expect((await clientPage(4)).dunning?.tries).toHaveLength(3)
+    await seed('clients')
+  })
+
+  it('keeps the lock on an ended subscription, with nothing left to pay or try', async () => {
+    // Client 9 has ended; the lock was never lifted.
+    await db.d1
+      .prepare(`update subscriptions set locked_on = '2030-01-15' where client_id = 9`)
+      .run()
+    expect(await clientPage(9)).toMatchObject({
+      row: { status: 'locked' },
+      endedOn: '2030-02-28',
+      contentKeptUntil: '2032-02-28',
+      payment: null,
+      dunning: null,
+      attention: [],
+    })
+    await seed('clients')
   })
 
   it('shows a lock of ours, a scheduled price, a waiting charge and an ended subscription', async () => {

@@ -14,8 +14,11 @@ updates:
     schedule:
       interval: weekly
     groups:
+      # Minor and patch only: each major gets a PR of its own, so one that breaks holds back
+      # nothing else.
       npm:
         patterns: ['*']
+        update-types: [minor, patch]
     ignore:
       # The types must match the Node version in .nvmrc.
       - dependency-name: '@types/node'

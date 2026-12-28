@@ -41,7 +41,7 @@ test('a photo in an image() field cannot be deleted until it is replaced', async
   const filename = `${unique('krani')}.webp`
   const name = unique('Kranabíll')
   const id = await uploadPhoto(page, filename)
-  await createItem(page, 'equipment', { name, photo: { mediaId: id } })
+  const slug = await createItem(page, 'equipment', { name, photo: { mediaId: id } })
 
   await page.reload()
   const photo = card(page, filename)
@@ -51,7 +51,7 @@ test('a photo in an image() field cannot be deleted until it is replaced', async
   await expect(alert).toContainText('Ekki er hægt að eyða myndinni')
   await expect(alert.getByRole('link', { name: `Tæki: ${name}`, exact: true })).toHaveAttribute(
     'href',
-    '/vefstjorn/equipment',
+    `/vefstjorn/equipment/${slug}`,
   )
   await expect(photo.getByRole('button', { name: 'Já, eyða', exact: true })).toHaveCount(0)
 

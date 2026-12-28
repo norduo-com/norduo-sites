@@ -12,7 +12,7 @@
     "typecheck": "tsc",
     "lint": "eslint .",
     "test": "vitest run",
-    "test:e2e": "playwright test && playwright test -c playwright.production.config.ts",
+    "test:e2e": "sh ../../packages/config/awake.sh playwright test && sh ../../packages/config/awake.sh playwright test -c playwright.production.config.ts",
     "screenshots:admin": "pnpm build && playwright test -c playwright.screenshots.config.ts",
     "db:migrate:local": "wrangler d1 migrations apply berghald --local",
     "db:migrate:remote": "wrangler d1 migrations apply berghald --remote",
