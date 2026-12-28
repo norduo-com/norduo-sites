@@ -27,6 +27,7 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${String(port)}`,
     trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
     timezoneId: 'Atlantic/Reykjavik',
   },
   projects: [

@@ -36,6 +36,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${port}`,
     trace: 'on-first-retry',
+    // CI uploads these from a failed run, not the traces (.github/workflows/ci.yml).
+    screenshot: 'only-on-failure',
     // A stored cookie choice, so the cookie bar doesn't cover other tests' click targets;
     // consent.spec.ts clears it.
     storageState: {

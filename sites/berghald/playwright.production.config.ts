@@ -20,7 +20,7 @@ export default defineConfig({
   reporter: process.env.CI
     ? [['github'], ['./scripts/retry-report.ts', { run: 'production smoke' }]]
     : 'list',
-  use: { baseURL: `http://localhost:${port}` },
+  use: { baseURL: `http://localhost:${port}`, screenshot: 'only-on-failure' },
   webServer: {
     command: `rm -rf ${state} && wrangler d1 migrations apply berghald --local --persist-to ${state} && pnpm billing:seed active ${state} && tsx e2e-production/serve.ts`,
     env: { E2E_STATE: state, E2E_PORT: String(port) },
