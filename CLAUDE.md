@@ -22,11 +22,14 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 pnpm check                              # lint + typecheck + unit tests + Prettier, all packages
 pnpm --filter <package> lint            # run on the package you touch as you go
 pnpm --filter berghald dev              # site at :5173, admin at /vefstjorn
-pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then the production-mode smoke (e2e-production/)
+pnpm build --filter berghald --output-logs=errors-only # the site build, printing its log only if it fails
+pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then the production-mode smoke (e2e-production/), also when the first fails
 pnpm --filter berghald e2e media.spec   # builds, then runs the named specs (bare `playwright test` runs the last build)
 pnpm --filter berghald e2e subscription --no-deps # the Áskrift spec; without --no-deps the whole suite runs first
 E2E_WORKERS=2 pnpm --filter berghald e2e media.spec # fewer Playwright workers on a busy machine (test:e2e reads it too)
-sh packages/config/awake.sh <command>   # keep the Mac awake for one package's test run (check and test:e2e already do)
+E2E_WAIT=0 pnpm --filter berghald e2e media.spec # one spec now, not waiting for another worktree's browser run
+pnpm --filter berghald screenshots:admin # pictures of Vefstjórn's screens and every Áskrift state (docs/ops.md, Admin screenshots)
+sh packages/config/awake.sh <command>   # keep the Mac awake for one package's test run (check and the browser runs already do)
 pnpm --filter @norduo/cms test:coverage # coverage report for the CMS (reported only, no threshold)
 pnpm --filter @norduo/mockup-kit test:e2e # the mock-up kit's in-page checker (pnpm check does not cover it)
 pnpm --filter berghald db:migrate:local
@@ -39,7 +42,9 @@ UPDATE_CONTENT_SHAPE=1 pnpm --filter berghald test  # after adding fields to cms
 
 Run `pnpm check` before calling work done. On macOS it waits by itself while another worktree's check runs, so don't wrap it in `lockf`. Write Playwright locators with `exact: true` or a RegExp from the start.
 
-Before opening a PR, commit, then run `code-review medium <your-branch>` with the built-in `code-review` skill (not `mattpocock-skills:code-review`): a lower effort does not check the rules in this file. The target is what gets reviewed, compared with `origin`'s default branch: `origin/main` as the target is compared with itself and returns no findings, and a branch's diff leaves out uncommitted work. Every review of a diff also applies `CODING_STANDARDS.md`.
+Browser runs (`e2e`, `test:e2e`, `screenshots:admin`) take turns across worktrees, apart from `pnpm check` (`packages/config/browser-turn.sh`). Specs use Node only, no system programs: CI runs them in the Playwright image, where a spec that called `unzip` failed.
+
+Before opening a PR, commit, then run `code-review medium <your-branch>` with the built-in `code-review` skill (not `mattpocock-skills:code-review`): a lower effort does not check the rules in this file. The target is what gets reviewed, compared with `origin`'s default branch: `origin/main` as the target is compared with itself and returns no findings, and a branch's diff leaves out uncommitted work. A stacked PR is reviewed by number instead (`docs/agents/issue-tracker.md`). Every review of a diff also applies `CODING_STANDARDS.md`.
 
 Logs, R2, D1, the PR preview URL, getting past Access, reviewer permissions and the Cloudflare MCP: `docs/ops.md`. CI runs lint, typecheck, test, build and e2e only for affected packages (Turborepo `--affected`) on PRs, and for every package on `main`.
 

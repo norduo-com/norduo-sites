@@ -19,6 +19,8 @@ const env = { E2E_PORT: String(port) }
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  // Longer than the 30 s default locally, where other worktrees load the computer.
+  timeout: process.env.CI ? 30_000 : 120_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'list',

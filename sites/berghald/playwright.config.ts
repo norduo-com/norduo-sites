@@ -26,6 +26,8 @@ export default defineConfig({
   // Seeds seed/fixtures once the web server is up.
   globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
+  // Longer than the 30 s default locally, where other worktrees load the computer.
+  timeout: process.env.CI ? 30_000 : 120_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI

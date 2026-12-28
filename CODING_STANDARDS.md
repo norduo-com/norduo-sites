@@ -55,6 +55,10 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 
 - **Third-party GitHub Actions are pinned to a commit SHA**, with the version in a trailing comment. Dependabot keeps them current (#133).
 
+## Public repo
+
+- **PR, issue and review text says what the new code does.** An old flaw's mechanics go to the orchestrator privately. What that text may hold, and how to check it before posting, is in [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
+
 ## Debt
 
 - **No `TODO` or `FIXME` in code.** Anything left to do is a GitHub issue, and the code does not point to it. If the code needs to say why something is missing or inert, write that as a plain comment.
