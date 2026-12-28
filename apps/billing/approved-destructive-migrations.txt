@@ -1,0 +1,2 @@
+# Migrations that DROP or DELETE and that the owner has approved. Only the owner adds a line.
+# How, and what an approval covers: docs/ops.md, Billing, Destructive migrations.

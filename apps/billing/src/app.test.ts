@@ -86,6 +86,28 @@ describe('GET /sites/:site/billing', () => {
     expect(noCard.history).toEqual([])
   })
 
+  it('dates the exchange rate to the day it was stored', async () => {
+    // The latest invoice's, or the unpaid charge's while one is owed.
+    expect(await view('active')).toMatchObject({ iskRate: 20, iskRateDate: '2030-03-01' })
+    expect(await view('failed1')).toMatchObject({ iskRate: 20, iskRateDate: '2030-03-14' })
+    expect(await view('noCard')).toMatchObject({ iskRate: null, iskRateDate: null })
+  })
+
+  it('dates an invoice’s rate to its charge, and passes over a credit note’s', async () => {
+    await seed('active')
+    await db.run([
+      "insert into charges (id, client_id, period_start, period_end, plan_months, amount_ore, lines, status, isk_rate, created_at) values ('retried', 1, '2030-03-01', '2030-04-01', 1, 50000, '[]', 'succeeded', 19.5, '2030-03-02T07:00:00.000Z')",
+      "insert into invoices (number, client_id, charge_id, kind, issued_on, period_start, period_end, amount_ore, lines, isk_rate, created_at) values (4, 1, 'retried', 'invoice', '2030-03-09', '2030-03-01', '2030-04-01', 50000, '[]', 19.5, '2030-03-09T07:00:00.000Z')",
+      // A credit note keeps the rate of the invoice it reverses, so its own day says nothing.
+      "insert into invoices (number, client_id, kind, reverses_number, issued_on, period_start, period_end, amount_ore, lines, isk_rate, created_at) values (5, 1, 'credit_note', 1, '2030-03-12', '2030-01-01', '2030-02-01', -50000, '[]', 20, '2030-03-12T07:00:00.000Z')",
+    ])
+    const res = await request(`/sites/${SITE}/billing`, SEED_ADMIN)
+    expect(await res.json<SubscriptionView>()).toMatchObject({
+      iskRate: 19.5,
+      iskRateDate: '2030-03-02',
+    })
+  })
+
   it('failed: the unpaid charge, the tries so far and the closing date', async () => {
     const first = await view('failed1')
     expect(first.failedTries).toBe(1)
