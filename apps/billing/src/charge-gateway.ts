@@ -18,6 +18,10 @@ export interface OrderState {
   closed: boolean
   /** How many payments on it were refused. */
   refused: number
+  /** Our charge id, as the order was made with it; null for a refund or an order with none. */
+  reference: string | null
+  /** The order's total in øre; null when it isn't in DKK. */
+  amountOre: number | null
 }
 
 /**
@@ -38,6 +42,8 @@ export interface ChargeGateway {
     customerId: string | null
   }): Promise<string>
   order(orderId: string): Promise<OrderState>
+  /** The ids of the payment orders made with this reference, our charge id. */
+  ordersFor(reference: string): Promise<string[]>
   /**
    * Asks the saved card for the order's amount. It throws when the answer is unknown (no reply,
    * a server error): the payment may or may not be on its way.
