@@ -66,6 +66,8 @@ curl -s -o /dev/null -w '%{http_code}\n' https://berghald.eythorkonrads.com/
 
 `apps/billing` is local only: nothing for it exists on Cloudflare.
 
+**Revolut's API:** read it from the OpenAPI description in [`revolut-engineering/revolut-openapi`](https://github.com/revolut-engineering/revolut-openapi). `developer.revolut.com` answers automated requests with 403.
+
 **Locally,** a checkout with `sites/berghald/.dev.vars` runs billing beside the site (`vite.config.ts`). Fill its database before opening Vefstjórn › Áskrift:
 
 ```sh
@@ -419,3 +421,34 @@ The token opens the preview app and the live admin app ("Berghald Vefstjórn", p
   ```
 
 - **Live admin without the Access token:** the agent token opens only the PR preview. Drive the user's own browser session with Claude in Chrome, or ask the user.
+
+## Reviewer permissions
+
+Orchestrator's code reviewer is Claude Code in `default` permission mode, run in the worker's worktree, with nobody to answer a prompt: a call that would prompt is refused.
+
+**Where they are set**
+
+- `.claude/settings.json`: allow rules, for reads only.
+- `.claude/hooks/allow-review-post.mjs`: a `PreToolUse` hook for the reviewer's two writes (posting a `COMMENT` review, and `ao review submit` with the text on stdin), in reviewer sessions only (`AO_REVIEW_SESSION_ID`). It matches the whole command, which a rule's `*` can't, so a new write goes here. Only the two forms in the reviewer's task match (a quoted heredoc, or its `printf` fallback), with the POST's JSON on one line in the heredoc.
+- Orchestrator allows a few reads of its own when it starts the reviewer.
+
+Each worktree uses its own copy, so a branch gets a change once it has it from `main`.
+
+**Reading a refusal**
+
+- `ao review ls <session>` shows `failed (turn_ended_without_submit)`.
+- The reviewer's transcript is the `.jsonl` file that names the run id, in the worker worktree's folder under `~/.claude/projects/`.
+- A refused call's result has `toolDenialKind` and `permissionDecision.reasonCode`: `bashMiss:no-rule-match` (nothing allows it) or `bashMiss:too-complex` (no rule can judge it, as with some heredocs). On an accepted call, `permissionDecision.source` is `hook` when the hook allowed it.
+
+**Testing a change**
+
+1. `pnpm --filter @norduo/config test`: the table of allowed and not-allowed commands.
+2. Against the real permission check, from the worktree root, with a prompt file asking for one command and saying it is a permission test:
+
+   ```sh
+   AO_REVIEW_SESSION_ID=test GH_TOKEN=invalid claude -p --permission-mode default --setting-sources=project --output-format json < prompt.txt
+   ```
+
+   Use a made-up PR number, session and run id, so that nothing is written. Run it again without `AO_REVIEW_SESSION_ID`: the command must be listed in `permission_denials`. An empty list counts only if the model made the call. For this control run, use a plain-words body: Claude Code refuses some heredocs on their text alone.
+
+**A change is done when a real reviewer run posts its review on the PR and submits its verdict** (`ao review ls` shows the run completed). The tests above don't run Orchestrator's reviewer.

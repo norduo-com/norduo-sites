@@ -1,5 +1,5 @@
 import type { SubscriptionView } from '@norduo/cms/subscription'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { app, USER_HEADER } from './app'
 import { SEED_ADMIN, SEED_EDITOR, SEED_STATES, seedSql, type SeedState } from './seed'
@@ -106,6 +106,25 @@ describe('GET /sites/:site/billing', () => {
       iskRate: 19.5,
       iskRateDate: '2030-03-02',
     })
+  })
+
+  it('counts days in Copenhagen, where it is already tomorrow at 23:30 UTC', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2030-03-15T23:30:00.000Z'))
+    await seed('active')
+    await db.run([
+      // A new price from the 16th, with no next payment to ask it of.
+      "update subscriptions set next_charge_on = null, pending_price_ore = 60000, pending_price_from = '2030-03-16'",
+      // The rate of a charge made just after midnight there.
+      "insert into charges (id, client_id, period_start, period_end, plan_months, amount_ore, lines, status, isk_rate, created_at) values ('late', 1, '2030-03-01', '2030-04-01', 1, 50000, '[]', 'succeeded', 19.5, '2030-03-02T23:30:00.000Z')",
+      "insert into invoices (number, client_id, charge_id, kind, issued_on, period_start, period_end, amount_ore, lines, isk_rate, created_at) values (4, 1, 'late', 'invoice', '2030-03-09', '2030-03-01', '2030-04-01', 50000, '[]', 19.5, '2030-03-09T07:00:00.000Z')",
+    ])
+    const res = await request(`/sites/${SITE}/billing`, SEED_ADMIN)
+    const body = await res.json<SubscriptionView>()
+    vi.useRealTimers()
+
+    expect(body.plans[0]?.total).toBe(60_000)
+    expect(body.iskRateDate).toBe('2030-03-03')
   })
 
   it('failed: the unpaid charge, the tries so far and the closing date', async () => {

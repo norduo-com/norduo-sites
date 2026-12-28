@@ -81,3 +81,8 @@ A clean check does not show a wrong label or two answers that contradict each ot
 
 - **Every interaction in a mock-up's script is a bullet in the build issue.**
 - **The builder checks each one**, including the scrolled and loading states.
+
+## Building from a design page
+
+- **The rendered page wins over its CSS files.** A script on the page can override them, so read sizes and colours from the page as it shows in a browser.
+- **For screenshots of the design, try the check first:** `pnpm mockup check <folder> --widths 390,1280` writes them to the folder it prints. It is untested on the billing pages.

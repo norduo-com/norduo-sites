@@ -4,6 +4,8 @@ Norduo's subscription and payment terms: what a client pays for its site, and wh
 
 ## Language
 
+Amounts are in DKK, and code holds them as integers in øre (`_ore`, `Ore`), so `5_000_000` is 50.000 DKK.
+
 ### People
 
 **Client** (UI: _Viðskiptavinur_):
@@ -21,6 +23,12 @@ _Avoid_: Owner, super admin, "admin" on its own in prose
 **Editor** (UI: _Ritstjóri_):
 A client's Vefstjórn user who edits content and never sees the subscription.
 _Avoid_: Member, author
+
+### Days
+
+**Day**:
+A calendar day in Copenhagen, written `YYYY-MM-DD`: the day a charge is due, a payment made or an invoice issued. A timestamp (stored in UTC) is turned into its day with `inCopenhagen`, never by cutting it, which gives yesterday for the first hour or two after midnight.
+_Avoid_: UTC date, the client's local date
 
 ### Paying
 

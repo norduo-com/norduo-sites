@@ -84,6 +84,7 @@ describe('a due subscription', () => {
       from: { email: 'kvittun@norduo.com' },
     })
     expect(await billing.bucket.head('invoices/2027/0001.pdf')).not.toBeNull()
+    expect(billing.mailer.sent[0]?.text).toContain('af sama korti')
     await expectChargedOnce()
   })
 
@@ -390,6 +391,19 @@ describe('the cards', () => {
     expect(await billing.rows('select payment_method_id from charges')).toEqual([
       { payment_method_id: 2 },
     ])
+  })
+
+  it('are named on the receipt: the next charge goes to the primary, not a backup that paid', async () => {
+    await billing.client({ cards: ['card_primary', 'card_backup'] })
+    await billing.d1
+      .prepare(`update payment_methods set last4 = '1111' where provider_id = 'card_primary'`)
+      .run()
+    billing.charges.outcomes.card_primary = 'refused'
+    await billing.run()
+
+    const text = billing.mailer.sent[0]?.text
+    expect(text).toContain('skuldfærðar sjálfkrafa af Visa •••• 1111.')
+    expect(text).not.toContain('sama korti')
   })
 
   it('all refusing leaves it owed from that day, with nothing tried again before the 3rd', async () => {

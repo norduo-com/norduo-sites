@@ -31,7 +31,7 @@ const MAX_LINES = 3
  * previews are wholly behind Access, which the binding can't pass. Pinned to the version the
  * glyph tables are built from (a test checks it).
  */
-export const OUTFIT_VERSION = '5.2.8'
+export const OUTFIT_VERSION = '5.3.1'
 const fontUrl = (weight: Weight) =>
   `https://cdn.jsdelivr.net/npm/@fontsource/outfit@${OUTFIT_VERSION}/files/outfit-latin-${String(weight)}-normal.woff2`
 

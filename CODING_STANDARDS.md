@@ -19,11 +19,16 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 - **Production checks are tested below the route.** With `ENVIRONMENT=production` the Access middleware answers 401 before any route runs, so a production-only branch (e.g. `501 noVideoUpload`) is tested by calling the handler's function directly, not through `app.request`.
 - **CPU per request is counted.** Images binding calls cost about 7 ms CPU per MB of input on Workers Free. A request that makes several heavy calls is split, or retried on 503 from the client.
 
+## Days in billing
+
+- **A day is Copenhagen's.** In `apps/billing`, a day taken from a clock or a timestamp, to show, store or compare, comes from `inCopenhagen` (`src/dates.ts`), never from cutting `toISOString()` or a stored timestamp. Its test uses a time near midnight, such as 23:30 UTC.
+
 ## Failures
 
 - **A refused write carries a code the server logs.** When the Worker refuses a save, upload or delete for a reason of its own (too big, undecodable, in use), Vefstjórn shows a short Icelandic message plus the server's code, and the Worker logs the same reason (`console.warn`), so Workers Logs explain a bug report without a live `wrangler tail`. A failed read, where D1 or the network is down, shows `errors.loadFailed` with no code.
 - **Outbound calls have a timeout.** Every `fetch` or binding call that can hang (Turnstile, email, translation, Access keys, Images) carries `AbortSignal.timeout(...)`, and a failure maps to a named reason that is logged and handled, not an unhandled rejection. (#117 brought the existing calls in line.)
 - **A `catch` is never silent.** `catch {}` needs a `console.warn` with a short code (see above), unless a comment says why the failure is expected.
+- **State changed before an outside call has a way back.** A row marked pending or locked before a call to another service must recover when the call never finishes, for instance because the Worker is killed. A `catch` around the call doesn't cover that.
 
 ## Admin forms
 
@@ -55,6 +60,8 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 ## Database
 
 - **Migrations only add.** A migration in `packages/cms/migrations` must work with the Worker code already deployed on every site and on other PRs' previews (one preview D1). Add tables and nullable or defaulted columns; drop or rename in a later PR, after the code that read the old shape is live everywhere (`docs/architecture.md` §2).
+- **A billing migration is read for rows it rewrites** (`UPDATE`, `REPLACE INTO`, `INSERT OR REPLACE` in `apps/billing/migrations`), not only for what it drops or deletes: no check sees them.
+- **A unique index added to a table with rows changes its writes.** The insert is an upsert or handles the conflict.
 
 ## Spacing
 
