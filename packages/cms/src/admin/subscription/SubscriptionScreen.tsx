@@ -137,7 +137,7 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
             <div className="min-w-0 flex flex-col gap-grid">
               <Plans view={view} />
               <Perks view={view} />
-              <History view={view} />
+              <History view={view} api={api} />
             </div>
             <Cards view={view} api={api} />
           </div>

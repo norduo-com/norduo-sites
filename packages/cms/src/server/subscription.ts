@@ -21,8 +21,18 @@ const BILLING_TIMEOUT_MS = 5_000
 /** Where the dev server serves billing's card page (`createDevPayRoute`). */
 export const DEV_PAY_PATH = '/__dev/pay'
 
+/** An invoice number, as billing writes them. */
+const INVOICE_NUMBER = /^\d{4}-\d{4,}$/
+
 /** A call to billing about this site, in the signed-in user's name. */
-function askBilling(billing: Fetcher, path: string, email: string, method = 'GET', body?: unknown) {
+function askBilling(
+  billing: Fetcher,
+  path: string,
+  email: string,
+  method = 'GET',
+  body?: unknown,
+  signal = AbortSignal.timeout(BILLING_TIMEOUT_MS),
+) {
   // The host is never resolved: a service binding goes straight to the billing Worker.
   return billing.fetch(`https://billing${path}`, {
     method,
@@ -31,8 +41,24 @@ function askBilling(billing: Fetcher, path: string, email: string, method = 'GET
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(BILLING_TIMEOUT_MS),
+    signal,
   })
+}
+
+/**
+ * Like `askBilling`, for a file: the time limit is on the answer starting. A signal that timed
+ * out would also cut off a download still under way.
+ */
+async function askBillingForFile(billing: Fetcher, path: string, email: string) {
+  const waiting = new AbortController()
+  const timer = setTimeout(() => {
+    waiting.abort(new Error('billing timed out'))
+  }, BILLING_TIMEOUT_MS)
+  try {
+    return await askBilling(billing, path, email, 'GET', undefined, waiting.signal)
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /**
@@ -83,6 +109,43 @@ export function mountSubscription(
       failed(error)
       return c.json({ error: 'billingUnavailable' }, 502)
     }
+  })
+
+  /**
+   * A file from billing, passed straight through: the site's Worker reads none of it, so its
+   * CPU time doesn't grow with the file. Billing serves only the site's own.
+   */
+  const download = async (env: CmsBindings, email: string, path: string) => {
+    const billing = env.BILLING
+    if (!config.subscription || !billing)
+      return Response.json({ error: 'Not found' }, { status: 404 })
+    try {
+      const res = await askBillingForFile(billing, `/sites/${site}${path}`, email)
+      if (res.status === 403) return Response.json({ error: 'Forbidden' }, { status: 403 })
+      if (res.status === 404) return Response.json({ error: 'Not found' }, { status: 404 })
+      if (!res.ok) throw new Error(`file: HTTP ${String(res.status)}`)
+      const headers = new Headers()
+      for (const name of ['content-type', 'content-disposition', 'content-length']) {
+        const value = res.headers.get(name)
+        if (value !== null) headers.set(name, value)
+      }
+      headers.set('cache-control', 'private, no-store')
+      return new Response(res.body, { headers })
+    } catch (error) {
+      failed(error)
+      return Response.json({ error: 'billingUnavailable' }, { status: 502 })
+    }
+  }
+
+  app.get('/admin/subscription/invoices.zip', (c) =>
+    download(c.env, c.get('userEmail'), '/invoices.zip'),
+  )
+
+  app.get('/admin/subscription/invoices/:number', (c) => {
+    const number = c.req.param('number')
+    // Nothing else goes into the path billing is asked for.
+    if (!INVOICE_NUMBER.test(number)) return c.json({ error: 'Not found' }, 404)
+    return download(c.env, c.get('userEmail'), `/invoices/${number}`)
   })
 
   /**

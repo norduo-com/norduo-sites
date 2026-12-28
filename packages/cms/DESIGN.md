@@ -165,7 +165,7 @@ A `monthYearRange()` field is two pickers, "Frá" and "Til" (`MonthYearRangeInpu
 
 ## Áskrift
 
-The subscription screen, in `src/admin/subscription`. Generic, turned on per site (`subscription: true`), with its data from billing. **Built** ([#201](https://github.com/norduo-com/norduo-sites/issues/201), [#202](https://github.com/norduo-com/norduo-sites/issues/202)): the next payment, what happens next, the payment frequency, discounts and credits, history and cards, and "Bæta við korti", in the site's colours (its classes are under Áskrift in `theme.css`). **Not built:** the rest of what acts (managing cards, changing frequency, retrying, cancelling, PDFs), the overview banners and the menu dot. Norduo's card page, terms and emails are in [`apps/billing/DESIGN.md`](../../apps/billing/DESIGN.md).
+The subscription screen, in `src/admin/subscription`. Generic, turned on per site (`subscription: true`), with its data from billing. **Built** ([#201](https://github.com/norduo-com/norduo-sites/issues/201), [#202](https://github.com/norduo-com/norduo-sites/issues/202), [#209](https://github.com/norduo-com/norduo-sites/issues/209)): the next payment, what happens next, the payment frequency, discounts and credits, history with its PDFs and ZIP, cards and "Bæta við korti", in the site's colours (its classes are under Áskrift in `theme.css`). **Not built:** the rest of what acts (managing cards, changing frequency, retrying, cancelling), the overview banners and the menu dot. Norduo's card page, terms and emails are in [`apps/billing/DESIGN.md`](../../apps/billing/DESIGN.md).
 
 Order: `PageHead` ("Áskrift" and one sentence), the next-payment panel, "what happens next" while a payment is failing, then a main column (frequency, discounts and credits, history) and a 340px side column (cards, cancel).
 
@@ -212,7 +212,7 @@ Only shown when there are any. One row each: a 42px icon tile, title and explana
 
 ### History
 
-A table: invoice number, date, period, amount, Revolut reference, status (`ok` paid, `danger` failed) and "PDF" on paid rows. The card's head has "Sækja allar (ZIP)", busy while the file is built. Empty before the first charge.
+A table: invoice number, date, period, amount, Revolut reference, status (`ok` paid, `danger` failed) and "PDF" on paid rows (credit notes have no PDF yet). The card's head has "Sækja allar (ZIP)", busy while the file arrives; a download that fails says so under the head. Twelve rows at first, then "Sýna eldri" adds twelve; the ZIP has every invoice whatever is shown. `?invoice={number}` on the screen's address downloads that invoice (the receipt email links to it). Where the card is under 32rem the rows are stacked. Empty before the first charge.
 
 ### Cards
 

@@ -3,6 +3,8 @@
   "name": "norduo-billing",
   "main": "./src/index.ts",
   "compatibility_date": "2026-11-01",
+  // For node:zlib's CRC-32 (src/zip.ts).
+  "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
   // No public address of any kind: only a Worker with a service binding can reach billing.
   // src/config.test.ts keeps it that way.

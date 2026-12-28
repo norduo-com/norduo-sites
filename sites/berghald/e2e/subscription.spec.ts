@@ -1,4 +1,8 @@
+import { readFile } from 'node:fs/promises'
+import { crc32 } from 'node:zlib'
+
 import { SEED_EDITOR, type SeedState } from '@norduo/billing/seed'
+import type { SubscriptionView } from '@norduo/cms/subscription'
 import { expect, type Locator, type Page, type Route, test } from '@playwright/test'
 
 import { seedBilling } from '../scripts/billing-local'
@@ -45,11 +49,18 @@ test('an active subscription: the next payment line by line, cards and invoices'
   await expect(region(page, 'Greiðslukort')).toContainText('pay.norduo.com')
   await expect(region(page, 'Greiðslukort')).toContainText('Mastercard •••• 4444')
   await expect(region(page, 'Greiðslusaga').getByRole('row')).toHaveCount(4)
-  // The one thing to do here is add a card.
-  await expect(page.getByRole('main').getByRole('button')).toHaveText(['Bæta við korti'])
-  // With a card on file it is the secondary button, and still the full width.
-  await expect(page.getByRole('main').getByRole('button')).toHaveClass(/\bw-full\b/)
-  await expect(page.getByRole('main').getByRole('button')).toHaveClass(/\bvs-btn-sec\b/)
+  // What can be done here: save the invoices, and add a card.
+  await expect(page.getByRole('main').getByRole('button')).toHaveText([
+    'Sækja allar (ZIP)',
+    'PDF',
+    'PDF',
+    'PDF',
+    'Bæta við korti',
+  ])
+  // With a card on file adding one is the secondary button, and still the full width.
+  const addCard = page.getByRole('button', { name: 'Bæta við korti', exact: true })
+  await expect(addCard).toHaveClass(/\bw-full\b/)
+  await expect(addCard).toHaveClass(/\bvs-btn-sec\b/)
 
   await page.setViewportSize({ width: 360, height: 800 })
   const overflow = await page.evaluate(
@@ -436,5 +447,115 @@ test.describe('adding a card', () => {
       data: { returnTo: 'https://evil.example/vefstjorn/subscription' },
     })
     expect(elsewhere.status()).toBe(400)
+  })
+})
+
+/* Invoices as files: each row's PDF, all of them as a ZIP, and the receipt email's link. */
+test.describe('invoices as files', () => {
+  const FILES = '/api/cms/admin/subscription/invoices'
+  const history = (page: Page) => region(page, 'Greiðslusaga')
+  const pdfButtons = (page: Page) =>
+    history(page).getByRole('button', { name: /^Sækja PDF af reikningi/ })
+  const zipButton = (page: Page) =>
+    history(page).getByRole('button', { name: 'Sækja allar (ZIP)', exact: true })
+
+  /** The number on the newest invoice's button. */
+  async function newest(page: Page) {
+    const label = await pdfButtons(page).first().getAttribute('aria-label')
+    const number = /\d{4}-\d{4}/.exec(label ?? '')?.[0]
+    if (!number) throw new Error('no invoice listed')
+    return number
+  }
+
+  async function downloaded(page: Page, press: () => Promise<unknown>) {
+    const [download] = await Promise.all([page.waitForEvent('download'), press()])
+    return { name: download.suggestedFilename(), bytes: await readFile(await download.path()) }
+  }
+
+  /**
+   * The files of a ZIP stored without compression, each checked against its checksum. CI's
+   * Playwright image has no `unzip`.
+   */
+  function zipFiles(zip: Buffer) {
+    const end = zip.length - 22
+    let at = zip.readUInt32LE(end + 16)
+    return Array.from({ length: zip.readUInt16LE(end + 10) }, () => {
+      const nameLength = zip.readUInt16LE(at + 28)
+      const name = zip.subarray(at + 46, at + 46 + nameLength).toString()
+      const local = zip.readUInt32LE(at + 42)
+      const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28)
+      const bytes = zip.subarray(start, start + zip.readUInt32LE(at + 20))
+      expect(crc32(bytes), name).toBe(zip.readUInt32LE(at + 16))
+      at += 46 + nameLength + zip.readUInt16LE(at + 30) + zip.readUInt16LE(at + 32)
+      return { name, bytes }
+    })
+  }
+
+  test('an invoice downloads as a PDF, and all of them as a ZIP', async ({ page }) => {
+    await open(page, 'active')
+    await expect(pdfButtons(page)).toHaveCount(3)
+    const number = await newest(page)
+
+    const pdf = await downloaded(page, () => pdfButtons(page).first().click())
+    expect(pdf.name).toBe(`reikningur-${number}.pdf`)
+    expect(pdf.bytes.subarray(0, 5).toString()).toBe('%PDF-')
+
+    const zip = await downloaded(page, () => zipButton(page).click())
+    expect(zip.name).toBe('reikningar-norduo.zip')
+    const files = zipFiles(zip.bytes)
+    expect(files).toHaveLength(3)
+    expect(files.find((file) => file.name === pdf.name)?.bytes).toEqual(pdf.bytes)
+    await expect(history(page).getByRole('alert')).toHaveCount(0)
+  })
+
+  test('the receipt’s link downloads its invoice, once', async ({ page }) => {
+    await open(page, 'active')
+    const number = await newest(page)
+
+    const pdf = await downloaded(page, () => page.goto(`/vefstjorn/subscription?invoice=${number}`))
+    expect(pdf.name).toBe(`reikningur-${number}.pdf`)
+    await expect(page).toHaveURL(/\/vefstjorn\/subscription$/)
+  })
+
+  test('a failed download says so, and only an administrator is served', async ({ page }) => {
+    await open(page, 'active')
+    const number = await newest(page)
+    for (const path of [`${FILES}/${number}`, `${FILES}.zip`]) {
+      const res = await page.request.get(path, { headers: { 'x-dev-user': SEED_EDITOR } })
+      expect(res.status()).toBe(403)
+    }
+    expect((await page.request.get(`${FILES}/1999-0001`)).status()).toBe(404)
+
+    await page.route(`**${FILES}.zip`, (route) =>
+      route.fulfill({ status: 502, json: { error: 'billingUnavailable' } }),
+    )
+    await zipButton(page).click()
+    await expect(history(page).getByRole('alert')).toHaveText(
+      'Ekki tókst að sækja skjalið. Reyndu aftur.',
+    )
+    await expect(zipButton(page)).toBeEnabled()
+  })
+
+  test('a long history shows twelve rows, then the older ones', async ({ page }) => {
+    // More months than the seed has: the newest row over again, under numbers of their own.
+    await page.route('**/api/cms/admin/subscription', async (route) => {
+      const response = await route.fetch()
+      const view = (await response.json()) as SubscriptionView
+      const rows = Array.from({ length: 31 }, (_, i) => ({
+        ...view.history[0],
+        number: `2030-${String(31 - i).padStart(4, '0')}`,
+      }))
+      await route.fulfill({ response, json: { ...view, history: rows } })
+    })
+    await open(page, 'active')
+
+    await expect(pdfButtons(page)).toHaveCount(12)
+    await expect(history(page)).toContainText('Sýni 12 af 31. ZIP inniheldur alla reikninga.')
+    const older = history(page).getByRole('button', { name: 'Sýna eldri', exact: true })
+    await older.click()
+    await expect(pdfButtons(page)).toHaveCount(24)
+    await older.click()
+    await expect(pdfButtons(page)).toHaveCount(31)
+    await expect(older).toHaveCount(0)
   })
 })

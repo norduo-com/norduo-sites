@@ -68,6 +68,13 @@ const PATHS = {
     </>
   ),
   upload: <path d="M12 16V4M7 9l5-5 5 5M4 17v3h16v-3" />,
+  download: <path d="M12 4v12M7 11l5 5 5-5M4 20h16" />,
+  receipt: (
+    <>
+      <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
+      <path d="M9 8h6M9 12h6" />
+    </>
+  ),
   card: (
     <>
       <rect x="3" y="5" width="18" height="14" rx="3" />

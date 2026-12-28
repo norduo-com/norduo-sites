@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { releaseAbandoned } from './card'
 import { makeLink } from './card-link'
 import { clients, clientUsers, subscriptions } from './db/schema'
+import { pdfDownload, zipDownload } from './downloads'
 import type { Env } from './env'
 import { gatewayFor } from './gateway'
 import { subscriptionView } from './view'
@@ -71,6 +72,24 @@ app.get('/sites/:site/billing', async (c) => {
     .where(eq(subscriptions.clientId, found.client.id))
   if (!subscription) return c.json({ error: 'Not found' }, 404)
   return c.json(await subscriptionView(db, found.client, subscription))
+})
+
+/** One invoice's PDF. Administrators only, and only their own client's. */
+app.get('/sites/:site/invoices/:number', async (c) => {
+  const db = drizzle(c.env.DB)
+  const found = await userOf(db, c.req.param('site'), c.req.header(USER_HEADER))
+  if (found?.user.role !== 'admin') return c.json({ error: 'Forbidden' }, 403)
+  const file = await pdfDownload(c.env, db, found.client.id, c.req.param('number'))
+  return file ?? c.json({ error: 'Not found' }, 404)
+})
+
+/** All of the client's invoices in one ZIP. */
+app.get('/sites/:site/invoices.zip', async (c) => {
+  const db = drizzle(c.env.DB)
+  const found = await userOf(db, c.req.param('site'), c.req.header(USER_HEADER))
+  if (found?.user.role !== 'admin') return c.json({ error: 'Forbidden' }, 403)
+  const file = await zipDownload(c.env, db, found.client.id)
+  return file ?? c.json({ error: 'Not found' }, 404)
 })
 
 const cardLinkBody = z.object({

@@ -39,6 +39,14 @@ export function adminApi(base: string) {
   const path = (type: string, slug?: string) =>
     `/content/${encodeURIComponent(type)}${slug ? `/${encodeURIComponent(slug)}` : ''}`
 
+  /** A file to save: its bytes, and the name the server gave it. */
+  async function file(path: string) {
+    const res = await fetch(`${base}/admin${path}`, { credentials: 'same-origin' })
+    if (!res.ok) throw new ApiError(res.status, null)
+    const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1]
+    return { name: name ?? '', blob: await res.blob() }
+  }
+
   return {
     /** What the signed-in user may open. Also tells billing they were seen. */
     session: () => request<{ subscription: boolean }>('GET', '/session'),
@@ -47,6 +55,10 @@ export function adminApi(base: string) {
     /** The address of the card page, for the signed-in administrator; it comes back to `returnTo`. */
     cardLink: (returnTo: string) =>
       request<{ url: string }>('POST', '/subscription/card-link', { returnTo }),
+    /** One invoice's PDF. */
+    invoicePdf: (number: string) => file(`/subscription/invoices/${encodeURIComponent(number)}`),
+    /** Every invoice's PDF in one ZIP. */
+    invoiceZip: () => file('/subscription/invoices.zip'),
     /** Yfirlit: the latest edits and Birt/Drög counts. */
     overview: () => request<Overview>('GET', '/overview'),
     list: (type: string) => request<AdminDocument[]>('GET', path(type)),

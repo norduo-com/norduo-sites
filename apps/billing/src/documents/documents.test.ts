@@ -75,7 +75,12 @@ describe('the receipt', () => {
     expect(subject).toBe('Reikningur 2027-0001: 1.234 DKK fyrir hýsingu og viðhald daemi.example')
     expect(text).toContain('Takk fyrir, Sýnis.')
     expect(text).toContain('á daemi.example í apríl')
-    expect(html).toContain('https://daemi.example/vefstjorn/subscription')
+    // "Sækja reikning" asks Áskrift for this invoice; "Opna Vefstjórn" only opens it.
+    const askrift = 'https://daemi.example/vefstjorn/subscription'
+    expect(html).toContain(`href="${askrift}?invoice=2027-0001"`)
+    expect(html).toContain(`href="${askrift}"`)
+    expect(text).toContain(`Sækja reikning: ${askrift}?invoice=2027-0001`)
+    expect(text).toContain(`Opna Vefstjórn: ${askrift}`)
     expect(html).not.toContain('{')
     expect(`${subject}${text}`).not.toContain('{')
   })
