@@ -20,7 +20,20 @@ awake=$(dirname "$0")/awake.sh
 if [ "${NORDUO_CHECK_HOLDS:-}" = "$lock" ] || ! command -v lockf >/dev/null 2>&1; then
   exec sh "$awake" "$@"
 fi
+# The holder says who it is beside the lock: its process, worktree folder and start time.
+holder=$lock.holder
 if ! lockf -k -t 0 "$lock" true 2>/dev/null; then
-  echo "Waiting for another check on this machine to finish..." >&2
+  # A missing file, or one left by a run whose process has gone, names nobody.
+  who=
+  if { read -r pid && read -r about; } 2>/dev/null <"$holder" && kill -0 "$pid" 2>/dev/null; then
+    who=" ($about)"
+  fi
+  echo "Waiting for another check on this machine to finish$who..." >&2
 fi
-NORDUO_CHECK_HOLDS=$lock exec lockf -k "$lock" sh "$awake" "$@"
+worktree=$(basename "$(CDPATH='' cd "$(dirname "$0")/../.." && pwd)")
+# The file is written once the lock is held. $$ stays this run's process through the `exec`s.
+NORDUO_CHECK_HOLDS=$lock exec lockf -k "$lock" sh -c '
+  printf "%s\n%s\n" "$$" "$2, since $(date "+%d %b %H:%M")" 2>/dev/null >"$1"
+  shift 2
+  exec sh "$@"
+' sh "$holder" "$worktree" "$awake" "$@"

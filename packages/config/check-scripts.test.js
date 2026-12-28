@@ -1,5 +1,5 @@
 // `pnpm check`'s scripts: exclusive.sh (lock and keep-awake) and check.sh (what runs).
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import {
   chmodSync,
   existsSync,
@@ -11,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { basename, delimiter, join } from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -110,10 +110,42 @@ describe('exclusive.sh', { timeout: 60_000 }, () => {
       await vi.waitFor(() => expect(readFileSync(log, 'utf8')).toBe('first-in\n'), 20_000)
       const second = start('sh', [exclusive, 'sh', '-c', `echo second >> "${log}"`])
       await vi.waitFor(() => expect(second.output.stderr).toContain('Waiting for another'), 20_000)
+      // Who it waits for: the holder's worktree folder and start time.
+      expect(second.output.stderr).toContain(`(${basename(repo)}, since `)
+      expect(second.output.stderr).toMatch(/since \d\d \S+ \d\d:\d\d\)/)
       writeFileSync(go, '')
       expect((await first.done).status).toBe(0)
       expect((await second.done).status).toBe(0)
       expect(readFileSync(log, 'utf8')).toBe('first-in\nfirst-out\nsecond\n')
+    })
+
+    const endedProcess = () => spawnSync('true', { timeout: 10_000 }).pid
+
+    it.each([
+      ['missing', () => undefined],
+      ['empty', () => ''],
+      ['left by a run that ended', () => `${String(endedProcess())}\nold, since 01 Jan 00:00\n`],
+    ])('names no holder when the holder file is %s', async (_, left) => {
+      const held = join(root, 'held')
+      const go = join(root, 'go')
+      const first = start('lockf', [
+        '-k',
+        lock,
+        'sh',
+        '-c',
+        `touch "${held}"; while [ ! -e "${go}" ]; do sleep 0.1; done`,
+      ])
+      await vi.waitFor(() => expect(existsSync(held)).toBe(true), 20_000)
+      const text = left()
+      if (text !== undefined) writeFileSync(`${lock}.holder`, text)
+      const second = start('sh', [exclusive, 'true'])
+      await vi.waitFor(() => expect(second.output.stderr).toContain('to finish'), 20_000)
+      writeFileSync(go, '')
+      expect((await first.done).status).toBe(0)
+      expect(await second.done).toMatchObject({
+        status: 0,
+        stderr: 'Waiting for another check on this machine to finish...\n',
+      })
     })
 
     it('does not wait for itself when nested', async () => {
