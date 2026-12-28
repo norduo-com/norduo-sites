@@ -49,22 +49,30 @@ async function onCardPage(job: Job, charge: Charge): Promise<boolean> {
   return link !== undefined
 }
 
-/** Money taken a second time for one charge: nothing here refunds it, so a person has to. */
-async function reportPaidTwice(job: Job, charge: Charge, orderId: string) {
+/**
+ * Money that doesn't fit the charge: taken a second time, or of another amount. Nothing here puts
+ * it right, so it is written down, once for each order, for a person to.
+ */
+async function flag(
+  job: Job,
+  charge: Charge,
+  orderId: string,
+  action: 'charge.paid_twice' | 'charge.amount_differs',
+) {
   await appendAuditIf(
     job.db,
     {
       clientId: charge.clientId,
       actor: 'system',
-      action: 'charge.paid_twice',
+      action,
       detail: { charge: charge.id, order: orderId },
       createdAt: job.now().toISOString(),
     },
     sql`not exists (select 1 from audit_log
-      where action = 'charge.paid_twice' and json_extract(detail, '$.order') = ${orderId})`,
+      where action = ${action} and json_extract(detail, '$.order') = ${orderId})`,
   )
   job.summary.errors += 1
-  console.error('charge paid twice', JSON.stringify({ charge: charge.id, order: orderId }))
+  console.error(action, JSON.stringify({ charge: charge.id, order: orderId }))
 }
 
 /** `orderId` has taken its money: the charge is settled, unless it was already. */
@@ -75,12 +83,11 @@ async function applyPaid(
   state: OrderState,
 ): Promise<Outcome> {
   if (charge.status === 'succeeded') {
-    if (charge.providerOrderId !== orderId) await reportPaidTwice(job, charge, orderId)
+    if (charge.providerOrderId !== orderId) await flag(job, charge, orderId, 'charge.paid_twice')
     return 'done'
   }
   if (state.amountOre !== charge.amountOre) {
-    job.summary.errors += 1
-    console.error('charge amount differs', JSON.stringify({ charge: charge.id, order: orderId }))
+    await flag(job, charge, orderId, 'charge.amount_differs')
     return 'done'
   }
   if (await onCardPage(job, charge)) return 'later'
@@ -91,7 +98,8 @@ async function applyPaid(
 
 /**
  * A payment the provider had taken over (no card page try holds it) and has now refused: it is
- * owed again. A run that claimed the charge keeps it.
+ * owed again. Its subscription is failing already, which is how the charge came to be paid from
+ * outside the job, so the failure's dates and count stay. A run that claimed the charge keeps it.
  */
 async function releaseRefused(job: Job, charge: Charge, orderId: string, state: OrderState) {
   if (charge.tryStartedAt || orderId !== charge.providerOrderId) return false

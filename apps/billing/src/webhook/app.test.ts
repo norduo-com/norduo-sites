@@ -135,6 +135,10 @@ describe('a request that is not the provider’s', () => {
     expect(await charge()).toMatchObject({ status: 'pending' })
   })
 
+  it('that is far too long is refused unread', async () => {
+    expect(await deliver('', { body: 'x'.repeat(65 * 1024) })).toBe(413)
+  })
+
   it('that is signed but is no event is refused', async () => {
     expect(await deliver('', { body: 'not json' })).toBe(400)
     expect(await deliver('../webhooks')).toBe(400)
@@ -249,7 +253,9 @@ describe('an event', () => {
     const order = billing.charges.orders.get(orderId())
     if (order) order.amountOre = 100
     expect(await deliver(orderId())).toBe(204)
+    expect(await deliver(orderId())).toBe(204)
     expect(await charge()).toMatchObject({ status: 'pending' })
+    expect((await audited()).filter((a) => a === 'charge.amount_differs')).toHaveLength(1)
   })
 
   it('for a second order that took the money again is written down once', async () => {

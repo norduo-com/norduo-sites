@@ -1,5 +1,6 @@
 import { drizzle } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { z } from 'zod'
 
 import { type ChargeGateway, chargeGatewayFor } from '../charge-gateway'
@@ -50,7 +51,16 @@ export function webhookRoutes({
     console.warn('revolut-webhook refused', reason)
   }
 
-  routes.post('/revolut', async (c) => {
+  // Stops reading at the cap, so a huge body is never held in memory.
+  const limit = bodyLimit({
+    maxSize: MAX_BODY,
+    onError: (c) => {
+      refused('too-large')
+      return c.text('Too large', 413)
+    },
+  })
+
+  routes.post('/revolut', limit, async (c) => {
     const secret = c.env.REVOLUT_WEBHOOK_SECRET
     const provider = gateway(c.env)
     // Without the secret nothing can be told from a forgery; without the provider nothing can
@@ -61,10 +71,6 @@ export function webhookRoutes({
     }
 
     const body = new Uint8Array(await c.req.arrayBuffer())
-    if (body.byteLength > MAX_BODY) {
-      refused('too-large')
-      return c.text('Too large', 413)
-    }
     const signed = await verifySignature({
       secret,
       body,
