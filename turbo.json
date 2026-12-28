@@ -6,6 +6,7 @@
     ".husky/commit-msg",
     ".husky/post-merge",
     ".husky/post-rewrite",
+    ".husky/pre-commit",
     ".claude/hooks/session-start.sh"
   ],
   // Lets a `pnpm check` started by a task see that its parent holds the lock
