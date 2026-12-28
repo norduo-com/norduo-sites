@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
 import { expectSaved, saveButton, unique } from './admin'
 
@@ -184,19 +184,20 @@ test('library photos open full size, can be stepped through and closed three way
 }) => {
   await page.goto('/vefstjorn/media')
   const prefix = unique('lightbox').replace(' ', '-')
-  const first = `${prefix}-a.webp`
-  const second = `${prefix}-b.webp`
-  await uploadPhoto(page, first)
-  await uploadPhoto(page, second)
+  await uploadPhoto(page, `${prefix}-a.webp`)
+  await uploadPhoto(page, `${prefix}-b.webp`)
   await page.reload()
   await page.getByLabel('Leita', { exact: true }).fill(prefix)
-  await expect(page.getByRole('listitem', { name: /lightbox/ })).toHaveCount(2)
+  const cards = page.getByRole('listitem', { name: /lightbox/ })
+  await expect(cards).toHaveCount(2)
+  // As listed, not as uploaded: newest is first, but upload times are whole seconds, so which
+  // of the two counts as newer depends on whether a second passed between them.
+  const open = (listed: Locator) =>
+    listed.getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true }).click()
 
   const viewer = page.getByRole('dialog', { name: 'Mynd í fullri stærð', exact: true })
   await expect(viewer).toHaveCount(0)
-  await card(page, first)
-    .getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true })
-    .click()
+  await open(cards.first())
   await expect(viewer).toBeVisible()
   await expect(viewer).toContainText('af 2')
   const shown = viewer.locator('img')
@@ -215,19 +216,15 @@ test('library photos open full size, can be stepped through and closed three way
   // Escape, the close button and a tap outside the photo each close it.
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
-  await card(page, second)
-    .getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true })
-    .click()
+  await open(cards.last())
   await viewer.getByRole('button', { name: 'Loka mynd', exact: true }).click()
   await expect(viewer).toHaveCount(0)
-  await card(page, second)
-    .getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true })
-    .click()
+  await open(cards.last())
   await viewer.click({ position: { x: 5, y: 200 } })
   await expect(viewer).toHaveCount(0)
 
   // The card's own actions still work.
-  await expect(card(page, second).getByRole('button', { name: 'Eyða', exact: true })).toBeVisible()
+  await expect(cards.last().getByRole('button', { name: 'Eyða', exact: true })).toBeVisible()
 })
 
 test('editors open their photos full size and keep replace, remove and reorder', async ({

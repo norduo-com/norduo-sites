@@ -1,8 +1,11 @@
 import { expect, type Page, test } from '@playwright/test'
 
 /** The phone and tablet menu (SiteMenu). The sizes are set per test. */
-test.beforeEach(({ page: _ }, testInfo) => {
+test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'mobile', 'touch layouts')
+  // The 3D hero draws in software here and starves the page on a busy machine, so presses and
+  // animations time out. Its poster stays; home.spec tests the scene.
+  await page.route('**/hero-scene-*.js', (route) => route.abort())
 })
 
 const opener = (page: Page) => page.getByRole('button', { name: 'Valmynd', exact: true })
@@ -63,14 +66,16 @@ async function openBeforeHydration(page: Page) {
   })
   await page.route('**/*.js', async (route) => {
     await held
-    await route.continue()
+    // Not `continue`, which would skip the hero's abort above.
+    await route.fallback()
   })
   await page.goto('/', { waitUntil: 'commit' })
   await opener(page).click()
   await expect(menu(page)).toBeVisible()
   release()
-  // The quote link becomes a jump within the page once hydrated.
-  await expect(link(page, 'Fáðu tilboð')).toHaveAttribute('href', '/#tilbod')
+  // The quote link becomes a jump within the page once hydrated. All the scripts load after
+  // the release, which takes more than the default 5 s on a busy machine.
+  await expect(link(page, 'Fáðu tilboð')).toHaveAttribute('href', '/#tilbod', { timeout: 15_000 })
 }
 
 test('a link to a place on the same page closes the menu and goes there', async ({ page }) => {
