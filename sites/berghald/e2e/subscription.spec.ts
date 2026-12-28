@@ -47,6 +47,9 @@ test('an active subscription: the next payment line by line, cards and invoices'
   await expect(region(page, 'Greiðslusaga').getByRole('row')).toHaveCount(4)
   // The one thing to do here is add a card.
   await expect(page.getByRole('main').getByRole('button')).toHaveText(['Bæta við korti'])
+  // With a card on file it is the secondary button, and still the full width.
+  await expect(page.getByRole('main').getByRole('button')).toHaveClass(/\bw-full\b/)
+  await expect(page.getByRole('main').getByRole('button')).toHaveClass(/\bvs-btn-sec\b/)
 
   await page.setViewportSize({ width: 360, height: 800 })
   const overflow = await page.evaluate(
