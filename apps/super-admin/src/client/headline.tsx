@@ -15,7 +15,10 @@ export function facts(t: TFunction, data: ClientPage): string {
   const parts = [row.site]
   if (row.kennitala) parts.push(t('client.kennitala', { kennitala: row.kennitala }))
 
-  if (row.status === 'locked' && lockedOn) {
+  // The end comes first: a locked subscription that has ended has no way back.
+  if (endedOn) {
+    parts.push(t('client.ended', { date: date(t, endedOn) }))
+  } else if (row.status === 'locked' && lockedOn) {
     parts.push(
       t(data.lockedByHand ? 'client.lockedByHand' : 'client.lockedOwing', {
         date: dayOf(t, lockedOn),
@@ -24,8 +27,6 @@ export function facts(t: TFunction, data: ClientPage): string {
     if (data.lockedByHand && owedOre(data)) {
       parts.push(t('client.owed', { amount: money(t, owedOre(data)) }))
     }
-  } else if (row.status === 'ended' && endedOn) {
-    parts.push(t('client.ended', { date: date(t, endedOn) }))
   } else if (row.status === 'paused' && pausedOn) {
     parts.push(t('client.paused', { date: dayOf(t, pausedOn) }))
   } else {
@@ -43,6 +44,14 @@ function StateTile({ data }: { data: ClientPage }) {
   const { t } = useTranslation()
   const { row, lockedOn, contentKeptUntil, pendingCharge } = data
 
+  if (contentKeptUntil) {
+    const days = daysUntil(contentKeptUntil)
+    return (
+      <Tile tone="g" title={t('tile.ended', { date: longDate(t, contentKeptUntil) })}>
+        {days ? t('tile.endedText', { count: days }) : t('tile.endedOverText')}
+      </Tile>
+    )
+  }
   if (row.status === 'locked' && lockedOn) {
     if (!data.lockedByHand) {
       return (
@@ -63,14 +72,6 @@ function StateTile({ data }: { data: ClientPage }) {
         }
       >
         {t(owed ? 'tile.lockedByHandOwedText' : 'tile.lockedByHandText')}
-      </Tile>
-    )
-  }
-  if (row.status === 'ended' && contentKeptUntil) {
-    const days = daysUntil(contentKeptUntil)
-    return (
-      <Tile tone="g" title={t('tile.ended', { date: longDate(t, contentKeptUntil) })}>
-        {days ? t('tile.endedText', { count: days }) : t('tile.endedOverText')}
       </Tile>
     )
   }

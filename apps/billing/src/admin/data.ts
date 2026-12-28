@@ -186,12 +186,14 @@ export async function loadOverview(db: DrizzleD1Database, today: string): Promis
     attention.push(...attentionOf(client, sub, primary, theirs, today))
   }
 
+  // A charge on its way changes nothing about a subscription.
+  const active = rows.filter((r) => r.status === 'active' || r.status === 'processing')
   // Monthly revenue counts, as the prototype did, those who cancelled: they pay until the end.
-  const running = rows.filter((r) => r.status === 'active' || r.status === 'cancelled')
+  const running = [...active, ...rows.filter((r) => r.status === 'cancelled')]
   const subscriptionIncomeOre = sum(invoiceRows.map(signed))
   return {
     mrrOre: sum(running.map((r) => r.perMonthOre ?? 0)),
-    activeClients: rows.filter((r) => r.status === 'active').length,
+    activeClients: active.length,
     year: Number(year),
     subscriptionIncomeOre,
     turnoverOre: subscriptionIncomeOre + sum(otherRows.map((r) => r.amountOre)),
@@ -275,7 +277,8 @@ export async function loadClient(
     pendingPlanMonths: view.pendingPlanMonths,
     plans: view.plans,
     payment: view.payment,
-    dunning: view.dunning,
+    // Our own lock cuts the tries short: the steps would claim tries and a warning never made.
+    dunning: lockedByHand(sub) ? null : view.dunning,
     failedSince: sub.failedSince,
     lockedOn: sub.lockedOn,
     lockedByHand: lockedByHand(sub),
