@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-/** The e2e D1 is shared by the projects of a run, so every name is one no other test uses. */
-const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
+import { unique } from './admin'
 
 test('Forskoða saves a project as Drög and opens it; without the token it is a 404', async ({
   page,

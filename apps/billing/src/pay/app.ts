@@ -182,12 +182,21 @@ payApp.post('/card/start', async (c) => {
   if (link.status !== 'ok') return refuse(c, link)
   if (body.consent !== true) return c.json({ error: 'consent' }, 400)
 
+  // What the page showed is part of the try: without it the try is refused.
+  if (typeof body.paying !== 'boolean') return c.json({ error: 'changed' }, 409)
+
   const db = drizzle(c.env.DB)
   const ctx = await loadContext(db, link.payload.clientId)
   if (!ctx) return c.json({ error: 'unavailable' }, 409)
-  const started = await startTry(db, gateway, ctx, link.payload, {
-    primary: body.primary !== false,
-  })
+  const started = await startTry(
+    db,
+    gateway,
+    ctx,
+    link.payload,
+    { primary: body.primary !== false },
+    { paying: body.paying },
+  )
+  if (started.status === 'changed') return c.json({ error: 'changed' }, 409)
   if (started.status !== 'started') return c.json({ error: 'unavailable' }, 409)
   return c.json({ session: started.session, charging: started.charging, hold: started.hold })
 })

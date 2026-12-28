@@ -6,6 +6,7 @@ import { SEED_ADMIN, SEED_EDITOR } from '@norduo/billing/seed'
 import { expect, test } from '@playwright/test'
 import { sign } from 'hono/jwt'
 
+import { expectSaved, saveButton } from '../e2e/admin'
 import { ACCESS_AUD, ACCESS_TEAM, KEY_FILE } from './access'
 
 /*
@@ -214,13 +215,14 @@ test.describe('the site lock', () => {
     })
 
     await page.goto('/vefstjorn')
-    await expect(page.getByRole('status')).toContainText('Vefnum hefur verið lokað')
+    const banner = page.getByRole('status').filter({ hasText: /Vefnum hefur verið lokað/ })
+    await expect(banner).toBeVisible()
 
     await page.goto('/vefstjorn/equipment')
     await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
     await page.getByLabel('Heiti').fill('Prófun í lokun')
-    await page.getByRole('button', { name: 'Vista', exact: true }).click()
-    await expect(page.getByRole('status')).toHaveText('Vistað')
+    await saveButton(page).click()
+    await expectSaved(page)
     expect(refused).toEqual([])
   })
 })

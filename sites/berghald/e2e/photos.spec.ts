@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
+import { expectSaved, saveButton, unique } from './admin'
 
 /** EXIF with a GPS position, as a phone writes it: an APP1 segment. */
 function gpsExif(): Buffer {
@@ -70,8 +70,8 @@ test('a large JPEG uploads, shows at all four widths, and its GPS data is gone',
   await expect(preview).toBeVisible()
   await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(480)
   await page.getByRole('radio', { name: 'Birt', exact: true }).check()
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
 
   await page.goto('/')
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) })

@@ -8,13 +8,25 @@ import simpleImportSort from 'eslint-plugin-simple-import-sort'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+import { pageWideStatus } from './page-wide-status.js'
 import { paletteColours as paletteColoursRule } from './palette-colours.js'
+import { saveButtonLocator } from './save-button-locator.js'
+import { noScrollKeys } from './scroll-keys.js'
 import { spacingTokens as spacingTokensRule } from './spacing-tokens.js'
 
 // One object: flat config refuses two different plugins under one name.
 const norduo = {
-  rules: { 'spacing-tokens': spacingTokensRule, 'palette-colours': paletteColoursRule },
+  rules: {
+    'spacing-tokens': spacingTokensRule,
+    'palette-colours': paletteColoursRule,
+    'save-button-locator': saveButtonLocator,
+    'page-wide-status': pageWideStatus,
+    'no-scroll-keys': noScrollKeys,
+  },
 }
+
+// e2e/, and its siblings such as e2e-production/.
+const specs = '**/e2e*/**/*.ts'
 
 /**
  * @param {{ tsconfigRootDir: string, ignores?: string[], spacingTokens?: boolean,
@@ -96,6 +108,17 @@ export function config({
         ],
       },
     },
+    {
+      files: [specs],
+      plugins: { norduo },
+      rules: {
+        'norduo/save-button-locator': 'error',
+        'norduo/page-wide-status': 'error',
+        'norduo/no-scroll-keys': 'error',
+      },
+    },
+    // Where saveButton itself is written.
+    { files: ['**/e2e/admin.ts'], rules: { 'norduo/save-button-locator': 'off' } },
     {
       // Plain JS config files are linted without type information.
       files: ['**/*.{js,mjs,cjs}'],

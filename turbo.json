@@ -76,7 +76,14 @@
       "dependsOn": ["build"],
       "outputs": ["playwright-report/**", "test-results/**"],
       "inputs": ["$TURBO_DEFAULT$", ".dev.vars", "!**/*.md"],
-      "passThroughEnv": ["CI", "E2E_PORT", "E2E_PRODUCTION_PORT", "PLAYWRIGHT_BROWSERS_PATH"]
+      "passThroughEnv": [
+        "CI",
+        "E2E_PORT",
+        "E2E_PRODUCTION_PORT",
+        "E2E_WORKERS",
+        "GITHUB_STEP_SUMMARY",
+        "PLAYWRIGHT_BROWSERS_PATH"
+      ]
     },
     "deploy": {
       "dependsOn": ["build"],
