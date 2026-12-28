@@ -12,6 +12,7 @@
 # each other, one holding it around `pnpm check`, the other's check asking for it.
 # NORDUO_CHECK_HOLDS tells a nested run that a parent holds the lock already. Turbo only passes
 # it to tasks because turbo.json lists it (globalPassThroughEnv).
+# Browser runs take turns through here too, with a lock of their own (browser-turn.sh).
 set -eu
 
 lock=${NORDUO_CHECK_LOCK:-/tmp/norduo-pnpm-check.lock}
@@ -28,7 +29,7 @@ if ! lockf -k -t 0 "$lock" true 2>/dev/null; then
   if { read -r pid && read -r about; } 2>/dev/null <"$holder" && kill -0 "$pid" 2>/dev/null; then
     who=" ($about)"
   fi
-  echo "Waiting for another check on this machine to finish$who..." >&2
+  echo "Waiting for another ${NORDUO_CHECK_WHAT:-check} on this machine to finish$who..." >&2
 fi
 worktree=$(basename "$(CDPATH='' cd "$(dirname "$0")/../.." && pwd)")
 # The file is written once the lock is held. $$ stays this run's process through the `exec`s.

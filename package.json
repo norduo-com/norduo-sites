@@ -12,7 +12,7 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "test:e2e": "sh packages/config/awake.sh turbo run test:e2e --output-logs=errors-only",
+    "test:e2e": "sh packages/config/browser-turn.sh turbo run test:e2e --output-logs=errors-only",
     "check": "sh packages/config/exclusive.sh sh packages/config/check.sh",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

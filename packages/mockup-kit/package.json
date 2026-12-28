@@ -8,7 +8,7 @@
     "lint": "eslint .",
     "typecheck": "tsc",
     "test": "vitest run",
-    "test:e2e": "sh ../config/awake.sh playwright test"
+    "test:e2e": "sh ../config/browser-turn.sh playwright test"
   },
   "dependencies": {
     "@playwright/test": "^1.66.1",

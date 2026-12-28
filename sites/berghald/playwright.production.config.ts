@@ -12,6 +12,7 @@ export default defineConfig({
   testDir: './e2e-production',
   fullyParallel: false,
   workers: 1,
+  timeout: process.env.CI ? 30_000 : 120_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI
