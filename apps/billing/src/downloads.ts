@@ -41,10 +41,10 @@ async function receiptBegun(db: DrizzleD1Database, number: string) {
 }
 
 /**
- * The invoice's PDF in R2. The daily job stores it just after it writes the invoice; until it
- * turns to the receipt, a missing one is built and stored the same way, once. Never after that:
- * a PDF that was stored and is gone must not be replaced by one made from today's details, in a
- * bucket that keeps it for years. Null when there is none to be had: also for a credit note,
+ * The invoice's PDF in R2. The daily job stores it when it comes to send the receipt; until then
+ * a missing one is built and stored the same way, once. Never after that: a PDF that was stored
+ * and is gone must not be replaced by one made from today's details, in a bucket that keeps it
+ * for years. Null when there is none to be had: also for a credit note,
  * which has no document yet, and without `SELLER`.
  */
 async function pdfObject(
