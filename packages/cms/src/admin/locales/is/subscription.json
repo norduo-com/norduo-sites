@@ -187,7 +187,7 @@
       "remove": "Ekki tókst að fjarlægja kortið. Reyndu aftur."
     },
     "refused": {
-      "notFound": "Kortið er ekki lengur skráð. Endurhlaðið síðuna.",
+      "notFound": "Kortið er ekki lengur skráð. Endurhladdu síðuna.",
       "primary": "Þetta er aðalkortið. Gerðu annað kort að aðalkorti fyrst.",
       "lastCard": "Eina kortið er ekki hægt að fjarlægja á meðan áskriftin er virk.",
       "pending": "Greiðsla er í vinnslu hjá bankanum. Reyndu aftur þegar svar hefur borist."
