@@ -2,13 +2,16 @@
  * The super admin and billing running together on this machine, as built, over an in-memory D1
  * holding invented clients. Cloudflare Access can't be reached from here, so billing is pointed
  * at a team of its own: a key pair made for this run answers its certificate fetch, and `token`
- * is signed with it. The Workers' code and checks are the real ones. Nothing here can reach a
- * real database. Used by the dev server (dev.ts) and the e2e server (serve.ts), after a build.
+ * is signed with it. The Access API it manages users with is a stand-in too, and invite emails
+ * go nowhere: Miniflare only writes them down. The Workers' code and checks are the real ones.
+ * Nothing here can reach a real database. Used by the dev server (dev.ts) and the e2e server
+ * (serve.ts), after a build.
  */
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import { type AdminSeed, seedAdminSql } from '@norduo/billing/admin-seed'
+import { FAKE_ACCOUNT, FAKE_API, FAKE_TOKEN, fakeAccess } from '@norduo/billing/fake-access'
 import { convertV4MiniflareOptions, Miniflare } from 'miniflare'
 import { unstable_getMiniflareWorkerOptions } from 'wrangler'
 
@@ -95,6 +98,7 @@ export async function startLocal({ port, seed }: { port: number; seed: AdminSeed
   const { publicJwk, token } = await accessTeam()
   const admin = built(join(app, 'wrangler.jsonc'), join(app, 'dist/worker'))
   const worker = built(join(billing, 'wrangler.jsonc'), join(billing, 'dist'))
+  const access = fakeAccess()
   const mf = new Miniflare(
     convertV4MiniflareOptions({
       workers: [
@@ -102,11 +106,18 @@ export async function startLocal({ port, seed }: { port: number; seed: AdminSeed
         {
           ...worker,
           name: 'norduo-billing',
-          bindings: { ACCESS_TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD },
-          outboundService: (request) =>
-            request.url === `https://${TEAM}/cdn-cgi/access/certs`
+          bindings: {
+            ACCESS_TEAM_DOMAIN: TEAM,
+            ACCESS_AUD: AUD,
+            CF_ACCOUNT_ID: FAKE_ACCOUNT,
+            ACCESS_API_TOKEN: FAKE_TOKEN,
+          },
+          outboundService: (request) => {
+            if (request.url.startsWith(FAKE_API)) return access.fetch(request)
+            return request.url === `https://${TEAM}/cdn-cgi/access/certs`
               ? Response.json({ keys: [publicJwk] })
-              : new Response('Not found', { status: 404 }),
+              : new Response('Not found', { status: 404 })
+          },
         },
       ],
       port,

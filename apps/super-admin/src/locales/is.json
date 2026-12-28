@@ -204,17 +204,79 @@
   },
   "users": {
     "title": "Notendur Vefstjórnar",
-    "lead": "Fólk hjá {{name}} sem getur skráð sig inn í Vefstjórn á {{site}}.",
+    "invite": "+ Bjóða notanda",
     "user": "Notandi",
     "role": "Hlutverk",
     "status": "Staða",
+    "actions": "Aðgerðir",
+    "email": "Netfang",
+    "name": "Nafn (valfrjálst)",
     "admin": "Stjórnandi",
     "editor": "Ritstjóri",
     "active": "Virkur",
     "invited": "Boð úti",
-    "lastSeen": "Síðast inni: {{date}}",
-    "sent": "Boð sent {{date}}",
-    "none": "Engir notendur."
+    "expired": "Boð útrunnið",
+    "notOpened": "Aðgangur ekki opnaður",
+    "notSent": "Boðið fór ekki",
+    "closing": "Fjarlæging ókláruð",
+    "closingNote": "Netfangið gæti enn haft aðgang.",
+    "lastSeen": "Síðast inni {{date}} kl. {{time}}",
+    "sent": "Sent {{date}} · gildir til {{until}}",
+    "sentNot": "Enginn póstur hefur verið sendur.",
+    "ranOut": "Sent {{date}} · rann út {{until}} · aldrei skráð inn",
+    "none": "Engir notendur.",
+    "resend": "Senda aftur",
+    "sendNew": "Senda nýtt boð",
+    "changeRole": "Breyta hlutverki",
+    "withdraw": "Afturkalla",
+    "remove": "Fjarlægja",
+    "retry": "Reyna aftur",
+    "actionFor": "{{action}}: {{email}}",
+    "cancel": "Hætta við",
+    "inviteDialog": {
+      "title": "Bjóða notanda",
+      "note": "Aðgangur opnast um leið og boðið er sent. Boðið gildir í 30 daga; sé það ekki notað fjarlægjum við aðganginn aftur.",
+      "submit": "Senda boð",
+      "working": "Sendi…"
+    },
+    "roleDialog": {
+      "title": "Breyta hlutverki",
+      "submit": "Vista",
+      "working": "Vista…"
+    },
+    "removeDialog": {
+      "title": "Fjarlægja notanda?",
+      "text": "{{email}} missir aðgang að Vefstjórn. Aðrir sem eru skráðir inn á vefnum þurfa að skrá sig inn aftur.",
+      "submit": "Fjarlægja",
+      "working": "Fjarlægi…"
+    },
+    "withdrawDialog": {
+      "title": "Afturkalla boðið?",
+      "text": "Boðshlekkurinn hættir að virka og {{email}} missir aðgang. Aðrir sem eru skráðir inn á vefnum þurfa að skrá sig inn aftur.",
+      "submit": "Afturkalla boðið"
+    },
+    "done": {
+      "invited": "Boð sent á {{email}}",
+      "resent": "Nýtt boð sent á {{email}}",
+      "role": "Hlutverkinu var breytt",
+      "removed": "{{email}} hefur ekki lengur aðgang",
+      "removedKeeps": "{{email}} er ekki lengur á listanum en heldur aðgangi sem starfsmaður Norduo"
+    },
+    "error": {
+      "bad_request": "Athugaðu netfangið og reyndu aftur.",
+      "not_found": "Notandinn fannst ekki.",
+      "exists": "Netfangið er þegar á listanum.",
+      "last_admin": "Þetta er eini stjórnandinn. Bættu öðrum stjórnanda við fyrst.",
+      "changed": "Staðan hafði breyst. Skoðaðu listann og reyndu aftur.",
+      "busy": "Önnur breyting er í vinnslu. Reyndu aftur eftir augnablik.",
+      "not_configured": "Uppsetningu vantar fyrir þennan viðskiptavin: Cloudflare Access, veffang eða póst.",
+      "access_failed": "Cloudflare staðfesti ekki breytinguna. Hún er ókláruð, sjá stöðuna í listanum.",
+      "policy_not_ours": "Aðgangsreglan í Cloudflare inniheldur netföng eða reglur sem eru ekki úr kerfinu. Lagaðu hana og reyndu aftur.",
+      "still_allowed": "Netfangið hefur enn aðgang gegnum aðra reglu í Cloudflare. Fjarlægðu það þar og reyndu aftur.",
+      "send_failed": "Aðgangurinn var opnaður en boðið fór ekki. Reyndu að senda það aftur.",
+      "too_soon": "Nýtt boð var sent nýlega. Reyndu aftur eftir klukkustund.",
+      "unknown": "Óvíst er hvort það tókst. Skoðaðu stöðuna í listanum áður en þú reynir aftur."
+    }
   },
   "invoices": {
     "title": "Reikningar",
@@ -241,7 +303,11 @@
       "added": "Afslætti bætt við: {{label}}"
     },
     "user": {
-      "invited": "Boð sent á {{email}}"
+      "invited": "Boð sent á {{email}}",
+      "invite_resent": "Boð sent aftur á {{email}}",
+      "role_changed": "Hlutverki {{email}} breytt: {{role}}",
+      "removed": "Aðgangur {{email}} fjarlægður",
+      "invite_expired": "Boð á {{email}} rann út og aðgangurinn var fjarlægður"
     },
     "site": {
       "locked": "Vef lokað"

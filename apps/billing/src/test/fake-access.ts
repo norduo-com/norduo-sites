@@ -16,6 +16,14 @@ type Policy = Record<string, unknown> & { id: string; decision: string; include:
  */
 export type Failure = 'error' | 'lost' | 'offline'
 
+/** What the fake reads of a request, so a Worker's, Node's and Miniflare's all do. */
+export interface Asked {
+  url: string
+  method: string
+  headers: { get: (name: string) => string | null }
+  json: () => Promise<unknown>
+}
+
 export function fakeAccess() {
   const policies = new Map<string, Policy>()
   /** Policies an application has besides the client's own, e.g. Norduo's. */
@@ -45,11 +53,11 @@ export function fakeAccess() {
   const answer = (result: unknown, status = 200) =>
     Response.json({ success: status < 300, errors: [], result }, { status })
 
-  async function respond(request: Request, path: string): Promise<Response> {
+  async function respond(request: Asked, path: string): Promise<Response> {
     const [kind, id = '', action] = path.split('/')
     if (kind === 'policies' && request.method === 'GET') return answer(policy(id))
     if (kind === 'policies' && request.method === 'PUT') {
-      const body = await request.json<Policy>()
+      const body = (await request.json()) as Policy
       if (!body.include.length) return answer(null, 400)
       policies.set(id, { ...body, id })
       return answer(policies.get(id))
@@ -97,7 +105,7 @@ export function fakeAccess() {
       calls.length = 0
       failure = () => undefined
     },
-    async fetch(request: Request): Promise<Response> {
+    async fetch(request: Asked): Promise<Response> {
       if (request.headers.get('authorization') !== `Bearer ${FAKE_TOKEN}`) return answer(null, 403)
       const path = request.url.slice(FAKE_API.length)
       const call = `${request.method} ${path}`

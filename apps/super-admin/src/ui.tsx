@@ -1,7 +1,7 @@
 /* The pieces several screens are made of. */
 import type { AttentionItem, ClientRow, ClientStatus } from '@norduo/billing/admin'
 import type { TFunction } from 'i18next'
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { cardExpiry, dayOf, oneFullStop } from './format'
@@ -141,6 +141,44 @@ export function Failed({ onRetry }: { onRetry: () => void }) {
         {t('error.retry')}
       </button>
     </Problem>
+  )
+}
+
+/** A modal dialog. Escape leaves it, except while what it asked for is under way. */
+export function Dialog({
+  title,
+  busy,
+  onClose,
+  children,
+}: {
+  title: string
+  busy: boolean
+  onClose: () => void
+  children: ReactNode
+}) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const heading = useId()
+  // Closed before it leaves the page, so the focus goes back where it came from.
+  useLayoutEffect(() => {
+    const shown = dialog.current
+    shown?.showModal()
+    return () => {
+      shown?.close()
+    }
+  }, [])
+  return (
+    <dialog
+      ref={dialog}
+      className="dlg"
+      aria-labelledby={heading}
+      onCancel={(event) => {
+        event.preventDefault()
+        if (!busy) onClose()
+      }}
+    >
+      <h2 id={heading}>{title}</h2>
+      {children}
+    </dialog>
   )
 }
 

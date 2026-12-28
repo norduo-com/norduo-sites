@@ -21,7 +21,8 @@ const vite = await createServer({
   root: join(import.meta.dirname, '..'),
   server: {
     proxy: {
-      '/api': { target: url.origin, changeOrigin: true, headers: { [ACCESS_HEADER]: token } },
+      // The host stays the dev server's, so it matches the Origin the Worker checks on changes.
+      '/api': { target: url.origin, headers: { [ACCESS_HEADER]: token } },
     },
   },
 })

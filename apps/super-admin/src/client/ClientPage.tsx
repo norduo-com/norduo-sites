@@ -19,7 +19,7 @@ export function ClientPage() {
 
 function Client({ id, tab }: { id: string; tab: string | undefined }) {
   const { t } = useTranslation()
-  const { load, retry } = useLoad<Data>(`clients/${encodeURIComponent(id)}`)
+  const { load, retry, refresh } = useLoad<Data>(`clients/${encodeURIComponent(id)}`)
 
   if (load.state === 'loading') return <Loading />
   if (load.state === 'error') return <Failed onRetry={retry} />
@@ -33,10 +33,18 @@ function Client({ id, tab }: { id: string; tab: string | undefined }) {
       </Problem>
     )
   }
-  return <Page data={load.data} tab={tab} />
+  return <Page data={load.data} tab={tab} refresh={refresh} />
 }
 
-function Page({ data, tab }: { data: Data; tab: string | undefined }) {
+function Page({
+  data,
+  tab,
+  refresh,
+}: {
+  data: Data
+  tab: string | undefined
+  refresh: () => Promise<void>
+}) {
   const { t } = useTranslation()
   const { row } = data
   const root = `/vidskiptavinir/${String(row.id)}`
@@ -74,7 +82,7 @@ function Page({ data, tab }: { data: Data; tab: string | undefined }) {
         ))}
       </nav>
       {tab === 'notendur' ? (
-        <Users data={data} />
+        <Users data={data} refresh={refresh} />
       ) : tab === 'reikningar' ? (
         <Invoices data={data} />
       ) : tab === 'saga' ? (
