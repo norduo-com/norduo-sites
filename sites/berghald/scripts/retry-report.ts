@@ -28,6 +28,10 @@ export default class RetryReport implements Reporter {
 
   onEnd() {
     const file = process.env.GITHUB_STEP_SUMMARY
-    if (file) appendFileSync(file, retrySummary(this.options.run, this.suite?.allTests() ?? []))
+    if (!file) return
+    const summary = retrySummary(this.options.run, this.suite?.allTests() ?? [])
+    appendFileSync(file, summary)
+    // In the log too: a job summary can only be read in the browser.
+    console.log(summary.trimEnd())
   }
 }
