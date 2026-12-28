@@ -65,6 +65,8 @@ export default defineConfig({
     command: `rm -rf ${e2eState} && wrangler d1 migrations apply berghald --local --persist-to ${e2eState} && pnpm billing:seed active ${e2eState} && pnpm preview --port ${String(port)} --strictPort`,
     env: { E2E_STATE: e2eState },
     port,
+    // The default 60 s runs out while other worktrees load the computer.
+    timeout: 180_000,
     // Never reuse: a server this run didn't start may hold another checkout's build and data.
     reuseExistingServer: false,
   },
