@@ -125,8 +125,9 @@ curl "http://localhost:8787/cdn-cgi/handler/scheduled?time=1804658400000"
 
 1. Turn on Workers Paid ([#199](https://github.com/norduo-com/norduo-sites/issues/199)).
 2. Create the database: `npx wrangler d1 create norduo-billing --jurisdiction eu`, and put its id in `apps/billing/wrangler.jsonc` in place of the zeros.
-3. Do steps 1–3 and 5 of the [deploy guard](#deploy-guard).
-4. Deploy billing once by hand. On an up-to-date `main` with no local changes, run `pnpm --filter @norduo/billing test` (nothing else checks the migrations on this path), then from `apps/billing`: `npx wrangler d1 migrations apply norduo-billing --remote`, then `npx wrangler deploy`. **Only then** add the binding to the site, or the site's deploy fails:
+3. The deploy binds both of these, so set them up first. Create the invoice bucket and lock it for six years: `npx wrangler r2 bucket create norduo-billing-invoices --jurisdiction eu`, then `npx wrangler r2 bucket lock add norduo-billing-invoices invoices invoices/ --retention-days 2192 --jurisdiction eu`, and add `"jurisdiction": "eu"` to the `INVOICES` binding. Turn on sending for `norduo.com`: `npx wrangler email sending enable norduo.com`.
+4. Do steps 1–3 and 5 of the [deploy guard](#deploy-guard).
+5. Deploy billing once by hand. On an up-to-date `main` with no local changes, run `pnpm --filter @norduo/billing test` (nothing else checks the migrations on this path), then from `apps/billing`: `npx wrangler d1 migrations apply norduo-billing --remote`, then `npx wrangler deploy`. **Only then** add the binding to the site, or the site's deploy fails:
 
    ```jsonc
    "services": [{ "binding": "BILLING", "service": "norduo-billing", "entrypoint": "Internal" }],
@@ -134,9 +135,9 @@ curl "http://localhost:8787/cdn-cgi/handler/scheduled?time=1804658400000"
 
    Add it to the top level of `sites/<name>/wrangler.jsonc`. PR previews stay without it unless a preview billing Worker is made.
 
-5. Make billing's CI token (deploy guard, step 4), then give CI a billing deploy: a job of its own on the protected environment that runs `pnpm --filter @norduo/billing test`, the migrations and `wrangler deploy`. Run the test in that job: the check job only tests what a push touched, so it can miss an unapproved migration from an earlier push. Don't add a `deploy` script (`src/config.test.ts` forbids one): **Deploy sites** runs every package's `deploy`.
-6. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
-7. For the [daily charge](#daily-charge): create the invoice bucket and lock it for six years (`npx wrangler r2 bucket create norduo-billing-invoices --jurisdiction eu`, then `npx wrangler r2 bucket lock add norduo-billing-invoices invoices invoices/ --retention-days 2192 --jurisdiction eu`, and add `"jurisdiction": "eu"` to the binding), turn on sending for `norduo.com` (`npx wrangler email sending enable norduo.com`), and set the settings in the table. The bucket must exist before the first deploy. Leave `DAILY_CHARGE` unset until a dry run's log and a charge in Revolut's sandbox look right.
+6. Make billing's CI token (deploy guard, step 4), then give CI a billing deploy: a job of its own on the protected environment that runs `pnpm --filter @norduo/billing test`, the migrations and `wrangler deploy`. Run the test in that job: the check job only tests what a push touched, so it can miss an unapproved migration from an earlier push. Don't add a `deploy` script (`src/config.test.ts` forbids one): **Deploy sites** runs every package's `deploy`.
+7. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
+8. For the [daily charge](#daily-charge), set the settings in its table. Leave `DAILY_CHARGE` unset until a dry run's log and a charge in Revolut's sandbox look right. Charge the sandbox from `wrangler dev` on local data (or a Worker with its own D1 and bucket): a `live` sandbox run on the real billing takes real invoice numbers and locks its PDFs for six years.
 
 ### Deploy guard
 
