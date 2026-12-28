@@ -121,10 +121,10 @@ export interface SubscriptionView {
 export type UserRole = 'admin' | 'editor'
 
 /**
- * What became of "Reyna greiðslu aftur": paid, refused (nothing taken), still with the bank, or
- * not tried at all.
+ * What became of "Reyna greiðslu aftur": paid, refused (nothing taken), still with the bank,
+ * not tried at all, or not tried because it has been asked too often today.
  */
-export type RetryResult = 'paid' | 'declined' | 'pending' | 'unavailable'
+export type RetryResult = 'paid' | 'declined' | 'pending' | 'unavailable' | 'tooMany'
 
 /**
  * What the card page tells Áskrift, as `?card=` on the way back: the card is saved (as primary

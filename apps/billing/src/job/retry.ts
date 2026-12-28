@@ -1,9 +1,9 @@
 import type { RetryResult } from '@norduo/cms/subscription'
-import { and, eq, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm'
+import { and, count, eq, gt, inArray, isNotNull, isNull, type SQL, sql } from 'drizzle-orm'
 
 import { owedCharge, releaseAbandoned } from '../card'
 import { appendAuditIf } from '../db/append'
-import { charges, paymentMethods, type Retry, subscriptions } from '../db/schema'
+import { auditLog, charges, paymentMethods, type Retry, subscriptions } from '../db/schema'
 import { tryDue } from '../dunning'
 import { collectCharge } from './collect'
 import { type ChargingJob, type Job, type LiveJob, log, step } from './context'
@@ -87,6 +87,27 @@ export async function retryFailed(job: Job, live: LiveJob | null) {
 }
 
 /**
+ * How often a client may ask in 24 hours. Every ask goes to every saved card, and card networks
+ * limit how often a declined one is asked again.
+ */
+export const RETRIES_PER_DAY = 5
+
+const askedToday = async (job: Job, clientId: number) => {
+  const since = new Date(job.now().getTime() - 24 * 60 * 60 * 1000).toISOString()
+  const [row] = await job.db
+    .select({ n: count() })
+    .from(auditLog)
+    .where(
+      and(
+        eq(auditLog.clientId, clientId),
+        eq(auditLog.action, 'charge.retried'),
+        gt(auditLog.createdAt, since),
+      ),
+    )
+  return row?.n ?? 0
+}
+
+/**
  * "Reyna greiðslu aftur": charges what is owed now, on the saved cards. It is not one of the
  * three automatic tries. A closed site is not charged here: reopening takes its own payment.
  */
@@ -105,6 +126,7 @@ export async function retryNow(
     .from(paymentMethods)
     .where(and(eq(paymentMethods.clientId, clientId), isNull(paymentMethods.removedAt)))
   if (cards.length === 0) return 'unavailable'
+  if ((await askedToday(job, clientId)) >= RETRIES_PER_DAY) return 'tooMany'
 
   // A try on the card page that was walked away from would otherwise still hold the charge.
   await releaseAbandoned(job.db, clientId, job.now())

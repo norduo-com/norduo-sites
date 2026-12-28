@@ -11,7 +11,8 @@ import { type Job, type LiveJob, log, step } from './context'
 /*
  * Phase 6: the emails about what is still owed. One after each automatic try, and a final
  * warning before the lock; each has its own key in `emails_sent`, so it goes once. A closed
- * site gets neither, and a payment the bank is still deciding waits for the answer.
+ * site and a paused subscription get neither, and a payment the bank is still deciding waits
+ * for the answer.
  */
 
 const owing = (job: Job) =>
@@ -22,6 +23,8 @@ const owing = (job: Job) =>
     .where(
       and(
         isNotNull(subscriptions.failedSince),
+        // Nothing is tried while paused, so there is no next try to promise.
+        isNull(subscriptions.pausedOn),
         isNull(subscriptions.lockedOn),
         isNull(subscriptions.endedOn),
       ),

@@ -377,6 +377,18 @@ describe("the client's own try", () => {
     expect(await subscription()).toMatchObject({ failed_since: null })
   })
 
+  it('can be asked five times in a day, and again the next', async () => {
+    const client = await refused()
+    await billing.run()
+    for (let minute = 0; minute < 5; minute++) {
+      expect(await byClient(client, '2027-03-11', minute)).toBe('declined')
+    }
+
+    expect(await byClient(client, '2027-03-11', 5)).toBe('tooMany')
+    expect(payments()).toHaveLength(6)
+    expect(await byClient(client, '2027-03-12', 10)).toBe('declined')
+  })
+
   it('leaves the charge as it was when the provider can not be reached', async () => {
     const client = await refused()
     await billing.run()
@@ -412,6 +424,19 @@ describe("the client's own try", () => {
 
     expect(await byClient(client)).toBe('unavailable')
     expect(payments()).toHaveLength(1)
+  })
+})
+
+describe('a paused subscription that owes', () => {
+  it('is neither tried nor written to', async () => {
+    await refused()
+    await billing.run()
+    await billing.d1.prepare(`update subscriptions set paused_on = '2027-03-11'`).run()
+
+    for (const day of ['2027-03-13', '2027-03-17', '2027-04-08']) await billing.run(day)
+
+    expect(payments()).toHaveLength(1)
+    expect(billing.mailer.sent).toHaveLength(1)
   })
 })
 

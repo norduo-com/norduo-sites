@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -61,10 +61,13 @@ async function attentionOf(db: DrizzleD1Database, clientId: number): Promise<boo
       .select({ id: paymentMethods.id })
       .from(paymentMethods)
       .where(and(eq(paymentMethods.clientId, clientId), isNull(paymentMethods.removedAt))),
+    // The same charge the screen calls owed.
     db
       .select({ status: charges.status, tryStartedAt: charges.tryStartedAt })
       .from(charges)
-      .where(and(eq(charges.clientId, clientId), eq(charges.status, 'pending'))),
+      .where(and(eq(charges.clientId, clientId), inArray(charges.status, ['failed', 'pending'])))
+      .orderBy(desc(charges.periodStart))
+      .limit(1),
   ])
   const failing = subscription.failedSince !== null
   return needsAttention(stateOf(subscription, cards.length > 0), {

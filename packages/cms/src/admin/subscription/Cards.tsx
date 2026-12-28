@@ -7,6 +7,13 @@ import { Icon } from '../Icon'
 import { Spinner } from '../Spinner'
 import { day, expiry } from './format'
 
+/** What is said under the button; a paid or pending retry is told by the screen itself. */
+const refusals: Partial<Record<RetryResult, string>> = {
+  declined: 'declined',
+  unavailable: 'retryFailed',
+  tooMany: 'retryLimit',
+}
+
 /**
  * The cards on file, main one first, the consent behind them, and a way to add one. While a
  * payment is owed, also the button that charges it again.
@@ -135,9 +142,9 @@ export function Cards({
           )}
         </button>
       )}
-      {(outcome === 'declined' || outcome === 'unavailable') && (
+      {outcome && refusals[outcome] && (
         <p role="alert" className="vs-error">
-          {text(outcome === 'declined' ? 'declined' : 'retryFailed')}
+          {text(refusals[outcome])}
         </p>
       )}
 

@@ -168,7 +168,8 @@
     "retry": "Reyna greiðslu aftur",
     "retrying": "Reyni aftur…",
     "declined": "Greiðslunni var hafnað og ekkert var tekið af kortinu. Settu inn nýtt kort eða reyndu aftur síðar.",
-    "retryFailed": "Ekki tókst að fá niðurstöðu. Athugaðu stöðuna hér áður en þú reynir aftur."
+    "retryFailed": "Ekki tókst að fá niðurstöðu. Athugaðu stöðuna hér áður en þú reynir aftur.",
+    "retryLimit": "Reynt hefur verið of oft í dag. Reyndu aftur síðar eða settu inn nýtt kort."
   },
   "retryPaid": "Greiðsla tókst. Kvittun kemur í tölvupósti.",
   "cardReturn": {
