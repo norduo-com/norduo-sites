@@ -139,7 +139,7 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
               <Perks view={view} />
               <History view={view} />
             </div>
-            <Cards view={view} api={api} />
+            <Cards view={view} api={api} onChange={setView} />
           </div>
         </>
       )}

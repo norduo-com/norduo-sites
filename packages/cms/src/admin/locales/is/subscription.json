@@ -160,7 +160,38 @@
     "safe": "Kort eru vistuð á öruggri greiðslusíðu Norduo (pay.norduo.com) og fara beint til Revolut. Hvorki vefurinn né Norduo geyma kortanúmerið, bara síðustu fjóra stafina.",
     "add": "Bæta við korti",
     "opening": "Opna kortasíðu…",
-    "addFailed": "Ekki tókst að opna kortasíðuna. Reyndu aftur."
+    "addFailed": "Ekki tókst að opna kortasíðuna. Reyndu aftur.",
+    "makePrimary": "Gera að aðalkorti",
+    "makePrimaryOf": "Gera að aðalkorti: {{card}}",
+    "removeOf": "Fjarlægja {{card}}",
+    "removeOnlyShort": "Fjarlægja kort",
+    "removeOnly": "Fjarlægja kort: {{card}}",
+    "ask": {
+      "primary": "Gera {{card}} að aðalkorti? Framvegis er greitt fyrst af því. Ekkert er tekið af kortinu núna.",
+      "remove": "Fjarlægja {{card}}? Ekki verður greitt af því framar."
+    },
+    "confirm": {
+      "primary": "Staðfesta",
+      "remove": "Fjarlægja kort"
+    },
+    "changing": {
+      "primary": "Vista…",
+      "remove": "Fjarlægi…"
+    },
+    "done": {
+      "primary": "{{card}} er nú aðalkortið.",
+      "remove": "{{card}} var fjarlægt."
+    },
+    "changeFailed": {
+      "primary": "Ekki tókst að vista breytinguna. Reyndu aftur.",
+      "remove": "Ekki tókst að fjarlægja kortið. Reyndu aftur."
+    },
+    "refused": {
+      "notFound": "Kortið er ekki lengur skráð. Endurhladdu síðuna.",
+      "primary": "Þetta er aðalkortið. Gerðu annað kort að aðalkorti fyrst.",
+      "lastCard": "Eina kortið er ekki hægt að fjarlægja á meðan áskriftin er virk.",
+      "pending": "Greiðsla er í vinnslu hjá bankanum. Reyndu aftur þegar svar hefur borist."
+    }
   },
   "cardReturn": {
     "saved": "Kort vistað sem aðalkort.",

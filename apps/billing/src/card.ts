@@ -354,6 +354,18 @@ export async function finishTry(
           isPrimary: primary ? true : sql`${paymentMethods.isPrimary}`,
         },
       }),
+    // A backup save may find the primary card removed since it began: the oldest card then
+    // takes the mark, so there is always exactly one.
+    db
+      .update(paymentMethods)
+      .set({ isPrimary: true })
+      .where(
+        and(
+          sql`${paymentMethods.id} = (select min(id) from payment_methods where client_id = ${client.id} and removed_at is null)`,
+          sql`not exists (select 1 from payment_methods where client_id = ${client.id} and removed_at is null and is_primary = 1)`,
+          open,
+        ),
+      ),
     appendConsentIf(
       db,
       {

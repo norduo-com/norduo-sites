@@ -45,11 +45,16 @@ test('an active subscription: the next payment line by line, cards and invoices'
   await expect(region(page, 'Greiðslukort')).toContainText('pay.norduo.com')
   await expect(region(page, 'Greiðslukort')).toContainText('Mastercard •••• 4444')
   await expect(region(page, 'Greiðslusaga').getByRole('row')).toHaveCount(4)
-  // The one thing to do here is add a card.
-  await expect(page.getByRole('main').getByRole('button')).toHaveText(['Bæta við korti'])
-  // With a card on file it is the secondary button, and still the full width.
-  await expect(page.getByRole('main').getByRole('button')).toHaveClass(/\bw-full\b/)
-  await expect(page.getByRole('main').getByRole('button')).toHaveClass(/\bvs-btn-sec\b/)
+  // What can be done here: the backup card's two actions (the second is a cross), and adding.
+  await expect(page.getByRole('main').getByRole('button')).toHaveText([
+    'Gera að aðalkorti',
+    '',
+    'Bæta við korti',
+  ])
+  // With a card on file, adding another is the secondary button, and still the full width.
+  const add = page.getByRole('button', { name: 'Bæta við korti', exact: true })
+  await expect(add).toHaveClass(/\bw-full\b/)
+  await expect(add).toHaveClass(/\bvs-btn-sec\b/)
 
   await page.setViewportSize({ width: 360, height: 800 })
   const overflow = await page.evaluate(
@@ -144,6 +149,149 @@ test('the menu has Áskrift for an administrator, not for an editor', async ({ p
   await expect(page.getByRole('alert')).toHaveText('Aðeins stjórnendur sjá áskriftina.')
   await expect(menu.getByRole('link', { name: 'Stillingar', exact: true })).toBeVisible()
   await expect(link).toHaveCount(0)
+})
+
+/* The seed's cards: a primary Visa and a backup Mastercard. */
+const MAKE_PRIMARY = 'Gera að aðalkorti: Mastercard •••• 4444'
+const REMOVE_BACKUP = 'Fjarlægja Mastercard •••• 4444'
+
+test.describe('managing saved cards', () => {
+  const cards = (page: Page) => region(page, 'Greiðslukort')
+  const primaryCard = (page: Page) =>
+    cards(page).getByRole('group', { name: 'Aðalkort', exact: true })
+  const button = (scope: Page | Locator, name: string) =>
+    scope.getByRole('button', { name, exact: true })
+  const question = (page: Page, start: RegExp) => cards(page).getByRole('group', { name: start })
+
+  test('a backup card is made primary, after being asked', async ({ page }) => {
+    await open(page, 'active')
+    await button(cards(page), MAKE_PRIMARY).click()
+
+    const ask = question(page, /^Gera Mastercard •••• 4444 að aðalkorti\?/)
+    await expect(ask).toContainText('Ekkert er tekið af kortinu núna.')
+    await expect(button(ask, 'Hætta við')).toBeFocused()
+    await button(ask, 'Hætta við').click()
+    await expect(ask).toHaveCount(0)
+    await expect(button(cards(page), MAKE_PRIMARY)).toBeFocused()
+
+    await button(cards(page), MAKE_PRIMARY).click()
+    await button(ask, 'Staðfesta').click()
+
+    await expect(cards(page).getByRole('status')).toHaveText(
+      'Mastercard •••• 4444 er nú aðalkortið.',
+    )
+    await expect(primaryCard(page)).toContainText('•••• •••• •••• 4444')
+    await expect(cards(page).getByRole('listitem')).toContainText('Visa •••• 1111')
+    await expect(region(page, 'Næsta greiðsla')).toContainText('Mastercard •••• 4444')
+    // Nothing was charged, and it is stored.
+    await page.reload()
+    await expect(primaryCard(page)).toContainText('•••• •••• •••• 4444')
+    await expect(region(page, 'Greiðslusaga').getByRole('row')).toHaveCount(4)
+  })
+
+  test('a backup card is removed, after being asked', async ({ page }) => {
+    await open(page, 'active')
+    await button(cards(page), REMOVE_BACKUP).click()
+
+    const ask = question(page, /^Fjarlægja Mastercard •••• 4444\?/)
+    await button(ask, 'Fjarlægja kort').click()
+
+    await expect(cards(page).getByRole('status')).toHaveText('Mastercard •••• 4444 var fjarlægt.')
+    await expect(cards(page).getByRole('listitem')).toHaveCount(0)
+    await expect(cards(page).getByRole('heading', { name: 'Önnur kort', exact: true })).toHaveCount(
+      0,
+    )
+    await page.reload()
+    await expect(primaryCard(page)).toContainText('•••• •••• •••• 1111')
+    await expect(cards(page)).not.toContainText('4444')
+    // The primary card has no way off while the subscription runs.
+    await expect(cards(page).getByRole('button')).toHaveText(['Bæta við korti'])
+  })
+
+  test('while a change is sent the button says so, and a failure keeps the question open', async ({
+    page,
+  }) => {
+    await open(page, 'active')
+    const held: Route[] = []
+    await page.route('**/admin/subscription/cards/**', (route) => {
+      held.push(route)
+      return Promise.resolve()
+    })
+    await button(cards(page), REMOVE_BACKUP).click()
+    const ask = question(page, /^Fjarlægja Mastercard •••• 4444\?/)
+    await button(ask, 'Fjarlægja kort').click()
+
+    const busy = button(ask, 'Fjarlægi…')
+    await expect(busy).toBeDisabled()
+    await expect(busy.locator('.vs-spinner')).toBeVisible()
+    await expect(button(ask, 'Hætta við')).toBeDisabled()
+    await expect(button(cards(page), MAKE_PRIMARY)).toBeDisabled()
+
+    await expect.poll(() => held.length).toBe(1)
+    await held[0]?.fulfill({ status: 502, json: { error: 'billingUnavailable' } })
+    await expect(ask.getByRole('alert')).toHaveText(
+      'Ekki tókst að fjarlægja kortið. Reyndu aftur. (billingUnavailable)',
+    )
+    await expect(cards(page).getByRole('listitem')).toContainText('Mastercard •••• 4444')
+
+    await page.unroute('**/admin/subscription/cards/**')
+    await button(ask, 'Fjarlægja kort').click()
+    await expect(cards(page).getByRole('status')).toHaveText('Mastercard •••• 4444 var fjarlægt.')
+  })
+
+  test('a payment with the bank holds a card back, and says why', async ({ page }) => {
+    await open(page, 'active')
+    await button(cards(page), REMOVE_BACKUP).click()
+    // Billing's answer for that, as the site's Worker passes it on.
+    await page.route('**/admin/subscription/cards/**', (route) =>
+      route.fulfill({ status: 409, json: { error: 'pending' } }),
+    )
+    const ask = question(page, /^Fjarlægja Mastercard •••• 4444\?/)
+    await button(ask, 'Fjarlægja kort').click()
+    await expect(ask.getByRole('alert')).toHaveText(
+      'Greiðsla er í vinnslu hjá bankanum. Reyndu aftur þegar svar hefur borist. (pending)',
+    )
+  })
+
+  test('billing refuses what the screen does not offer', async ({ page }) => {
+    await open(page, 'active')
+    const api = '/api/cms/admin/subscription/cards'
+    // The seed's primary card, with a backup beside it.
+    const primary = await page.request.delete(`${api}/1`)
+    expect(primary.status()).toBe(409)
+    expect(await primary.json()).toEqual({ error: 'primary' })
+    expect((await page.request.delete(`${api}/2`)).status()).toBe(200)
+    const last = await page.request.delete(`${api}/1`)
+    expect(last.status()).toBe(409)
+    expect(await last.json()).toEqual({ error: 'lastCard' })
+
+    const editor = await page.request.put(`${api}/1/primary`, {
+      headers: { 'x-dev-user': SEED_EDITOR },
+    })
+    expect(editor.status()).toBe(403)
+  })
+
+  test('once the subscription has ended the last card can go too', async ({ page }) => {
+    await open(page, 'ended')
+    await button(cards(page), REMOVE_BACKUP).click()
+    await button(question(page, /^Fjarlægja Mastercard/), 'Fjarlægja kort').click()
+
+    await button(cards(page), 'Fjarlægja kort: Visa •••• 1111').click()
+    await button(question(page, /^Fjarlægja Visa •••• 1111\?/), 'Fjarlægja kort').click()
+    await expect(cards(page).getByRole('status')).toHaveText('Visa •••• 1111 var fjarlægt.')
+    await expect(cards(page)).toContainText('Ekkert kort skráð')
+  })
+
+  test('the list and its question fit a phone', async ({ page }) => {
+    await open(page, 'active')
+    await page.setViewportSize({ width: 360, height: 800 })
+    await button(cards(page), MAKE_PRIMARY).click()
+    await expect(question(page, /^Gera Mastercard/)).toBeVisible()
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    expect(overflow).toBe(0)
+  })
 })
 
 /*

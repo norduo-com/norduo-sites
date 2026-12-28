@@ -1086,6 +1086,14 @@
     width: 18px;
     height: 18px;
   }
+  /* White on a filled button, where the ink ring would not show. Not in forced colors, which
+     have their own ring below. */
+  @media not (forced-colors: active) {
+    .vs-btn:not(.vs-btn-sec, .vs-btn-danger) .vs-spinner {
+      border-color: rgb(255 255 255 / 0.35);
+      border-top-color: white;
+    }
+  }
   .vs-banner-ok {
     background: var(--color-vs-ok-bg);
     color: var(--color-vs-ok);
