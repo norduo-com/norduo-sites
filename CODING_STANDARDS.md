@@ -36,7 +36,7 @@ Read during review. These are judgement calls; anything mechanical is a lint rul
 
 ## Request paths
 
-- **A check on a request path matches the way the router does**, with a test that it does.
+- **A check on a request path matches the way the router does**, through `matchesRoute` (`packages/cms/src/server/route-match.ts`), with a test that it does.
 
 ## Derived state
 
