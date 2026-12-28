@@ -1,4 +1,16 @@
 # After a branch switch, install when pnpm-lock.yaml changed, so a dependency added on the
 # other branch doesn't show up as a confusing typecheck error. $3 = 1 means a branch checkout.
+# A failed install is printed and no more: it would become `git switch`'s exit status.
 [ "$3" = 1 ] || exit 0
-git diff --quiet "$1" "$2" -- pnpm-lock.yaml 2>/dev/null || pnpm install --frozen-lockfile
+git diff --quiet "$1" "$2" -- pnpm-lock.yaml 2>/dev/null && exit 0
+# A rebase with commits to replay ends in post-rewrite, which installs then. Keep the branch's
+# packages until then, as `git rebase --abort` runs no hook to bring them back. ("done" appears
+# with the first replayed commit; `git rebase --apply` has neither file.)
+todo=$(git rev-parse --git-path rebase-merge/git-rebase-todo)
+if [ ! -e "$(git rev-parse --git-path rebase-merge/done)" ] &&
+  grep -qE '^(pick|p|reword|r|edit|e|merge|m) ' "$todo" 2>/dev/null &&
+  git diff --quiet "$1" ORIG_HEAD -- pnpm-lock.yaml 2>/dev/null; then
+  exit 0
+fi
+pnpm install --frozen-lockfile ||
+  echo 'Install failed, so packages may be out of date. Run: pnpm install --frozen-lockfile' >&2
