@@ -9,6 +9,7 @@ describe('scrubEvent', () => {
       request: { url: 'https://example.is/bod/abc123' },
       breadcrumbs: [
         { message: 'no page at /BOD/abc123' },
+        { message: 'no page at /%62o%44/abc123' },
         { data: { url: 'https://example.is/bod/abc123/x', status_code: 500 } },
       ],
     })
@@ -16,6 +17,7 @@ describe('scrubEvent', () => {
       transaction: 'GET /bod/[token].data',
       request: { url: 'https://example.is/bod/[token]' },
       breadcrumbs: [
+        { message: 'no page at /bod/[token]' },
         { message: 'no page at /bod/[token]' },
         { data: { url: 'https://example.is/bod/[token]/x', status_code: 500 } },
       ],

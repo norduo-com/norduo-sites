@@ -326,6 +326,9 @@ describe('withPageCache on the page behind an invite link', () => {
     ['https://berghald.is/bod/abc', 'POST', 200, false],
     ['https://berghald.is/bod/abc.data', 'GET', 404, false],
     ['https://berghald.is/BOD/abc', 'GET', 503, false],
+    // Routes match the decoded path, so these reach the invite page too.
+    ['https://berghald.is/%62od/abc', 'GET', 200, false],
+    ['https://berghald.is/b%4Fd/abc', 'GET', 200, false],
     ['https://berghald.is/bod/abc', 'GET', 200, true],
   ])(
     'renders %s (%s, %i, locked: %s) each time and lets nothing keep or index it',

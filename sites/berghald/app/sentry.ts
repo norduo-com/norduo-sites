@@ -4,11 +4,14 @@
  * no query strings and only a few harmless request headers (decided in issue #14).
  */
 
+import { INVITE_SEGMENT } from './invite-path'
+
 /** Headers kept on an event; everything else (cookies, the Access JWT, client IPs) is dropped. */
 const KEPT_HEADERS = new Set(['accept', 'content-type', 'user-agent'])
 
 /** An invite link's token is in its path (`/bod/<token>`): it lets its holder ask for more. */
-const redact = (text: string) => text.replace(/\/bod\/[^/?#.\s]+/gi, '/bod/[token]')
+const INVITE_TOKEN = new RegExp(`/${INVITE_SEGMENT}/[^/?#.\\s]+`, 'gi')
+const redact = (text: string) => text.replace(INVITE_TOKEN, '/bod/[token]')
 
 interface ScrubbableEvent {
   transaction?: string

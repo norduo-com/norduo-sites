@@ -1,5 +1,6 @@
 import { lockedResponse, PREVIEW_PARAM, runMode, siteState } from '@norduo/cms/server'
 
+import { INVITE_SEGMENT } from '../app/invite-path'
 import { seasonOf } from '../app/seasons'
 import { lockedPage } from './locked'
 
@@ -77,8 +78,8 @@ function versionedUrl(
   return key.href
 }
 
-/** The page behind an invite link: the token is in its path. Routes match any case. */
-const INVITE_PATH = /^\/bod\//i
+/** The page behind an invite link: the token is in its path. */
+const INVITE_PATH = new RegExp(`^/${INVITE_SEGMENT}/`, 'i')
 
 /**
  * A page for one person: never read from or written to the cache, never stored by a browser or
