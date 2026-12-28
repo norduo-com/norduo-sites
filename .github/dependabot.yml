@@ -20,3 +20,13 @@ updates:
       # The types must match the Node version in .nvmrc.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # 2.x reads cloudflare.config.ts instead of wrangler.jsonc. Remove with the move (#281).
+      - dependency-name: '@cloudflare/vite-plugin'
+        update-types: ['version-update:semver-major']
+      # typescript-eslint doesn't support TypeScript 7 yet (CLAUDE.md).
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
+      # Vitest 5.1.2 can't read a Blob from these, so URL.createObjectURL throws in jsdom tests.
+      # A later jsdom is proposed again.
+      - dependency-name: 'jsdom'
+        versions: ['31.1.x', '31.2.x', '31.3.x']

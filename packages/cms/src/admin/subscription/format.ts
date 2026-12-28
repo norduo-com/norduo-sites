@@ -15,6 +15,9 @@ export function dkk(minor: number): string {
   return `${minor < 0 ? '−' : ''}${grouped(Math.floor(all / 100))}${decimals} DKK`
 }
 
+/** 19.87 → "19,87": a number that isn't money, with Iceland's decimal comma. */
+export const decimal = (n: number) => String(n).replace('.', ',')
+
 /** The approximate amount in krónur of an amount in øre at `rate` ISK per DKK. */
 export const isk = (minor: number, rate: number) =>
   `${grouped(Math.round((minor / 100) * rate))} ISK`

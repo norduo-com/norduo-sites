@@ -132,7 +132,10 @@ export const charges = sqliteTable(
     status: text('status', { enum: ['pending', 'succeeded', 'failed'] }).notNull(),
     providerOrderId: text('provider_order_id'),
     paymentMethodId: integer('payment_method_id').references(() => paymentMethods.id),
-    /** ISK per DKK that day, so the invoice never changes. null: none was to be had. */
+    /**
+     * ISK per DKK on the day of `createdAt`, so the invoice never changes and Áskrift can date
+     * the rate. null: none was to be had.
+     */
     iskRate: real('isk_rate'),
     createdAt: createdAt(),
     paidAt: text('paid_at'),

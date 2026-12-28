@@ -21,8 +21,6 @@ export const documents = sqliteTable(
     status: text('status', { enum: ['draft', 'published'] })
       .notNull()
       .default('draft'),
-    /** Unused since #251. Kept because migrations only add; see docs/architecture.md. */
-    needsReview: integer('needs_review', { mode: 'boolean' }).notNull().default(false),
     data: text('data', { mode: 'json' }).$type<Record<string, unknown>>().notNull(),
     /**
      * Rows of a translated locale only: per translatable text (keyed by its path), a hash
