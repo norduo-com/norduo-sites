@@ -1,16 +1,22 @@
 // @vitest-environment node
 import { lockedResponse, matchesRoute } from '@norduo/cms/server'
+import type { Config } from '@react-router/dev/config'
 import type { RouteConfigEntry } from '@react-router/dev/routes'
 import { createRequestHandler, type ServerBuild } from 'react-router'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import routes from '../app/routes'
+import siteConfig from '../react-router.config'
 import { withPageCache } from './cache'
 
 /*
  * The Worker's path checks against React Router itself: the request handler that serves the site,
- * over the site's own route table. What it does with a path is the expected answer.
+ * over the site's own route table and router config. What it does with a path is the expected
+ * answer.
  */
+
+// A basename or a future flag can change how the router matches, so the test takes the site's.
+const config: Config = siteConfig
 
 vi.mock('@norduo/cms/server', async (original) => ({
   ...(await original<object>()),
@@ -39,8 +45,8 @@ function serverBuild(entries: readonly RouteConfigEntry[]): ServerBuild {
     assets: { version: 'built', routes: {} },
     entry: { module: { default: () => new Response('document') } },
     routeDiscovery: { mode: 'lazy', manifestPath: '/__manifest' },
-    basename: '/',
-    future: {},
+    basename: config.basename ?? '/',
+    future: config.future ?? {},
     ssr: true,
     prerender: [],
   } as unknown as ServerBuild
