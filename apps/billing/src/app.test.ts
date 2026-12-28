@@ -298,7 +298,16 @@ describe('POST /sites/:site/seen', () => {
 })
 
 describe('POST /sites/:site/retry', () => {
-  const retry = (user?: string, env: Record<string, unknown> = { DAILY_CHARGE: 'fake' }) =>
+  const SELLER = JSON.stringify({
+    name: 'Test ApS',
+    address: 'Testgade 1',
+    cvr: '00000000',
+    email: 'hi@example.com',
+    website: 'example.com',
+  })
+  // All a live daily job needs; the retry itself sends and stores nothing.
+  const on = { DAILY_CHARGE: 'fake', SELLER, EMAIL: {}, INVOICES: {} }
+  const retry = (user?: string, env: Record<string, unknown> = on) =>
     app.request(
       `/sites/${SITE}/retry`,
       { method: 'POST', headers: user ? { [USER_HEADER]: user } : {} },
@@ -322,9 +331,13 @@ describe('POST /sites/:site/retry', () => {
     expect(await screen.json()).toMatchObject({ state: 'failed' })
   })
 
-  it('is unavailable without a payment provider', async () => {
+  it('asks for no money unless the daily job is on with all it needs', async () => {
     await seed('failed1')
-    expect((await retry(SEED_ADMIN, {})).status).toBe(503)
+    for (const env of [{}, { ...on, DAILY_CHARGE: undefined }, { ...on, SELLER: undefined }]) {
+      expect((await retry(SEED_ADMIN, env)).status).toBe(503)
+    }
+    const screen = await request(`/sites/${SITE}/billing`, SEED_ADMIN)
+    expect(await screen.json()).toMatchObject({ state: 'failed', pending: false })
   })
 
   it('tries nothing when nothing has failed', async () => {

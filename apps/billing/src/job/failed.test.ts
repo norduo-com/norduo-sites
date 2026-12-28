@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { failsOnce, slow, type TestBilling, testBilling } from '../test/job'
 import { emptySummary } from './context'
+import { lookUpOrder } from './reconcile'
 import { retryNow } from './retry'
 
 /* A payment that fails on 10 March: tried again on the 13th and 17th, the lock due 10 April. */
@@ -411,5 +412,103 @@ describe("the client's own try", () => {
 
     expect(await byClient(client)).toBe('unavailable')
     expect(payments()).toHaveLength(1)
+  })
+})
+
+describe('a retry and the webhook', () => {
+  /** The webhook's look-up of one order, as an event about it makes. */
+  const event = (orderId: string, day = '2027-03-13') => {
+    const now = () => new Date(`${day}T12:00:00Z`)
+    const db = drizzle(billing.d1)
+    const summary = emptySummary(false)
+    return lookUpOrder({ db, day, now, summary, charges: billing.charges }, orderId, true)
+  }
+  const orders = () => [...billing.charges.orders.keys()]
+  /** What the provider now says about the last payment on `orderId`. */
+  const answer = (orderId: string | undefined, result: 'paid' | 'refused') => {
+    const payment = billing.charges.orders.get(orderId ?? '')?.payments.at(-1)
+    if (!payment) throw new Error('no payment')
+    payment.result = result
+  }
+  const audited = async (action: string) =>
+    (await billing.rows(`select id from audit_log where action = '${action}'`)).length
+
+  /** The try of 13 March asked and not yet answered: the orders of both rounds. */
+  async function retrying() {
+    await refused()
+    await billing.run()
+    billing.charges.outcomes.card_a = 'inFlight'
+    await billing.run('2027-03-13')
+    const [first, second] = orders()
+    if (!first || !second) throw new Error('no orders')
+    return { first, second }
+  }
+
+  it('settles a retry the webhook finds paid, however often it is told', async () => {
+    const { second } = await retrying()
+    answer(second, 'paid')
+
+    expect(await event(second)).toBe('done')
+    expect(await event(second)).toBe('done')
+
+    expect(await charges()).toMatchObject([{ status: 'succeeded', retry: null }])
+    expect(await subscription()).toMatchObject({ failed_since: null, failed_tries: 0 })
+    expect(await audited('charge.succeeded')).toBe(1)
+    expect(await audited('charge.paid_twice')).toBe(0)
+    await billing.run('2027-03-17')
+    expect(billing.charges.captured()).toHaveLength(1)
+  })
+
+  it('counts a retry the webhook finds refused once, and makes the next on its day', async () => {
+    const { second } = await retrying()
+    answer(second, 'refused')
+
+    expect(await event(second)).toBe('done')
+    expect(await event(second)).toBe('done')
+
+    expect(await charges()).toMatchObject([{ status: 'failed', retry: null }])
+    expect(await subscription()).toMatchObject({ failed_since: '2027-03-10', failed_tries: 2 })
+    expect(await audited('charge.failed')).toBe(2)
+    expect(payments()).toHaveLength(2)
+
+    await billing.run('2027-03-16')
+    expect(payments()).toHaveLength(2)
+    billing.charges.outcomes.card_a = 'refused'
+    await billing.run('2027-03-17')
+    expect(payments()).toHaveLength(3)
+    expect(await subscription()).toMatchObject({ failed_tries: 3 })
+  })
+
+  it('asks nothing more on a late event about an earlier round', async () => {
+    const { first } = await retrying()
+
+    expect(await event(first)).toBe('done')
+
+    expect(payments()).toHaveLength(2)
+    expect(await charges()).toMatchObject([{ status: 'pending' }])
+    expect(await subscription()).toMatchObject({ failed_tries: 1 })
+    // The daily job's collect has it, so reconcile doesn't look at it a second time.
+    expect(await billing.run('2027-03-14')).toMatchObject({ waiting: 1, errors: 0 })
+  })
+
+  it('asks no other card once the webhook has settled the charge under a run', async () => {
+    await refused(['card_a', 'card_b'])
+    await billing.run()
+    const [first] = orders()
+    const pay = billing.charges.pay.bind(billing.charges)
+    billing.charges.pay = async (order, card) => {
+      billing.charges.pay = pay
+      const result = await pay(order, card)
+      // The first round's payment turns out to have gone through after all.
+      answer(first, 'paid')
+      await event(first ?? '')
+      return result
+    }
+
+    await billing.run('2027-03-13')
+
+    expect(payments()).toEqual(['card_a', 'card_b', 'card_a'])
+    expect(await charges()).toMatchObject([{ status: 'succeeded', retry: null }])
+    expect(await subscription()).toMatchObject({ failed_since: null, failed_tries: 0 })
   })
 })

@@ -18,6 +18,11 @@ export interface Env {
   /** "https://merchant.revolut.com", or the sandbox's address. */
   REVOLUT_API_URL?: string
   /**
+   * The webhook's signing secret ("wsk_…"), a Worker secret. Without it the webhook refuses
+   * every request.
+   */
+  REVOLUT_WEBHOOK_SECRET?: string
+  /**
    * Signs the links to the card page (and the fake provider's receipts). Without it no link is
    * made or accepted. A Worker secret in production; a local-only value in dev and e2e.
    */

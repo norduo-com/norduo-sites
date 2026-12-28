@@ -5,8 +5,8 @@ import { owedCharge, releaseAbandoned } from '../card'
 import { appendAuditIf } from '../db/append'
 import { charges, paymentMethods, type Retry, subscriptions } from '../db/schema'
 import { tryDue } from '../dunning'
-import { collectCharge, type Collector } from './collect'
-import { type Job, type LiveJob, log, step } from './context'
+import { collectCharge } from './collect'
+import { type ChargingJob, type Job, type LiveJob, log, step } from './context'
 
 /*
  * Another round of payments on a failed charge: the automatic tries on the 3rd and 7th day, and
@@ -91,7 +91,7 @@ export async function retryFailed(job: Job, live: LiveJob | null) {
  * three automatic tries. A closed site is not charged here: reopening takes its own payment.
  */
 export async function retryNow(
-  job: Collector,
+  job: ChargingJob,
   clientId: number,
   email: string,
 ): Promise<RetryResult> {

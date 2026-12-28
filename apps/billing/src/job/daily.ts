@@ -9,15 +9,17 @@ import { collectCharges } from './collect'
 import { emptySummary, type Job, type LiveJob, log, type Summary } from './context'
 import { issueInvoices } from './invoice'
 import { openCharges } from './open'
+import { reconcileCharges } from './reconcile'
 import { sendReminders } from './remind'
 import { retryFailed } from './retry'
 import { sendReceipts } from './send'
 
 /*
- * The daily job: charge what is due and try again what failed, invoice what was paid, send the
- * receipts and the reminders about what is still owed. Each phase finds its work in D1, so a run that stops anywhere is finished by the next one, and running it
- * again changes nothing. Unless `DAILY_CHARGE` is "live" (or "fake", for local runs) it is a
- * dry run: it logs what it would do and writes, charges and sends nothing.
+ * The daily job: charge what is due and try again what failed, look up what still waits on the
+ * provider, invoice what was paid, send the receipts and then the reminders about what is still
+ * owed. Each phase finds its work in D1, so a run that stops anywhere is finished by the next
+ * one, and running it again changes nothing. Unless `DAILY_CHARGE` is "live" (or "fake", for
+ * local runs) it is a dry run: it logs what it would do and writes, charges and sends nothing.
  */
 
 /** When the run starts, by the clock in Copenhagen. */
@@ -35,6 +37,7 @@ export async function runDailyJob(
   await openCharges(base, live)
   await retryFailed(base, live)
   await collectCharges(base, live)
+  await reconcileCharges(base, live)
   await issueInvoices(base, !live)
   await sendReceipts(base, live)
   await sendReminders(base, live)
@@ -58,13 +61,18 @@ export function outsideFrom(env: Env): Outside | string[] {
   ]
 }
 
+const isOn = (env: Env) => env.DAILY_CHARGE === 'live' || env.DAILY_CHARGE === 'fake'
+
+/** Whether money may be asked for: the daily job is on and has what it needs. */
+export const mayCharge = (env: Env) => isOn(env) && !Array.isArray(outsideFrom(env))
+
 /** The Cron Trigger's side: `at` is the time it was set for. */
 export async function scheduledRun(env: Env, at: Date): Promise<Summary | null> {
   const { day, hour } = inCopenhagen(at)
   // Cron counts in UTC, so it is set for both hours 07:00 can be; the other one does nothing.
   if (hour !== RUN_HOUR) return null
   let outside: Outside | null = null
-  if (env.DAILY_CHARGE === 'live' || env.DAILY_CHARGE === 'fake') {
+  if (isOn(env)) {
     const found = outsideFrom(env)
     // Charging without being able to invoice and send would leave money taken and no paper.
     if (Array.isArray(found)) {

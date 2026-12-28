@@ -158,6 +158,10 @@ export function slow(charges: ChargeGateway): ChargeGateway {
       await later()
       return charges.order(id)
     },
+    ordersFor: async (reference) => {
+      await later()
+      return charges.ordersFor(reference)
+    },
     createOrder: async (order) => {
       await later()
       return charges.createOrder(order)

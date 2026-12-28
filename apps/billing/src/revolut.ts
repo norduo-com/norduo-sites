@@ -3,8 +3,8 @@ import { z } from 'zod'
 import type { ChargeGateway, OrderState, PaymentResult } from './charge-gateway'
 
 /*
- * Revolut's Merchant API, the part the daily job uses: create an order, look it up, pay it with
- * a saved card. Written from Revolut's published OpenAPI description
+ * Revolut's Merchant API, the part the daily job and the webhook use: create an order, look it
+ * up (by id or by our reference), pay it with a saved card. Written from Revolut's published OpenAPI description
  * (github.com/revolut-engineering/revolut-openapi, merchant-2026-10-06) and not yet run against
  * the sandbox. The API takes no idempotency key on these calls, so the caller looks an order's
  * payments up before asking for another.
@@ -21,8 +21,18 @@ const paymentSchema = z.object({ state: z.string() })
 const orderSchema = z.object({
   id: z.string(),
   state: z.string(),
+  type: z.string().optional(),
+  amount: z.number().optional(),
+  currency: z.string().optional(),
+  merchant_order_data: z.object({ reference: z.string().optional() }).optional(),
   payments: z.array(paymentSchema).optional(),
 })
+const orderListSchema = z.object({
+  orders: z.array(z.object({ id: z.string(), type: z.string().optional() })),
+})
+
+/** A refund or chargeback is an order too, and may carry our reference: it is not a payment. */
+const isPayment = (order: { type?: string }) => order.type === undefined || order.type === 'payment'
 
 export class RevolutError extends Error {
   constructor(
@@ -90,7 +100,17 @@ export function revolutCharges({
             results.includes('inFlight')),
         closed: order.state === 'cancelled' || order.state === 'failed',
         refused: results.filter((r) => r === 'refused').length,
+        reference: isPayment(order) ? (order.merchant_order_data?.reference ?? null) : null,
+        amountOre: order.currency === 'DKK' ? (order.amount ?? null) : null,
       } satisfies OrderState
+    },
+
+    async ordersFor(reference) {
+      const query = new URLSearchParams({ merchant_order_data_reference: reference })
+      const response = await call('GET', `/api/orders?${query.toString()}`)
+      if (!response.ok) throw new RevolutError(response.status, 'list orders')
+      const { orders } = orderListSchema.parse(await response.json())
+      return orders.filter(isPayment).map((o) => o.id)
     },
 
     async pay(orderId, cardId) {

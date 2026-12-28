@@ -8,6 +8,7 @@ import type { Env } from '../env'
 import { fakeRoutes } from '../fake-gateway'
 import { type CardGateway, gatewayFor } from '../gateway'
 import { consentHash, currentTerms, termsFor } from '../terms'
+import { webhookRoutes } from '../webhook/app'
 import {
   doneBody,
   formBody,
@@ -23,7 +24,7 @@ import { t } from './text'
 
 /*
  * The card page: the one public face of billing (pay.norduo.com). It answers only the paths
- * below, and none of Áskrift's private routes (`../app.ts`), which only a Worker with a service
+ * below (the provider's webhook among them), and none of Áskrift's private routes (`../app.ts`), which only a Worker with a service
  * binding can reach. Every page is made on the server; the one script on the card page is
  * `client.ts`. Links between pages are relative, so the page works behind a prefix in local dev.
  */
@@ -286,3 +287,4 @@ payApp.get('/skilmalar', (c) => termsPage(c, undefined))
 payApp.get('/skilmalar/:version', (c) => termsPage(c, c.req.param('version')))
 
 payApp.route('/fake-revolut', fakeRoutes())
+payApp.route('/webhooks', webhookRoutes())

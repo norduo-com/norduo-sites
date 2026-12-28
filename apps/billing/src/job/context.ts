@@ -42,9 +42,13 @@ export interface Job {
   summary: Summary
 }
 
-/** What a run that is not dry also needs: everything that leaves the database. */
-export interface LiveJob extends Job {
+/** What settling a charge needs: the provider, to look its order up and to ask for money. */
+export interface ChargingJob extends Job {
   charges: ChargeGateway
+}
+
+/** What a run that is not dry also needs: everything that leaves the database. */
+export interface LiveJob extends ChargingJob {
   mailer: Mailer
   bucket: R2Bucket
   seller: Seller

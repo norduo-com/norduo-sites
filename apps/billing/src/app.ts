@@ -5,12 +5,12 @@ import { z } from 'zod'
 
 import { releaseAbandoned } from './card'
 import { makeLink } from './card-link'
-import { chargeGatewayFor } from './charge-gateway'
 import { inCopenhagen } from './dates'
 import { charges, clients, clientUsers, paymentMethods, subscriptions } from './db/schema'
 import type { Env } from './env'
 import { gatewayFor } from './gateway'
 import { emptySummary } from './job/context'
+import { mayCharge, outsideFrom } from './job/daily'
 import { retryNow } from './job/retry'
 import { isPending, needsAttention, stateOf, subscriptionView } from './view'
 
@@ -99,15 +99,16 @@ app.post('/sites/:site/retry', async (c) => {
   const db = drizzle(c.env.DB)
   const found = await userOf(db, c.req.param('site'), c.req.header(USER_HEADER))
   if (found?.user.role !== 'admin') return c.json({ error: 'Forbidden' }, 403)
-  // The same provider as the daily job's, so the fake never pays unless it is asked for.
-  const provider = chargeGatewayFor(c.env)
-  if (!provider) return c.json({ error: 'Unavailable' }, 503)
+  // Money is asked for only while the daily job is on, as for the webhook: a payment the bank
+  // decides later is followed up, and gets its invoice and receipt, only then.
+  const outside = mayCharge(c.env) ? outsideFrom(c.env) : null
+  if (!outside || Array.isArray(outside)) return c.json({ error: 'Unavailable' }, 503)
   const result = await retryNow(
     {
       db,
       day: inCopenhagen(new Date()).day,
       now: () => new Date(),
-      charges: provider,
+      charges: outside.charges,
       summary: emptySummary(false),
     },
     found.client.id,

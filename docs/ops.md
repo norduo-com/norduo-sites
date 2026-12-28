@@ -109,8 +109,9 @@ A live run that lacks one of these fails before charging anything. Receipts say 
 
 **If something sticks:**
 
-- A charge left `pending` is waiting for the provider; each run looks it up again. After two days the run fails and logs `daily-charge stuck`: check the order in Revolut. No other card is tried while its payment may still go through.
-- A charge every card refused is `failed`, and the subscription has `failed_since`. The job tries it again on day 3 and day 7 from then, and nothing is charged by itself after the third try. A retry reopens the same charge (`charges.retry` says which try it is); "Reyna greiðslu aftur" in Áskrift does the same at once and isn't one of the three.
+- A charge left `pending` is waiting for the provider; the [webhook](#webhook-and-reconcile) or the next run looks it up again. After two days the run fails and logs `daily-charge stuck`: check the order in Revolut. No other card is tried while its payment may still go through.
+- `charge.paid_twice` (in the log and in `audit_log`) means two orders took money for one charge: refund one in Revolut. `charge.amount_differs` means a paid order's amount or currency isn't the charge's: it is left unsettled, so check both.
+- A charge every card refused is `failed`, and the subscription has `failed_since`. The job tries it again on day 3 and day 7 from then, and nothing is charged by itself after the third try. A retry reopens the same charge (`charges.retry` says which try it is); "Reyna greiðslu aftur" in Áskrift does the same at once and isn't one of the three, and it is refused unless `DAILY_CHARGE` is on.
 - `email outcome unknown` means an email may or may not have gone (its `emails_sent` row has neither `sent_at` nor `error`). It is never resent by itself. To send it again: `update emails_sent set error = 'resend' where key = '<key>'`; the keys are `receipt:<number>`, `payment-failed:<charge id>:<try>` and `final-warning:<charge id>`.
 - A client without a card stays due and is charged one period per run once a card is saved.
 
@@ -122,6 +123,21 @@ npx wrangler dev --var DAILY_CHARGE:fake --var 'SELLER:{"name":"Test ApS","addre
 # time is in milliseconds and must be 07:00 in Copenhagen; this is 10 March 2027
 curl "http://localhost:8787/cdn-cgi/handler/scheduled?time=1804658400000"
 ```
+
+### Webhook and reconcile
+
+Revolut calls `POST /webhooks/revolut` on the card page's address. The endpoint checks `Revolut-Signature` (HMAC-SHA256 over `v1.{Revolut-Request-Timestamp}.{raw body}` with `REVOLUT_WEBHOOK_SECRET`; any one of several signatures may match while a secret is rotated) and refuses a timestamp more than 5 minutes off. The event only names an order: billing looks that order up and applies what it is now, through the same code as the daily job (`src/job/reconcile.ts`), so repeated and late events change nothing. A declined payment of the job's takes the next card at once, but only while `DAILY_CHARGE` is on.
+
+| Answer | When                                                                                    |
+| ------ | --------------------------------------------------------------------------------------- |
+| 204    | Done, or nothing to do                                                                  |
+| 401    | Wrong signature or an old timestamp                                                     |
+| 409    | Deliver again: a run or a card page try holds the charge, or the look-up failed         |
+| 503    | `REVOLUT_WEBHOOK_SECRET` or the provider isn't configured: nothing is read or looked up |
+
+Revolut delivers again three times, ten minutes apart. What is still missed, the daily job finds: it looks its own pending charges up, then every other charge pending over an hour (a payment from the card page), by the order's id and by our reference.
+
+The webhook is registered once per environment with `POST /api/webhooks` (`url`, and `events`: `ORDER_COMPLETED`, `ORDER_PAYMENT_DECLINED`, `ORDER_PAYMENT_FAILED`, `ORDER_FAILED`, `ORDER_CANCELLED`); the answer holds the `signing_secret`. `POST /api/webhooks/{id}/rotate-signing-secret` makes a new one; give its expiration period enough time to set the new secret.
 
 **Before billing goes live** (owner, in this order):
 
@@ -140,6 +156,7 @@ curl "http://localhost:8787/cdn-cgi/handler/scheduled?time=1804658400000"
 6. Make billing's CI token (deploy guard, step 4), then give CI a billing deploy: a job of its own on the protected environment that runs `pnpm --filter @norduo/billing test`, the migrations and `wrangler deploy`. Run the test in that job: the check job only tests what a push touched, so it can miss an unapproved migration from an earlier push. Don't add a `deploy` script (`src/config.test.ts` forbids one): **Deploy sites** runs every package's `deploy`.
 7. Add the client and its users. Áskrift shows only to a user billing knows as an administrator.
 8. For the [daily charge](#daily-charge), set the settings in its table. Leave `DAILY_CHARGE` unset until a dry run's log and a charge in Revolut's sandbox look right. Charge the sandbox from `wrangler dev` on local data (or a Worker with its own D1 and bucket): a `live` sandbox run on the real billing takes real invoice numbers and locks its PDFs for six years.
+9. Once the card page has its public address, register the [webhook](#webhook-and-reconcile) at `<that address>/webhooks/revolut` and set its signing secret: `npx wrangler secret put REVOLUT_WEBHOOK_SECRET` from `apps/billing`.
 
 ### Deploy guard
 

@@ -39,14 +39,18 @@ export function fakeCharges(outcomes: Record<string, PaymentResult> = {}): FakeC
       return Promise.resolve(id)
     },
     order(id) {
-      const { payments } = known(id)
+      const { reference, amountOre, payments } = known(id)
       return Promise.resolve({
         paid: payments.some((p) => p.result === 'paid'),
         inFlight: payments.some((p) => p.result === 'inFlight'),
         closed: false,
         refused: payments.filter((p) => p.result === 'refused').length,
+        reference,
+        amountOre,
       })
     },
+    ordersFor: (reference) =>
+      Promise.resolve([...orders].filter(([, o]) => o.reference === reference).map(([id]) => id)),
     pay(id, card) {
       const result = outcomes[card] ?? (card.endsWith('_refused') ? 'refused' : 'paid')
       if (result !== 'rejected') known(id).payments.push({ card, result })
