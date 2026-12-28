@@ -23,7 +23,8 @@ export const kronur = (ore: number, rate: number) =>
 /** 19.2 → "19,2". */
 export const rateText = (rate: number) => String(Math.round(rate * 100) / 100).replace('.', ',')
 
-const month = (iso: string) => t(`month.${String(Number(iso.slice(5, 7)))}` as TextKey)
+/** The name of the month a date is in. */
+export const month = (iso: string) => t(`month.${String(Number(iso.slice(5, 7)))}` as TextKey)
 
 /** "2027-01-01" → "1. janúar 2027". */
 export const longDay = (iso: string) =>

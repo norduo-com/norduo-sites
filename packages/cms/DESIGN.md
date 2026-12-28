@@ -165,7 +165,7 @@ A `monthYearRange()` field is two pickers, "Frá" and "Til" (`MonthYearRangeInpu
 
 ## Áskrift
 
-The subscription screen, in `src/admin/subscription`. Generic, turned on per site (`subscription: true`), with its data from billing. **Built** ([#201](https://github.com/norduo-com/norduo-sites/issues/201), [#202](https://github.com/norduo-com/norduo-sites/issues/202)): the next payment, what happens next, the payment frequency, discounts and credits, history and cards, and "Bæta við korti", in the site's colours (its classes are under Áskrift in `theme.css`). **Not built:** the rest of what acts (managing cards, changing frequency, retrying, cancelling, PDFs), the overview banners and the menu dot. Norduo's card page, terms and emails are in [`apps/billing/DESIGN.md`](../../apps/billing/DESIGN.md).
+The subscription screen, in `src/admin/subscription`. Generic, turned on per site (`subscription: true`), with its data from billing. **Built** ([#201](https://github.com/norduo-com/norduo-sites/issues/201), [#202](https://github.com/norduo-com/norduo-sites/issues/202), [#206](https://github.com/norduo-com/norduo-sites/issues/206)): the next payment, what happens next, the payment frequency, discounts and credits, history and cards, "Bæta við korti", trying a failed payment again and the menu dot, in the site's colours (its classes are under Áskrift in `theme.css`). **Not built:** the rest of what acts (managing cards, changing frequency, reopening a locked site, cancelling, PDFs) and the overview banners. Norduo's card page, terms and emails are in [`apps/billing/DESIGN.md`](../../apps/billing/DESIGN.md).
 
 Order: `PageHead` ("Áskrift" and one sentence), the next-payment panel, "what happens next" while a payment is failing, then a main column (frequency, discounts and credits, history) and a 340px side column (cards, cancel).
 
@@ -177,6 +177,7 @@ The first state that fits wins:
 
 | State     | Panel                 | Large line                | Right side            |
 | --------- | --------------------- | ------------------------- | --------------------- |
+| With bank | `info`                | The amount owed           | Nothing               |
 | Locked    | `feature-danger`      | Closed since a date       | What to pay to reopen |
 | Ended     | dashed outline, plain | The site is closed        | Start again           |
 | Cancelled | dashed outline, plain | Ends on a date            | Undo the cancellation |
@@ -188,7 +189,7 @@ An approximate amount in another currency may sit under the total, marked as app
 
 ### What happens next
 
-A card with a vertical timeline, shown while failed or locked: three tries, the final warning, then the closing of the site. Each step has a 32px round mark joined by a 2px line, a title and a date with what happened.
+A card with a vertical timeline, shown while failed or locked (not while the bank has the payment): three tries, the final warning, then the closing of the site. Each step has a 32px round mark joined by a 2px line, a title and a date with what happened; a failed try the client was emailed about says so.
 
 - Failed try: `danger-bg` mark with a cross.
 - Next try: `ink` mark with its number.
@@ -219,7 +220,7 @@ A table: invoice number, date, period, amount, Revolut reference, status (`ok` p
 - The main card as a picture: `aspect-ratio: 1.586`, at most 340px, `feature` background: a "main card" pill, the brand, `•••• ` and the last four digits, the holder and expiry.
 - With no card, the same shape as a dashed outline saying so.
 - Other cards as rows: icon, brand and last four, expiry, "make main" link, remove button (confirms in place; the last card can't be removed while the subscription is active).
-- While failed or locked, a large button: try again, or pay the amount and reopen.
+- While a payment is owed and a card is on file, a large solid button "Reyna greiðslu aftur": busy with a spinner, disabled while the bank has the payment. A refusal is said under it in `danger`; a payment that goes through, in a `role="status"` banner above the panel. A locked site gets "pay the amount and reopen" instead (not built).
 - "Bæta við korti" with an external-link icon opens Norduo's card page, in the same tab (the page comes back by itself). It is the solid button when there is no card, secondary otherwise; while the link is made it is busy, with a spinner and "Opna kortasíðu…". Back on Áskrift, a `role="status"` banner above the panel says what happened (`?card=` on the address, read once and taken out): the card saved as main or backup, the payment made, or that money is still owed. It never says a receipt is coming or that the site is open: sending receipts and opening the site are not built yet.
 - Then the consent on record (when, which terms version, a link to the terms) and a note that the card number goes straight to the payment provider.
 
@@ -230,7 +231,7 @@ A quiet card at the foot of the side column with a `-danger` button. It confirms
 ### Outside the screen
 
 - **Overview banners**: no card or ended (`-warn`), failed or locked (`-danger`), each with a title, a sentence and a button to Áskrift.
-- **Menu**: a red dot with "!" on the Áskrift item while a payment needs attention, and a small one on the phone menu button. The item's accessible name says it needs attention.
+- **Menu**: a red dot with "!" on the Áskrift item while a payment needs attention, and a small one on the phone menu button. The item's accessible name says it needs attention. No dot while the bank has the payment, and none for editors.
 
 ### Who may act
 

@@ -9,8 +9,9 @@ import { type ChargingJob, type Job, type LiveJob, log, step } from './context'
  * Phase 2: take the money for the job's pending charges, on the primary card and then the
  * backups. The provider takes no idempotency key, so a run that died is never trusted to know
  * what it did: the order's id is stored before anything is paid, every payment is written down
- * before it is asked for, and the order is looked up before another is asked. The webhook
- * settles charges through the same functions (`reconcile.ts`).
+ * before it is asked for, and the order is looked up before another is asked. A retry of a
+ * failed charge (`retry.ts`) is collected here too, with its list of payments started over.
+ * The webhook settles charges through the same functions (`reconcile.ts`).
  */
 
 /**
@@ -28,11 +29,13 @@ const STUCK_MS = 2 * 24 * 60 * 60 * 1000
 export type Charge = typeof charges.$inferSelect
 
 /**
- * Which charges are the job's to collect (with the charge's subscription joined): a failing
- * subscription's are the card page's and the retries'.
+ * Which charges are the job's to collect (with the charge's subscription joined). On a failing
+ * subscription only a retry is: another pending charge there is the card page's, and waits for
+ * the provider's answer.
  */
 export const collectedByTheJob = sql<number>`(${charges.attempts} is not null
-  and ${charges.tryStartedAt} is null and ${subscriptions.failedSince} is null)`
+  and ${charges.tryStartedAt} is null
+  and (${subscriptions.failedSince} is null or ${charges.retry} is not null))`
 
 const openChargesOfTheJob = (job: Job) =>
   job.db
@@ -63,9 +66,14 @@ export async function claim(job: Job, id: string): Promise<Charge | null> {
 
 /**
  * Says so when a charge has waited on the provider for too long, counting from `since`: the
- * charge's own age for the job's, but when the try began for one tried later.
+ * charge's own age for the job's, but when the try began for one tried later (a retry's, by
+ * default).
  */
-export function reportStuck(job: Job, charge: Charge, since = charge.createdAt) {
+export function reportStuck(
+  job: Job,
+  charge: Charge,
+  since = charge.retry?.at ?? charge.createdAt,
+) {
   if (job.now().getTime() - Date.parse(since) > STUCK_MS) {
     job.summary.errors += 1
     console.error('daily-charge stuck', JSON.stringify({ charge: charge.id }))
@@ -122,6 +130,7 @@ export async function settle(job: Job, charge: Charge, cardId: number | null, or
         claimedUntil: null,
         tryStartedAt: null,
         tryId: null,
+        retry: null,
         ...(orderId ? { providerOrderId: orderId } : {}),
       })
       .where(and(eq(charges.id, charge.id), ne(charges.status, 'succeeded'))),
@@ -129,12 +138,30 @@ export async function settle(job: Job, charge: Charge, cardId: number | null, or
   job.summary.paid += 1
 }
 
+/** The charge is failed again, or still, with no try under way. */
+const failed = (job: Job, charge: Charge, cardId: number | null) =>
+  job.db
+    .update(charges)
+    .set({ status: 'failed', paymentMethodId: cardId, claimedUntil: null, retry: null })
+    .where(and(eq(charges.id, charge.id), eq(charges.status, 'pending')))
+
 /**
- * Every card was refused. The charge is owed from today: the next tries and their emails are
- * counted from here (#206).
+ * Every card was refused. A first try makes the charge owed from today, which the next tries
+ * and their emails are counted from. An automatic retry counts as one more; the client's own
+ * changes nothing about them.
  */
 async function refuse(job: Job, charge: Charge, cardId: number | null) {
+  const { retry } = charge
   const at = job.now().toISOString()
+  const mine = and(eq(subscriptions.clientId, charge.clientId), stillPending(charge.id))
+  const counted = !retry
+    ? job.db
+        .update(subscriptions)
+        .set({ failedSince: job.day, failedTries: 1 })
+        .where(and(mine, isNull(subscriptions.failedSince)))
+    : retry.try !== null
+      ? job.db.update(subscriptions).set({ failedTries: retry.try }).where(mine)
+      : null
   await job.db.batch([
     appendAuditIf(
       job.db,
@@ -142,25 +169,13 @@ async function refuse(job: Job, charge: Charge, cardId: number | null) {
         clientId: charge.clientId,
         actor: 'system',
         action: 'charge.failed',
-        detail: { charge: charge.id, amountOre: charge.amountOre },
+        detail: { charge: charge.id, amountOre: charge.amountOre, try: retry ? retry.try : 1 },
         createdAt: at,
       },
       stillPending(charge.id),
     ),
-    job.db
-      .update(subscriptions)
-      .set({ failedSince: job.day, failedTries: 1 })
-      .where(
-        and(
-          eq(subscriptions.clientId, charge.clientId),
-          isNull(subscriptions.failedSince),
-          stillPending(charge.id),
-        ),
-      ),
-    job.db
-      .update(charges)
-      .set({ status: 'failed', paymentMethodId: cardId, claimedUntil: null })
-      .where(and(eq(charges.id, charge.id), eq(charges.status, 'pending'))),
+    ...(counted ? [counted] : []),
+    failed(job, charge, cardId),
   ])
   job.summary.refused += 1
 }
@@ -202,6 +217,19 @@ export async function collect(job: ChargingJob, charge: Charge) {
     reportStuck(job, charge)
   }
 
+  /**
+   * Writes on the charge only while it is still open: the webhook may have settled it since this
+   * run took it, and then no card is to be asked again.
+   */
+  const note = async (values: { providerOrderId?: string; attempts?: ChargeAttempt[] }) => {
+    const written = await job.db
+      .update(charges)
+      .set(values)
+      .where(and(eq(charges.id, charge.id), eq(charges.status, 'pending')))
+      .run()
+    return written.meta.changes === 1
+  }
+
   for (let first = true; ; first = false) {
     const state = order ? await job.charges.order(order) : null
     if (state?.paid) {
@@ -214,11 +242,18 @@ export async function collect(job: ChargingJob, charge: Charge) {
     }
     if (first && order && state) attempts = seenBy(attempts, order, state.refused)
 
-    // Nothing has been asked yet, and since the charge was made it has become one not to ask for.
-    const withdrawn =
-      cards.length === 0 ||
-      [sub.pausedOn, sub.lockedOn, sub.cancelOn, sub.endedOn].some((on) => on !== null)
-    if (attempts.length === 0 && withdrawn) {
+    // Nothing has been asked yet, and since then it has become one not to ask for. A new charge
+    // is dropped. A retried one is owed all the same, so it stays failed; a cancellation or a
+    // missing card doesn't stop that, but a closed site does (reopening takes its own payment),
+    // and a pause stops an automatic try, not the client's own.
+    const closed = sub.lockedOn !== null || sub.endedOn !== null
+    const held = closed || (charge.retry?.try != null && sub.pausedOn !== null)
+    if (attempts.length === 0 && charge.retry && held) {
+      await failed(job, charge, charge.paymentMethodId)
+      return
+    }
+    const withdrawn = cards.length === 0 || closed || sub.pausedOn !== null || sub.cancelOn !== null
+    if (attempts.length === 0 && !charge.retry && withdrawn) {
       await job.db
         .delete(charges)
         .where(and(eq(charges.id, charge.id), eq(charges.status, 'pending')))
@@ -230,17 +265,19 @@ export async function collect(job: ChargingJob, charge: Charge) {
       await refuse(job, charge, attempts.at(-1)?.card ?? null)
       return
     }
-    if (!order || state?.closed) {
+    // An order with refusals that none of our listed payments made is an earlier round's: the
+    // count of them says which payments the provider has seen, so each round gets its own.
+    if (!order || state?.closed || (attempts.length === 0 && state && state.refused > 0)) {
       order = await job.charges.createOrder({
         reference: charge.id,
         amountOre: charge.amountOre,
         customerId: client.providerCustomerId,
       })
-      await job.db.update(charges).set({ providerOrderId: order }).where(eq(charges.id, charge.id))
+      if (!(await note({ providerOrderId: order }))) return
     }
     const attempt: ChargeAttempt = { card: card.id, order }
     attempts = [...attempts, attempt]
-    await job.db.update(charges).set({ attempts }).where(eq(charges.id, charge.id))
+    if (!(await note({ attempts }))) return
 
     const result = await job.charges.pay(order, card.providerId)
     if (result === 'rejected') {
@@ -260,16 +297,25 @@ export async function collect(job: ChargingJob, charge: Charge) {
   }
 }
 
+/**
+ * Collects one pending charge, unless another run holds it. It throws when the provider's answer
+ * is unknown, and keeps the claim: the provider may still be working on what was asked of it.
+ *
+ * A pending charge with `retry` set is settled or refused only here (or by `claim` and
+ * `collect`), never by writing its status: otherwise the try isn't counted and is made again.
+ * `settle`, for money found taken, is the one exception, and clears `retry`.
+ */
+export async function collectCharge(job: ChargingJob, id: string) {
+  const charge = await claim(job, id)
+  if (charge) await collect(job, charge)
+}
+
 export async function collectCharges(job: Job, live: LiveJob | null) {
   for (const { id } of await openChargesOfTheJob(job)) {
     if (!live) {
       log('would collect', { charge: id })
       continue
     }
-    // A failure keeps the claim: the provider may still be working on what was asked of it.
-    await step(job, { phase: 'collect', charge: id }, async () => {
-      const charge = await claim(job, id)
-      if (charge) await collect(live, charge)
-    })
+    await step(job, { phase: 'collect', charge: id }, () => collectCharge(live, id))
   }
 }

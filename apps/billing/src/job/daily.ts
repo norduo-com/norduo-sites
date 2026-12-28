@@ -6,34 +6,24 @@ import { sellerFrom } from '../documents/seller'
 import type { Env } from '../env'
 import { iskRate } from '../isk-rate'
 import { collectCharges } from './collect'
-import { type Job, type LiveJob, log, type Summary } from './context'
+import { emptySummary, type Job, type LiveJob, log, type Summary } from './context'
 import { issueInvoices } from './invoice'
 import { openCharges } from './open'
 import { reconcileCharges } from './reconcile'
+import { sendReminders } from './remind'
+import { retryFailed } from './retry'
 import { sendReceipts } from './send'
 
 /*
- * The daily job: charge what is due, look up what still waits on the provider, invoice what was
- * paid, send the receipts. Each phase finds
- * its work in D1, so a run that stops anywhere is finished by the next one, and running it
- * again changes nothing. Unless `DAILY_CHARGE` is "live" (or "fake", for local runs) it is a
- * dry run: it logs what it would do and writes, charges and sends nothing.
+ * The daily job: charge what is due and try again what failed, look up what still waits on the
+ * provider, invoice what was paid, send the receipts and then the reminders about what is still
+ * owed. Each phase finds its work in D1, so a run that stops anywhere is finished by the next
+ * one, and running it again changes nothing. Unless `DAILY_CHARGE` is "live" (or "fake", for
+ * local runs) it is a dry run: it logs what it would do and writes, charges and sends nothing.
  */
 
 /** When the run starts, by the clock in Copenhagen. */
 export const RUN_HOUR = 7
-
-export const emptySummary = (dryRun: boolean): Summary => ({
-  dryRun,
-  opened: 0,
-  paid: 0,
-  refused: 0,
-  waiting: 0,
-  noCard: 0,
-  invoiced: 0,
-  emailed: 0,
-  errors: 0,
-})
 
 export type Outside = Omit<LiveJob, keyof Job>
 
@@ -45,10 +35,12 @@ export async function runDailyJob(
   const base: Job = { ...job, summary: emptySummary(!outside) }
   const live: LiveJob | null = outside && { ...base, ...outside }
   await openCharges(base, live)
+  await retryFailed(base, live)
   await collectCharges(base, live)
   await reconcileCharges(base, live)
   await issueInvoices(base, !live)
   await sendReceipts(base, live)
+  await sendReminders(base, live)
   log('done', { day: base.day, ...base.summary })
   return base.summary
 }

@@ -45,7 +45,8 @@
     "failed": "Mistókst {{n}}/3",
     "noCard": "Vantar kort",
     "paused": "Pásuð",
-    "active": "Virk"
+    "active": "Virk",
+    "pending": "Í vinnslu"
   },
   "panel": {
     "nextPayment": "Næsta greiðsla",
@@ -55,6 +56,8 @@
     "days": "Eftir {{days}} daga, sjálfvirkt af kortinu",
     "noCard": "Ekkert greiðslukort er skráð.",
     "failedKicker": "Greiðsla sem mistókst",
+    "pendingKicker": "Greiðsla í vinnslu",
+    "pendingNote": "Við bíðum eftir svari bankans. Ekki greiða aftur; þú færð tölvupóst þegar það berst.",
     "nextTry": "Tilraun {{n}} af 3 mistókst. Næst reynum við {{date}}.",
     "lastTry": "Allar þrjár tilraunirnar mistókust. Vefnum verður lokað {{date}}.",
     "lockedKicker": "Vefurinn er lokaður",
@@ -81,11 +84,12 @@
   },
   "steps": {
     "title": "Hvað gerist næst",
-    "hintRetry": "Ef kortið vantar inneign má bæta á það. Næsta tilraun er sjálfvirk.",
-    "hintLast": "Sjálfvirkum tilraunum er lokið. Hafðu samband við Norduo áður en vefnum er lokað.",
+    "hintRetry": "Settu inn nýtt kort, eða bættu inneign á núverandi kort og reyndu aftur.",
+    "hintLast": "Sjálfvirkum tilraunum er lokið. Settu inn nýtt kort, eða bættu inneign á núverandi kort og reyndu aftur.",
     "hintLocked": "Hafðu samband við Norduo til að opna vefinn aftur.",
     "try": "Greiðslutilraun {{n}} af 3",
     "failed": "mistókst",
+    "emailed": "póstur sendur",
     "next": "næsta tilraun, sjálfvirkt",
     "planned": "á dagskrá",
     "warning": "Lokaviðvörun",
@@ -160,8 +164,14 @@
     "safe": "Kort eru vistuð á öruggri greiðslusíðu Norduo (pay.norduo.com) og fara beint til Revolut. Hvorki vefurinn né Norduo geyma kortanúmerið, bara síðustu fjóra stafina.",
     "add": "Bæta við korti",
     "opening": "Opna kortasíðu…",
-    "addFailed": "Ekki tókst að opna kortasíðuna. Reyndu aftur."
+    "addFailed": "Ekki tókst að opna kortasíðuna. Reyndu aftur.",
+    "retry": "Reyna greiðslu aftur",
+    "retrying": "Reyni aftur…",
+    "declined": "Greiðslunni var hafnað og ekkert var tekið af kortinu. Settu inn nýtt kort eða reyndu aftur síðar.",
+    "retryFailed": "Ekki tókst að fá niðurstöðu. Athugaðu stöðuna hér áður en þú reynir aftur.",
+    "retryLimit": "Reynt hefur verið of oft í dag. Reyndu aftur síðar eða settu inn nýtt kort."
   },
+  "retryPaid": "Greiðsla tókst. Kvittun kemur í tölvupósti.",
   "cardReturn": {
     "saved": "Kort vistað sem aðalkort.",
     "backup": "Kort vistað sem varakort.",

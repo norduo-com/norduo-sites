@@ -1,6 +1,7 @@
 import type { InvoiceData } from '../src/documents/data'
 import { invoicePdf } from '../src/documents/pdf'
 import { receiptEmail } from '../src/documents/receipt'
+import { failedEmail, type Owed, warningEmail } from '../src/documents/reminder'
 import type { Seller } from '../src/documents/seller'
 import type { Email } from '../src/mailer'
 
@@ -49,6 +50,31 @@ export const pdfs = {
   invoice: () => invoicePdf(invoice, seller),
 } satisfies Record<string, () => Promise<Uint8Array>>
 
+const owed: Owed = {
+  client: invoice.client,
+  amountOre: invoice.total,
+  planMonths: 1,
+  periodStart: invoice.periodStart,
+  periodEnd: invoice.periodEnd,
+  card: invoice.card,
+  failedSince: '2027-03-10',
+  lockOn: '2027-04-10',
+}
+
 export const emails = {
   receipt: async () => receiptEmail(invoice, seller, await pdfs.invoice(), { test: false }),
+  'payment-failed': () =>
+    Promise.resolve(
+      failedEmail(owed, 1, ['2027-03-13', '2027-03-17'], seller, {
+        test: false,
+        day: owed.failedSince,
+      }),
+    ),
+  'final-warning': () =>
+    Promise.resolve(
+      warningEmail(owed, 2, { amountOre: 43_200, monthly: true }, seller, {
+        test: false,
+        day: '2027-04-08',
+      }),
+    ),
 } satisfies Record<string, () => Promise<Email>>

@@ -30,8 +30,23 @@ const localBilling: Pick<PluginConfig, 'config' | 'auxiliaryWorkers'> = hasDevVa
       auxiliaryWorkers: [
         {
           configPath: '../../apps/billing/wrangler.jsonc',
-          // Local only, like the binding: the fake card provider, and a secret for its links.
-          config: { vars: { GATEWAY: 'fake', LINK_SECRET: 'local-link-secret' } },
+          // Local only, like the binding: the fake card provider for the card page and for
+          // charges, a secret for its links, and an invented seller, without which billing asks
+          // for no money.
+          config: {
+            vars: {
+              GATEWAY: 'fake',
+              DAILY_CHARGE: 'fake',
+              LINK_SECRET: 'local-link-secret',
+              SELLER: JSON.stringify({
+                name: 'Test ApS',
+                address: 'Testgade 1',
+                cvr: '00000000',
+                email: 'hi@example.com',
+                website: 'example.com',
+              }),
+            },
+          },
         },
       ],
     }

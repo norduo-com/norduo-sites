@@ -31,8 +31,10 @@ export function Plans({ view }: { view: SubscriptionView }) {
           <h2 id="plans-heading">{text('title')}</h2>
           <p className="text-sm text-vs-muted">{text('intro')}</p>
         </div>
-        <span className={`vs-badge ${statusTones[view.state]}`}>
-          {t(`subscription.status.${view.state}`, { n: view.failedTries })}
+        <span className={`vs-badge ${view.pending ? 'vs-badge-info' : statusTones[view.state]}`}>
+          {t(`subscription.status.${view.pending ? 'pending' : view.state}`, {
+            n: view.failedTries,
+          })}
         </span>
       </div>
 

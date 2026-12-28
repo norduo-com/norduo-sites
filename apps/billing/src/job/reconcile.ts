@@ -123,7 +123,7 @@ async function releaseRefused(job: Job, charge: Charge, orderId: string, state: 
     ),
     job.db
       .update(charges)
-      .set({ status: 'failed' })
+      .set({ status: 'failed', retry: null })
       .where(
         and(
           eq(charges.id, charge.id),

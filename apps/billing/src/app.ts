@@ -1,14 +1,18 @@
-import { and, eq } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm'
 import { drizzle, type DrizzleD1Database } from 'drizzle-orm/d1'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { releaseAbandoned } from './card'
 import { makeLink } from './card-link'
-import { clients, clientUsers, subscriptions } from './db/schema'
+import { inCopenhagen } from './dates'
+import { charges, clients, clientUsers, paymentMethods, subscriptions } from './db/schema'
 import type { Env } from './env'
 import { gatewayFor } from './gateway'
-import { subscriptionView } from './view'
+import { emptySummary } from './job/context'
+import { mayCharge, outsideFrom } from './job/daily'
+import { retryNow } from './job/retry'
+import { isPending, needsAttention, stateOf, subscriptionView } from './view'
 
 export type { Env } from './env'
 
@@ -45,9 +49,36 @@ async function userOf(db: DrizzleD1Database, site: string, address: string | und
  */
 export const app = new Hono<{ Bindings: Env }>()
 
+/** Whether the client's menu shows its red dot, without working out the whole subscription. */
+async function attentionOf(db: DrizzleD1Database, clientId: number): Promise<boolean> {
+  const [subscription] = await db
+    .select()
+    .from(subscriptions)
+    .where(eq(subscriptions.clientId, clientId))
+  if (!subscription) return false
+  const [cards, unpaid] = await db.batch([
+    db
+      .select({ id: paymentMethods.id })
+      .from(paymentMethods)
+      .where(and(eq(paymentMethods.clientId, clientId), isNull(paymentMethods.removedAt))),
+    // The same charge the screen calls owed.
+    db
+      .select({ status: charges.status, tryStartedAt: charges.tryStartedAt })
+      .from(charges)
+      .where(and(eq(charges.clientId, clientId), inArray(charges.status, ['failed', 'pending'])))
+      .orderBy(desc(charges.periodStart))
+      .limit(1),
+  ])
+  const failing = subscription.failedSince !== null
+  return needsAttention(stateOf(subscription, cards.length > 0), {
+    failing,
+    pending: failing && unpaid.some(isPending),
+  })
+}
+
 /**
  * Records that a user was in Vefstjórn just now, which also accepts their invite, and answers
- * with their role.
+ * with their role, and for an administrator whether the subscription needs them.
  */
 app.post('/sites/:site/seen', async (c) => {
   const db = drizzle(c.env.DB)
@@ -57,7 +88,36 @@ app.post('/sites/:site/seen', async (c) => {
     .update(clientUsers)
     .set({ lastSeenAt: new Date().toISOString(), status: 'active' })
     .where(eq(clientUsers.id, found.user.id))
-  return c.json({ role: found.user.role })
+  return c.json({
+    role: found.user.role,
+    attention: found.user.role === 'admin' && (await attentionOf(db, found.client.id)),
+  })
+})
+
+/**
+ * "Reyna greiðslu aftur": charges what is owed now. Administrators only. The invoice and the
+ * receipt follow with the next daily run, as for a payment on the card page.
+ */
+app.post('/sites/:site/retry', async (c) => {
+  const db = drizzle(c.env.DB)
+  const found = await userOf(db, c.req.param('site'), c.req.header(USER_HEADER))
+  if (found?.user.role !== 'admin') return c.json({ error: 'Forbidden' }, 403)
+  // Money is asked for only while the daily job is on, as for the webhook: a payment the bank
+  // decides later is followed up, and gets its invoice and receipt, only then.
+  const outside = mayCharge(c.env) ? outsideFrom(c.env) : null
+  if (!outside || Array.isArray(outside)) return c.json({ error: 'Unavailable' }, 503)
+  const result = await retryNow(
+    {
+      db,
+      day: inCopenhagen(new Date()).day,
+      now: () => new Date(),
+      charges: outside.charges,
+      summary: emptySummary(false),
+    },
+    found.client.id,
+    found.user.email,
+  )
+  return c.json({ result })
 })
 
 /** The subscription as Vefstjórn shows it. Administrators only. */

@@ -8,6 +8,8 @@ export interface MenuItem {
   label: string
   icon: IconName
   current: boolean
+  /** Why the screen needs the user, after its name: marks the item and the menu button. */
+  alert?: string
 }
 
 /**
@@ -40,6 +42,10 @@ export function Shell({
     setOpen(false)
   }
   const brand = logo ? <img src={logo} alt={siteName} /> : <span>{siteName}</span>
+  const alerted = items.find((item) => item.alert)
+  const openLabel = alerted
+    ? `${t('nav.open')}, ${alerted.label.toLocaleLowerCase('is')} ${alerted.alert ?? ''}`
+    : t('nav.open')
 
   useEffect(() => {
     if (!open) return
@@ -71,7 +77,7 @@ export function Shell({
             ref={opener}
             type="button"
             className="vs-menu-btn"
-            aria-label={t('nav.open')}
+            aria-label={openLabel}
             aria-expanded={open}
             aria-controls={menu}
             onClick={() => {
@@ -79,6 +85,7 @@ export function Shell({
             }}
           >
             <Icon name="menu" size={24} />
+            {alerted && <span aria-hidden="true" className="vs-topdot" />}
           </button>
         </div>
       </header>
@@ -105,12 +112,18 @@ export function Shell({
               key={item.href}
               href={item.href}
               aria-current={item.current ? 'page' : undefined}
+              aria-label={item.alert ? `${item.label}, ${item.alert}` : undefined}
               onClick={close}
               // Its turn in the menu's staggered entrance.
               style={{ '--i': i } as CSSProperties}
             >
               <Icon name={item.icon} />
               {item.label}
+              {item.alert && (
+                <span aria-hidden="true" className="vs-navdot">
+                  !
+                </span>
+              )}
             </a>
           ))}
         </nav>

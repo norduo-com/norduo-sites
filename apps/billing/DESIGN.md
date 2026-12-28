@@ -2,7 +2,7 @@
 
 How Norduo's own surfaces look: the super admin (admin.norduo.com), the card page and terms page (pay.norduo.com), the billing emails and the invoice PDF. Written from the private prototype and email designs (both kept outside this repo).
 
-- **Built so far:** the card page and the terms page ([#202](https://github.com/norduo-com/norduo-sites/issues/202), `src/pay`), and the receipt email and the invoice PDF ([#204](https://github.com/norduo-com/norduo-sites/issues/204), `src/documents`), against a fake card provider, and the super admin's overview and client page, read only (`apps/super-admin`, [#210](https://github.com/norduo-com/norduo-sites/issues/210)). The super admin follows the states page the owner approved in [#221](https://github.com/norduo-com/norduo-sites/issues/221), which wins over the prototype; its tabs are Yfirlit, Reikningar, Velta og PMV, Skilmálar and Kerfið. The other emails are not built yet; the billing Worker in this folder also answers Vefstjórn's subscription screen ([#201](https://github.com/norduo-com/norduo-sites/issues/201)).
+- **Built so far:** the card page and the terms page ([#202](https://github.com/norduo-com/norduo-sites/issues/202), `src/pay`), the receipt email and the invoice PDF ([#204](https://github.com/norduo-com/norduo-sites/issues/204), `src/documents`), and the payment-failed and final-warning emails ([#206](https://github.com/norduo-com/norduo-sites/issues/206)), against a fake card provider, and the super admin's overview and client page, read only (`apps/super-admin`, [#210](https://github.com/norduo-com/norduo-sites/issues/210)). The super admin follows the states page the owner approved in [#221](https://github.com/norduo-com/norduo-sites/issues/221), which wins over the prototype; its tabs are Yfirlit, Reikningar, Velta og PMV, Skilmálar and Kerfið. The other emails are not built yet; the billing Worker in this folder also answers Vefstjórn's subscription screen ([#201](https://github.com/norduo-com/norduo-sites/issues/201)).
 - **The prototype is normative for the look; the [billing PRD](https://github.com/norduo-com/norduo-sites/issues/194) is normative for behaviour.** Where they disagree, see [Known differences](#known-differences).
 - The client's side of billing is Vefstjórn › Áskrift, specified in [`packages/cms/DESIGN.md`](../../packages/cms/DESIGN.md). It wears the site's colours, not these.
 - The invite email is the exception below: it wears the site's brand.
@@ -308,14 +308,27 @@ Card page, built from the approved states ([#221](https://github.com/norduo-com/
 
 Receipt and invoice PDF, built from the approved designs ([#204](https://github.com/norduo-com/norduo-sites/issues/204)):
 
-| Design                                              | Build                                                                                                                                       |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| The third box on the PDF is a transaction number    | "Tilvísun", the provider's order id: the only reference the PRD keeps. A long one takes two lines                                           |
-| "Sækja reikning" downloads the invoice              | Opens Vefstjórn › Áskrift, where downloads arrive with [#209](https://github.com/norduo-com/norduo-sites/issues/209). The PDF is attached   |
-| The client's site is named, with links to Vefstjórn | Only when billing knows the site's address (`clients.domain`, which nothing sets yet): otherwise no site name and no links                  |
-| "Next payment" is always there                      | Left out while the client is paused, cancelled or without a card                                                                            |
-| Blurred glows on the PDF                            | The same gradients without the blur                                                                                                         |
-| Not drawn                                           | A total of 0 says nothing was charged. The footer's company lines come from the `SELLER` setting; the VAT note and tagline are the design's |
+| Design                                              | Build                                                                                                                                     |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| The third box on the PDF is a transaction number    | "Tilvísun", the provider's order id: the only reference the PRD keeps. A long one takes two lines                                         |
+| "Sækja reikning" downloads the invoice              | Opens Vefstjórn › Áskrift, where downloads arrive with [#209](https://github.com/norduo-com/norduo-sites/issues/209). The PDF is attached |
+| The client's site is named, with links to Vefstjórn | Only when billing knows the site's address (`clients.domain`, which nothing sets yet): otherwise no site name and no links                |
+| "Next payment" is always there                      | Left out while the client is paused, cancelled or without a card                                                                          |
+| Blurred glows on the PDF                            | The same gradients without the blur                                                                                                       |
+
+Failed payments, built from the approved designs ([#206](https://github.com/norduo-com/norduo-sites/issues/206)):
+
+| Design                                         | Build                                                                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Emails name the site and greet by first name   | Without `clients.domain`: "vefurinn" and no button. Without a contact name: no greeting by name                                             |
+| A card declined the payment                    | With no card on file: "Greiðslan tókst ekki" and that no card is registered                                                                 |
+| "Reynum aftur" with two dates                  | After the second try one date; after the third, that the automatic tries are over                                                           |
+| Final warning: two days left                   | Sent late, it counts what is left ("1 dag"); none goes on the day of the lock or after                                                      |
+| Final warning: visitors see the client's name  | "fyrirtækisins": billing can't inflect a name                                                                                               |
+| Final warning: reopening costs both months     | A 6 or 12 month period: the unpaid period. Left out when the subscription is cancelled                                                      |
+| Yfirlit banner and "Greiða og opna" on Áskrift | Not built: the banner is not in the ticket, and reopening is [#207](https://github.com/norduo-com/norduo-sites/issues/207)                  |
+| (no state drawn) a retry that got no answer    | A general line under the button, and the screen loads again                                                                                 |
+| Not drawn                                      | A total of 0 says nothing was charged. The footer's company lines come from the `SELLER` setting; the VAT note and tagline are the design's |
 
 Prototype and PRD:
 

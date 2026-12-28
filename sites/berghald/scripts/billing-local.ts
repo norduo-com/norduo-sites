@@ -30,16 +30,21 @@ function migrateBilling(persistTo: string) {
   wrangler(persistTo, 'migrations', 'apply', 'norduo-billing')
 }
 
-/** Replaces everything in that database with `state`, dated around today. */
-export function seedBilling(persistTo: string, state: SeedState) {
+/** Runs SQL on that database. */
+export function billingSql(persistTo: string, sql: string) {
   const dir = mkdtempSync(join(tmpdir(), 'billing-seed-'))
   const file = join(dir, 'seed.sql')
   try {
-    writeFileSync(file, seedSql(state, cms.site.id, new Date().toISOString().slice(0, 10)))
+    writeFileSync(file, sql)
     wrangler(persistTo, 'execute', 'norduo-billing', '--file', file)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+}
+
+/** Replaces everything in that database with `state`, dated around today. */
+export function seedBilling(persistTo: string, state: SeedState) {
+  billingSql(persistTo, seedSql(state, cms.site.id, new Date().toISOString().slice(0, 10)))
 }
 
 // The resolved path, or a checkout reached through a symlink would seed nothing and say nothing.

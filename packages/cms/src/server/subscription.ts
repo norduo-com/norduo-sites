@@ -1,7 +1,7 @@
 import type { Hono } from 'hono'
 
 import type { CmsConfig } from '../define'
-import type { SubscriptionView, UserRole } from '../subscription'
+import type { RetryResult, SubscriptionView, UserRole } from '../subscription'
 import type { CmsBindings } from './bindings'
 import { runMode } from './run-mode'
 
@@ -17,12 +17,21 @@ declare module 'hono' {
 export const DEV_USER = 'admin@example.com'
 
 const BILLING_TIMEOUT_MS = 5_000
+/** A retry waits on the payment provider, so it gets longer than a read. */
+const RETRY_TIMEOUT_MS = 30_000
 
 /** Where the dev server serves billing's card page (`createDevPayRoute`). */
 export const DEV_PAY_PATH = '/__dev/pay'
 
 /** A call to billing about this site, in the signed-in user's name. */
-function askBilling(billing: Fetcher, path: string, email: string, method = 'GET', body?: unknown) {
+function askBilling(
+  billing: Fetcher,
+  path: string,
+  email: string,
+  method = 'GET',
+  body?: unknown,
+  timeout = BILLING_TIMEOUT_MS,
+) {
   // The host is never resolved: a service binding goes straight to the billing Worker.
   return billing.fetch(`https://billing${path}`, {
     method,
@@ -31,7 +40,7 @@ function askBilling(billing: Fetcher, path: string, email: string, method = 'GET
       ...(body === undefined ? {} : { 'content-type': 'application/json' }),
     },
     body: body === undefined ? undefined : JSON.stringify(body),
-    signal: AbortSignal.timeout(BILLING_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeout),
   })
 }
 
@@ -56,17 +65,19 @@ export function mountSubscription(
   app.get('/admin/session', async (c) => {
     const billing = c.env.BILLING
     const email = c.get('userEmail')
-    let role: UserRole | null = null
+    let seen: { role: UserRole | null; attention?: boolean } = { role: null }
     if (billing && email) {
       try {
         const res = await askBilling(billing, `/sites/${site}/seen`, email, 'POST')
         if (!res.ok) throw new Error(`seen: HTTP ${String(res.status)}`)
-        role = (await res.json<{ role: UserRole | null }>()).role
+        seen = await res.json()
       } catch (error) {
         failed(error)
       }
     }
-    return c.json({ subscription: config.subscription === true && role === 'admin' })
+    const subscription = config.subscription === true && seen.role === 'admin'
+    // `attention` is the menu's red dot.
+    return c.json({ subscription, attention: subscription && seen.attention === true })
   })
 
   app.get('/admin/subscription', async (c) => {
@@ -79,6 +90,34 @@ export function mountSubscription(
       if (res.status === 404) return c.json({ error: 'Not found' }, 404)
       if (!res.ok) throw new Error(`billing: HTTP ${String(res.status)}`)
       return c.json(await res.json<SubscriptionView>())
+    } catch (error) {
+      failed(error)
+      return c.json({ error: 'billingUnavailable' }, 502)
+    }
+  })
+
+  /**
+   * "Reyna greiðslu aftur": billing charges what is owed. It moves money, so it takes JSON only:
+   * a form on another site can't send that, and a script there is stopped by the preflight.
+   */
+  app.post('/admin/subscription/retry', async (c) => {
+    const billing = c.env.BILLING
+    if (!config.subscription || !billing) return c.json({ error: 'Not found' }, 404)
+    if (!c.req.header('content-type')?.startsWith('application/json')) {
+      return c.json({ error: 'Bad request' }, 400)
+    }
+    try {
+      const res = await askBilling(
+        billing,
+        `/sites/${site}/retry`,
+        c.get('userEmail'),
+        'POST',
+        undefined,
+        RETRY_TIMEOUT_MS,
+      )
+      if (res.status === 403) return c.json({ error: 'Forbidden' }, 403)
+      if (!res.ok) throw new Error(`retry: HTTP ${String(res.status)}`)
+      return c.json(await res.json<{ result: RetryResult }>())
     } catch (error) {
       failed(error)
       return c.json({ error: 'billingUnavailable' }, 502)

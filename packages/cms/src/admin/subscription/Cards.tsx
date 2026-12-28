@@ -1,17 +1,53 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { SubscriptionView } from '../../subscription'
+import type { RetryResult, SubscriptionView } from '../../subscription'
 import type { AdminApi } from '../api'
 import { Icon } from '../Icon'
 import { Spinner } from '../Spinner'
 import { day, expiry } from './format'
 
-/** The cards on file, main one first, the consent behind them, and a way to add one. */
-export function Cards({ view, api }: { view: SubscriptionView; api: AdminApi }) {
+/** What is said under the button; a paid or pending retry is told by the screen itself. */
+const refusals: Partial<Record<RetryResult, string>> = {
+  declined: 'declined',
+  unavailable: 'retryFailed',
+  tooMany: 'retryLimit',
+}
+
+/**
+ * The cards on file, main one first, the consent behind them, and a way to add one. While a
+ * payment is owed, also the button that charges it again.
+ */
+export function Cards({
+  view,
+  api,
+  onRetried,
+}: {
+  view: SubscriptionView
+  api: AdminApi
+  /** A retry has run; resolves once the screen shows what came of it. */
+  onRetried: (result: RetryResult) => Promise<void>
+}) {
   const { t } = useTranslation('vefstjorn')
   const [opening, setOpening] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [retrying, setRetrying] = useState(false)
+  const [outcome, setOutcome] = useState<RetryResult | null>(null)
+  // Not for a locked site: paying there has to open it again too, which is its own step.
+  const owing = view.dunning !== null && view.state !== 'locked' && view.cards.length > 0
+
+  const retry = async () => {
+    setRetrying(true)
+    setOutcome(null)
+    // A lost answer may still have charged the card, so the screen is loaded again either way.
+    const result = await api.retryPayment().then(
+      (answer) => answer.result,
+      () => 'unavailable' as const,
+    )
+    await onRetried(result)
+    setOutcome(result)
+    setRetrying(false)
+  }
 
   /** Asks billing for a link and goes to the card page, which comes back to this screen. */
   const add = () => {
@@ -86,6 +122,32 @@ export function Cards({ view, api }: { view: SubscriptionView; api: AdminApi }) 
         </div>
       )}
 
+      {owing && (
+        <button
+          type="button"
+          className="vs-btn vs-btn-lg w-full"
+          disabled={retrying || view.pending}
+          onClick={() => void retry()}
+        >
+          {retrying ? (
+            <>
+              <Spinner />
+              {text('retrying')}
+            </>
+          ) : (
+            <>
+              <Icon name="refresh" size={18} />
+              {text('retry')}
+            </>
+          )}
+        </button>
+      )}
+      {outcome && refusals[outcome] && (
+        <p role="alert" className="vs-error">
+          {text(refusals[outcome])}
+        </p>
+      )}
+
       {failed && (
         <p role="alert" className="vs-error">
           {text('addFailed')}
@@ -94,7 +156,7 @@ export function Cards({ view, api }: { view: SubscriptionView; api: AdminApi }) 
       <button
         type="button"
         className={`vs-btn vs-btn-lg w-full ${view.cards.length > 0 ? 'vs-btn-sec' : ''}`}
-        disabled={opening}
+        disabled={opening || retrying}
         onClick={add}
       >
         {opening ? (

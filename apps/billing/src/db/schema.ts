@@ -163,6 +163,14 @@ export interface ChargeAttempt {
   rejected?: true
 }
 
+/** One new round of payments on a failed charge. */
+export interface Retry {
+  /** Which of the automatic tries this is; null when the client asked for it, which counts as none. */
+  try: 2 | 3 | null
+  /** When it started. */
+  at: string
+}
+
 export const charges = sqliteTable(
   'charges',
   {
@@ -198,6 +206,11 @@ export const charges = sqliteTable(
     attempts: text('attempts', { mode: 'json' }).$type<ChargeAttempt[]>(),
     /** While a run of the daily job is collecting this charge, the time its claim lapses. */
     claimedUntil: text('claimed_until'),
+    /**
+     * Set while a failed charge is being tried again, and cleared when that try has its answer.
+     * A pending charge without it, on a failing subscription, is the card page's.
+     */
+    retry: text('retry', { mode: 'json' }).$type<Retry>(),
   },
   (t) => [index('charges_client').on(t.clientId, t.periodStart)],
 )

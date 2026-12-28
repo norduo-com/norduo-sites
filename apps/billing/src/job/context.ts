@@ -8,6 +8,8 @@ import type { Mailer } from '../mailer'
 export interface Summary {
   dryRun: boolean
   opened: number
+  /** Failed charges taken up again for their next try. */
+  retried: number
   paid: number
   refused: number
   waiting: number
@@ -17,6 +19,19 @@ export interface Summary {
   /** Steps that failed: they are tried again by the next run. */
   errors: number
 }
+
+export const emptySummary = (dryRun: boolean): Summary => ({
+  dryRun,
+  opened: 0,
+  retried: 0,
+  paid: 0,
+  refused: 0,
+  waiting: 0,
+  noCard: 0,
+  invoiced: 0,
+  emailed: 0,
+  errors: 0,
+})
 
 /** What every phase of the daily job works with. */
 export interface Job {

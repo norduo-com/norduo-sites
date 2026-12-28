@@ -1,7 +1,7 @@
 import { SEED_EDITOR, type SeedState } from '@norduo/billing/seed'
 import { expect, type Locator, type Page, type Route, test } from '@playwright/test'
 
-import { seedBilling } from '../scripts/billing-local'
+import { billingSql, seedBilling } from '../scripts/billing-local'
 
 /*
  * Áskrift in each of billing's demo states. The states are one local database that these tests
@@ -144,6 +144,71 @@ test('the menu has Áskrift for an administrator, not for an editor', async ({ p
   await expect(page.getByRole('alert')).toHaveText('Aðeins stjórnendur sjá áskriftina.')
   await expect(menu.getByRole('link', { name: 'Stillingar', exact: true })).toBeVisible()
   await expect(link).toHaveCount(0)
+})
+
+test.describe('a failed payment: trying again, and the red dot', () => {
+  const retryButton = (page: Page) =>
+    page.getByRole('button', { name: 'Reyna greiðslu aftur', exact: true })
+  const flagged = (page: Page) =>
+    page
+      .getByRole('navigation')
+      .getByRole('link', { name: 'Áskrift, þarfnast athygli', exact: true })
+
+  test('"Reyna greiðslu aftur" charges at once and clears the failure', async ({ page }) => {
+    await open(page, 'failed1')
+    await expect(flagged(page)).toBeVisible()
+
+    await retryButton(page).click()
+
+    await expect(
+      page.getByRole('status').filter({ hasText: /Greiðsla tókst. Kvittun kemur í tölvupósti./ }),
+    ).toBeVisible()
+    await expect(region(page, 'Greiðsluleið')).toContainText('Virk')
+    await expect(region(page, 'Hvað gerist næst')).toHaveCount(0)
+    await expect(retryButton(page)).toHaveCount(0)
+    // The dot goes without loading the page again.
+    await expect(flagged(page)).toHaveCount(0)
+  })
+
+  test('a refusal is said beside the button, and nothing changes', async ({ page }) => {
+    seedBilling(STATE, 'failed1')
+    billingSql(STATE, "update payment_methods set provider_id = provider_id || '_refused';")
+    await page.goto('/vefstjorn/subscription')
+
+    await retryButton(page).click()
+
+    await expect(region(page, 'Greiðslukort').getByRole('alert')).toContainText(
+      'Greiðslunni var hafnað og ekkert var tekið af kortinu.',
+    )
+    await expect(region(page, 'Greiðsluleið')).toContainText('Mistókst 1/3')
+    await expect(retryButton(page)).toBeEnabled()
+    await expect(flagged(page)).toBeVisible()
+  })
+
+  test('while the bank has the payment nothing more can be asked of it', async ({ page }) => {
+    seedBilling(STATE, 'failed1')
+    billingSql(STATE, "update charges set status = 'pending' where status = 'failed';")
+    await page.goto('/vefstjorn/subscription')
+
+    await expect(region(page, 'Greiðsla í vinnslu')).toContainText('Ekki greiða aftur')
+    await expect(retryButton(page)).toBeDisabled()
+    await expect(region(page, 'Hvað gerist næst')).toHaveCount(0)
+    await expect(flagged(page)).toHaveCount(0)
+  })
+
+  test('a missing card is flagged on every screen, and on a phone on the menu button', async ({
+    page,
+  }) => {
+    seedBilling(STATE, 'noCard')
+    await page.goto('/vefstjorn')
+    await expect(flagged(page)).toBeVisible()
+
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page
+      .getByRole('button', { name: 'Opna valmynd, áskrift þarfnast athygli', exact: true })
+      .click()
+    await expect(flagged(page)).toBeVisible()
+  })
 })
 
 /*

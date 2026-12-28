@@ -75,6 +75,19 @@ describe('the reconcile step', () => {
     expect(await charge()).toMatchObject({ status: 'failed' })
   })
 
+  // Nothing makes such a charge today. Left set, a later try on the card page would be taken for
+  // a retry of the job's, and paid twice.
+  it('leaves no retry behind on a charge it gives up as refused', async () => {
+    await left('refused')
+    await billing.d1
+      .prepare(`update charges set retry = '{"try":2,"at":"2027-03-10T06:00:00.000Z"}'`)
+      .run()
+    await billing.run()
+    expect(await billing.rows('select status, retry from charges')).toEqual([
+      { status: 'failed', retry: null },
+    ])
+  })
+
   it('leaves a charge that got another order while the old one was looked up', async () => {
     await left('refused')
     const lookUp = billing.charges.order.bind(billing.charges)

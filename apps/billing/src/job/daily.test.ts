@@ -406,13 +406,12 @@ describe('the cards', () => {
     expect(text).not.toContain('sama korti')
   })
 
-  it('all refusing leaves it owed from that day, with nothing tried again yet', async () => {
+  it('all refusing leaves it owed from that day, with nothing tried again before the 3rd', async () => {
     const client = await billing.client({ cards: ['card_a', 'card_b'] })
     billing.charges.outcomes.card_a = 'refused'
     billing.charges.outcomes.card_b = 'refused'
     expect(await billing.run()).toMatchObject({ refused: 1, invoiced: 0 })
-    // The retries on the 3rd and 7th day are #206's.
-    await billing.run('2027-03-13')
+    await billing.run('2027-03-12')
 
     expect(await charges()).toMatchObject([{ status: 'failed' }])
     expect(await subscription(client)).toMatchObject({
@@ -422,7 +421,8 @@ describe('the cards', () => {
     })
     expect([...billing.charges.orders.values()][0]?.payments).toHaveLength(2)
     expect(await invoices()).toEqual([])
-    expect(billing.mailer.sent).toEqual([])
+    // Only the word that it failed; what follows is in failed.test.ts.
+    expect(billing.mailer.sent).toHaveLength(1)
   })
 
   it('are each asked once when one before them was rejected outright', async () => {

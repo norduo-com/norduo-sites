@@ -62,12 +62,19 @@ test.describe('Áskrift behind Access', () => {
     }
 
     const admin = await accessHeaders(SEED_ADMIN)
-    expect(await get('session', admin)).toEqual({ status: 200, body: { subscription: true } })
+    // Nothing is owed here, so no red dot either.
+    expect(await get('session', admin)).toEqual({
+      status: 200,
+      body: { subscription: true, attention: false },
+    })
     expect((await get('subscription', admin)).status).toBe(200)
 
     // The stand-in that names a user on a dev server changes nothing here.
     const editor = { ...(await accessHeaders()), 'x-dev-user': SEED_ADMIN }
-    expect(await get('session', editor)).toEqual({ status: 200, body: { subscription: false } })
+    expect(await get('session', editor)).toEqual({
+      status: 200,
+      body: { subscription: false, attention: false },
+    })
     expect((await get('subscription', editor)).status).toBe(403)
   })
 })

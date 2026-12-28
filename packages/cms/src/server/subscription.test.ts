@@ -60,7 +60,7 @@ describe('GET /admin/session', () => {
     const billing = fakeBilling()
     expect(await ask('/admin/session', { ...dev, ...billing })).toEqual({
       status: 200,
-      body: { subscription: true },
+      body: { subscription: true, attention: false },
     })
     expect(billing.asked).toEqual([
       { method: 'POST', path: '/sites/demo/seen', email: 'admin@example.com' },
@@ -70,19 +70,35 @@ describe('GET /admin/session', () => {
   it('keeps it from an editor, who is still seen', async () => {
     const billing = fakeBilling()
     const res = await ask('/admin/session', { ...dev, ...billing }, as('editor@example.com'))
-    expect(res.body).toEqual({ subscription: false })
+    expect(res.body).toEqual({ subscription: false, attention: false })
     expect(billing.asked).toHaveLength(1)
   })
 
   it('records who was seen on a site without the screen, too', async () => {
     const billing = fakeBilling()
     const res = await ask('/admin/session', { ...dev, ...billing }, { config: unbilled })
-    expect(res.body).toEqual({ subscription: false })
+    expect(res.body).toEqual({ subscription: false, attention: false })
     expect(billing.asked).toHaveLength(1)
   })
 
   it('has no screen without the billing binding', async () => {
-    expect((await ask('/admin/session', dev)).body).toEqual({ subscription: false })
+    expect((await ask('/admin/session', dev)).body).toEqual({
+      subscription: false,
+      attention: false,
+    })
+  })
+
+  it('passes on that the subscription needs attention, only along with the screen', async () => {
+    const answer = () => Promise.resolve(Response.json({ role: 'admin', attention: true }))
+    const env = { ...dev, ...fakeBilling(answer) }
+    expect((await ask('/admin/session', env)).body).toEqual({
+      subscription: true,
+      attention: true,
+    })
+    expect((await ask('/admin/session', env, { config: unbilled })).body).toEqual({
+      subscription: false,
+      attention: false,
+    })
   })
 
   it('has no screen when billing fails', async () => {
@@ -92,7 +108,7 @@ describe('GET /admin/session', () => {
       () => Promise.resolve(new Response('oops', { status: 500 })),
     ]) {
       const res = await ask('/admin/session', { ...dev, ...fakeBilling(answer) })
-      expect(res).toEqual({ status: 200, body: { subscription: false } })
+      expect(res).toEqual({ status: 200, body: { subscription: false, attention: false } })
     }
     expect(warn).toHaveBeenCalledTimes(2)
   })
@@ -136,6 +152,65 @@ describe('GET /admin/subscription', () => {
       status: 502,
       body: { error: 'billingUnavailable' },
     })
+  })
+})
+
+describe('POST /admin/subscription/retry', () => {
+  const post = async (
+    env: object,
+    headers: Record<string, string> = {},
+    config: CmsConfig = billed,
+  ) => {
+    const res = await createCmsApi(config).request(
+      '/admin/subscription/retry',
+      {
+        method: 'POST',
+        headers: {
+          'x-dev-user': 'admin@example.com',
+          'content-type': 'application/json',
+          ...headers,
+        },
+        body: '{}',
+      },
+      env,
+    )
+    return { status: res.status, body: await res.json() }
+  }
+  const paid = () => Promise.resolve(Response.json({ result: 'paid' }))
+
+  it('asks billing to charge, in the signed-in user’s name', async () => {
+    const billing = fakeBilling(paid)
+    expect(await post({ ...dev, ...billing })).toEqual({ status: 200, body: { result: 'paid' } })
+    expect(billing.asked).toEqual([
+      { method: 'POST', path: '/sites/demo/retry', email: 'admin@example.com' },
+    ])
+  })
+
+  // What a form on another site can send must not reach billing.
+  it('takes JSON only', async () => {
+    const billing = fakeBilling(paid)
+    for (const type of ['text/plain', 'application/x-www-form-urlencoded']) {
+      expect((await post({ ...dev, ...billing }, { 'content-type': type })).status).toBe(400)
+    }
+    expect(billing.asked).toEqual([])
+  })
+
+  it("passes on billing's refusal and its failures", async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    for (const [answered, status] of [
+      [403, 403],
+      [503, 502],
+    ] as const) {
+      const answer = () => Promise.resolve(new Response('{}', { status: answered }))
+      expect((await post({ ...dev, ...fakeBilling(answer) })).status).toBe(status)
+    }
+  })
+
+  it('is not there without the binding or on a site without the screen', async () => {
+    expect((await post(dev)).status).toBe(404)
+    const billing = fakeBilling(paid)
+    expect((await post({ ...dev, ...billing }, {}, unbilled)).status).toBe(404)
+    expect(billing.asked).toEqual([])
   })
 })
 
