@@ -26,7 +26,19 @@ if git fetch --quiet origin main 2>/dev/null; then
       '' | refs/heads/main) ;;
       *) how=merge ;;
     esac
-    echo "This branch is $behind commits behind origin/main: git $how origin/main before building."
+    # A stacked branch has to stay on its base, so name the other remote branches that hold its
+    # first commit past main. History can't say which is the base once that one has moved on.
+    first=$(git rev-list --reverse --topo-order origin/main..HEAD 2>/dev/null | head -n 1)
+    shared=
+    if [ -n "$first" ]; then
+      shared=$(git for-each-ref --contains="$first" --format='%(refname:short)' refs/remotes/origin |
+        grep -vxF "origin/$branch" | paste -sd ' ' -)
+    fi
+    if [ -n "$shared" ]; then
+      echo "This branch is $behind commits behind origin/main, and has unmerged commits also on $shared. If it is stacked on one of those, stay on it; otherwise git $how origin/main before building."
+    else
+      echo "This branch is $behind commits behind origin/main: git $how origin/main before building."
+    fi
   fi
 fi
 # .dev.vars turns Access off and builds bundle it. A worktree without one gets the example's copy:
