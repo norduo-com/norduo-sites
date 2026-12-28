@@ -156,14 +156,21 @@ export const payScript = String.raw`(function () {
       clearTimeout(waiting)
     }
 
-    post('card/start', choice)
+    // The id of the hold this try took on the debt: null when the try is only a card check.
+    var hold = null
+
+    // What the page showed, so a debt given back meanwhile is not taken on a page that said it
+    // would not be.
+    post('card/start', { t: choice.t, consent: true, primary: choice.primary, paying: paying })
       .then(function (started) {
         if (started.status !== 200) {
           stop()
-          // The link ran out or was used, or there is nothing to pay any more: the page says which.
+          // The link ran out or was used, or what the page said would happen no longer holds (the
+          // debt was taken or given back meanwhile): load the page again, which says what is true.
           location.reload()
           return null
         }
+        hold = started.body.hold || null
         return field.confirm(started.body.session, {
           onBank: function () {
             // The bank's window waits for the person, not for us.
@@ -176,8 +183,18 @@ export const payScript = String.raw`(function () {
         if (!reply) return
         if (reply.status === 'invalid') {
           stop()
-          setBusy(false)
-          return
+          // Nothing was sent: give the debt back, so the corrected try takes it again. A try that
+          // took no hold has nothing to give back.
+          if (!hold) return setBusy(false)
+          return post('card/release', { t: config.link, hold: hold }).then(
+            function () {
+              setBusy(false)
+            },
+            function () {
+              // The debt could not be given back: load the page again to show what is true now.
+              location.reload()
+            },
+          )
         }
         if (reply.status === 'lost') {
           stop()

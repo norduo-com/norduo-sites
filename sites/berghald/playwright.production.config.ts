@@ -14,7 +14,9 @@ export default defineConfig({
   workers: 1,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
-  reporter: process.env.CI ? 'github' : 'list',
+  reporter: process.env.CI
+    ? [['github'], ['./scripts/retry-report.ts', { run: 'production smoke' }]]
+    : 'list',
   use: { baseURL: `http://localhost:${port}` },
   webServer: {
     command: `rm -rf ${state} && wrangler d1 migrations apply berghald --local --persist-to ${state} && pnpm billing:seed active ${state} && tsx e2e-production/serve.ts`,

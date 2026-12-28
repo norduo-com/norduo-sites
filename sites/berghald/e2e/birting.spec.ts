@@ -1,10 +1,9 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 
+import { expectSaved, saveButton, saveStatus, unique } from './admin'
+
 // Birting, the card with Drög/Birt, Forskoða, Vista and Eyða. These tests set their own widths.
 test.skip(({ isMobile }) => isMobile, 'sets its own window sizes')
-
-/** The local D1 persists between runs, so every item gets a name no other run uses. */
-const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
 
 const LAPTOP = { width: 1440, height: 900 }
 const TABLET = { width: 820, height: 1000 }
@@ -17,8 +16,7 @@ const heiti = (page: Page) =>
   page
     .getByRole('tabpanel', { name: 'Íslenska', exact: true })
     .getByRole('textbox', { name: 'Heiti', exact: true })
-/** Vista and Eyða by class: their names change while they work (Vistar…, Vistað, Eyði…). */
-const saveButton = (card: Locator) => card.locator('button.vs-save:not(.vs-save-delete)')
+/** Eyða by class, as saveButton is: its name changes while it works (Eyði…, Eytt). */
 const deleteButton = (card: Locator) => card.locator('button.vs-save-delete')
 const box = async (locator: Locator) => {
   const found = await locator.boundingBox()
@@ -30,8 +28,8 @@ const box = async (locator: Locator) => {
 async function savedProject(page: Page, name = unique('Birtingarverkefni')) {
   await page.goto('/vefstjorn/projects/_new')
   await heiti(page).fill(name)
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
   await expect(page).toHaveURL(/\/vefstjorn\/projects\/(?!_new)/)
   return name
 }
@@ -139,8 +137,8 @@ test('Óvistaðar breytingar shows from the first edit until the save, and moves
   await expect(marker).toBeVisible()
   expect(await box(card)).toEqual(before)
 
-  await card.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(card.getByRole('button', { name: 'Vistað', exact: true })).toBeVisible()
+  await saveButton(card).click()
+  await expectSaved(card)
   await expect(marker).toBeHidden()
 
   await card.getByRole('radio', { name: 'Birt', exact: true }).check()
@@ -228,38 +226,55 @@ test('a delete that fails says why and leaves the item', async ({ page }) => {
     .getByRole('alertdialog')
     .getByRole('button', { name: 'Já, eyða verkefni', exact: true })
     .click()
-  await expect(card.getByRole('status')).toHaveText('Ekki tókst að eyða. Reyndu aftur.')
+  await expect(saveStatus(card)).toHaveText('Ekki tókst að eyða. Reyndu aftur.')
   await expect(deleteButton(card)).toHaveAccessibleName('Eyða')
   await expect(page).toHaveURL(/\/vefstjorn\/projects\/(?!_new)/)
   await expect(page.locator('form.vs-editor')).toHaveJSProperty('inert', false)
 })
 
-test('opening another item while Eytt shows still takes the deleted one off the list', async ({
+test('Eyða deletes the item on screen, not one left while it was still saving', async ({
   page,
 }) => {
-  // Equipment lists its items beside the editor, so the list lives on after the editor goes.
   await page.setViewportSize(LAPTOP)
   const [first, second] = [unique('Hjólaskófla'), unique('Smágrafa')]
-  await page.goto('/vefstjorn/equipment')
   for (const name of [first, second]) {
-    await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
-    await page.getByRole('textbox', { name: 'Heiti', exact: true }).fill(name)
-    await saveButton(birting(page)).click()
-    await expect(page.getByRole('status')).toHaveText('Vistað')
+    const res = await page.request.post('/api/cms/admin/content/equipment', {
+      data: { data: { name } },
+    })
+    expect(res.status()).toBe(201)
   }
-  const item = (name: string) => page.getByRole('button', { name: new RegExp(name) })
-  await item(first).click()
+  await page.goto('/vefstjorn/equipment')
+  await page.getByRole('link', { name: first, exact: true }).click()
+
+  // Hold the first item's save until the second one is open.
+  let release: (() => void) | undefined
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/cms/admin/content/**', async (route) => {
+    if (route.request().method() !== 'PUT') return route.continue()
+    const response = await route.fetch()
+    await held
+    // The page that asked may be gone by now.
+    await route.fulfill({ response }).catch(() => undefined)
+  })
+  await heiti(page).fill(`${first} breytt`)
+  await saveButton(birting(page)).click()
+  await expect(saveButton(birting(page))).toHaveAttribute('data-state', 'saving')
+  await page.getByRole('main').getByRole('link', { name: 'Tæki', exact: true }).click()
+  await page.getByRole('link', { name: second, exact: true }).click()
+  await expect(heiti(page)).toHaveValue(second)
+  release?.()
+
   await deleteButton(birting(page)).click()
   const dialog = page.getByRole('alertdialog')
   // Each kind of item is asked about in its own words.
   await expect(dialog.getByRole('heading', { name: 'Eyða þessu tæki?', exact: true })).toBeVisible()
+  await expect(dialog).toContainText(second)
   await dialog.getByRole('button', { name: 'Já, eyða tæki', exact: true }).click()
-  await expect(deleteButton(birting(page))).toHaveAttribute('data-state', 'saved')
-  await item(second).click()
-  await expect(item(first)).toHaveCount(0)
-  await expect(item(second)).toBeVisible()
-  // The second item stays open: its editor is not replaced by the "pick an item" text.
-  await expect(page.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(second)
+  await expect(page).toHaveURL(/\/vefstjorn\/equipment$/)
+  await expect(page.getByRole('link', { name: `${first} breytt`, exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: second, exact: true })).toHaveCount(0)
 })
 
 test('a link clicked while Eytt shows is not overridden by a jump to the list', async ({
@@ -311,7 +326,7 @@ for (const [screen, size] of [
     const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
     const card = english.locator('.vs-birting')
     await expect(english.getByRole('status')).toHaveText('Hleður…')
-    await expect(card.locator('button.vs-save')).toBeDisabled()
+    await expect(saveButton(card)).toBeDisabled()
     await expect(help).toBeHidden()
     // Where the Icelandic card was, and it stays there once the texts are in.
     const before = await box(card)
@@ -345,8 +360,8 @@ test('Vista on the English tab is in the same card, and the tab stays after savi
 
   await heiti.fill('Birting test')
   await expect(card.getByText('Óvistaðar breytingar', { exact: true })).toBeVisible()
-  await card.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(card.getByRole('button', { name: 'Vistað', exact: true })).toBeVisible()
+  await saveButton(card).click()
+  await expectSaved(card)
   await expect(card.getByText('Óvistaðar breytingar', { exact: true })).toBeHidden()
   await expect(page.getByRole('tab', { name: 'Enska', exact: true })).toHaveAttribute(
     'aria-selected',

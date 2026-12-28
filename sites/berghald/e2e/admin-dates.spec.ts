@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test'
 
+import { saveButton } from './admin'
+
 // Chromium has no Icelandic date data, so these fail if the admin leaves dates to the browser.
 test('the latest edits are dated in Icelandic', async ({ page }) => {
   await page.goto('/vefstjorn')
@@ -17,6 +19,6 @@ test('a date is picked by day, Icelandic month and year', async ({ page }) => {
 
   // A date with a part missing is refused, so nothing is saved here.
   await date.getByRole('textbox', { name: 'Ár', exact: true }).fill('')
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
+  await saveButton(page).click()
   await expect(date.getByText('Ógilt gildi.', { exact: true })).toBeVisible()
 })

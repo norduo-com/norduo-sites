@@ -104,15 +104,15 @@ function SplitScreen({ api, name, collection, sub }: Props) {
   const { t } = useTranslation(['vefstjorn', 'cms'])
   const list = useCollection(api, name, collection)
   const { items, loadError, heading } = list
-  // A slug in the address (e.g. a link from Yfirlit) opens that item; "_new" a new one.
-  const [selected, setSelected] = useState<string | typeof NEW | null>(
-    sub === NEW_ITEM ? NEW : sub || null,
-  )
-  // Bumped when the editor should start fresh; saving a new item keeps the same editor.
-  const [session, setSession] = useState(0)
+  // The open item, and the number of its editor: bumped when the editor should start fresh,
+  // and kept when saving a new item. A slug in the address (e.g. a link from Yfirlit) opens that
+  // item; "_new" a new one.
+  const [{ selected, session }, setOpened] = useState<{
+    selected: string | typeof NEW | null
+    session: number
+  }>({ selected: sub === NEW_ITEM ? NEW : sub || null, session: 0 })
   const open = (target: string | typeof NEW) => {
-    setSelected(target)
-    setSession((n) => n + 1)
+    setOpened((now) => ({ selected: target, session: now.session + 1 }))
   }
   const drafts = collection.drafts === true
 
@@ -197,12 +197,19 @@ function SplitScreen({ api, name, collection, sub }: Props) {
                 doc={current}
                 onSaved={(saved) => {
                   list.saved(saved, current.slug)
-                  setSelected(saved.slug)
+                  // A save can outlast its editor. Moving the selection then would give the
+                  // editor now on screen the saved item's address, so its Eyða would delete
+                  // that item.
+                  setOpened((now) =>
+                    now.session === session ? { ...now, selected: saved.slug } : now,
+                  )
                 }}
                 onDeleted={() => {
                   list.setItems((all) => all?.filter((i) => i.slug !== current.slug) ?? null)
                   // Not if another item was opened meanwhile: this runs when the editor goes.
-                  setSelected((now) => (now === current.slug ? null : now))
+                  setOpened((now) =>
+                    now.selected === current.slug ? { ...now, selected: null } : now,
+                  )
                 }}
               />
             </>

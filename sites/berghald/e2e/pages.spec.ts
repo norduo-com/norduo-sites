@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { expectSaved, saveButton } from './admin'
 import { adminMenu } from './admin-menu'
 
 // Two tests edit the same home page, so the file runs one test at a time.
@@ -139,8 +140,8 @@ test('the home page header and SEO save and go straight to the public <head>', a
   await expect(preview).toContainText(lead)
   await expect(preview).toContainText('berghald.is')
 
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
 
   await page.goto('/')
   await expect(page).toHaveTitle(seoTitle)
@@ -159,8 +160,8 @@ test('home page blocks are added, reordered and removed, and the public page fol
   const formHeading = `Fáðu tilboð ${id}`
   const secondHeading = `Hleðslur ${id}`
   const save = async () => {
-    await page.getByRole('button', { name: 'Vista', exact: true }).click()
-    await expect(page.getByRole('status')).toHaveText('Vistað')
+    await saveButton(page).click()
+    await expectSaved(page)
   }
   const addBlock = async (type: string) => {
     await page

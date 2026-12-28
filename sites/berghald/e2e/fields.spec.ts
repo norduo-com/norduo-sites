@@ -1,5 +1,7 @@
 import { expect, type Locator, test } from '@playwright/test'
 
+import { expectSaved, saveButton } from './admin'
+
 /** Opens a month picker, steps to `year` with its arrows and picks the month. */
 async function pickMonth(period: Locator, end: 'Frá' | 'Til', year: number, month: string) {
   await period.getByRole('button', { name: new RegExp(`^${end} `) }).click()
@@ -27,11 +29,11 @@ test('a project saves services, work period and rich text, and gets a slug', asy
   const id = tag()
   const service = `Hellulögn ${id}`
   await page.goto('/vefstjorn/services')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(service)
   await page.getByRole('group', { name: 'Árstíðir', exact: true }).getByLabel('Sumar').check()
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
 
   const title = `Garður í Garðabæ ${id}`
   await page.goto('/vefstjorn/projects')
@@ -48,8 +50,8 @@ test('a project saves services, work period and rich text, and gets a slug', asy
   await body.press('ControlOrMeta+a')
   await page.getByRole('button', { name: 'Feitletrað', exact: true }).click()
 
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
   await expect(page.getByText(`gardur-i-gardabae-${id}`, { exact: true })).toBeVisible()
 
   // The new item gets its own address, so a reload opens it again: everything comes back.
@@ -69,7 +71,7 @@ test('Vefstjórn flags an end before the start, and an invalid email', async ({ 
   const period = page.getByRole('group', { name: 'Verktími', exact: true })
   await pickMonth(period, 'Frá', 2025, 'ágúst')
   await pickMonth(period, 'Til', 2025, 'maí')
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
+  await saveButton(page).click()
   await expect(
     period.getByText('Lok mega ekki vera á undan upphafi.', { exact: true }),
   ).toBeVisible()
@@ -78,11 +80,11 @@ test('Vefstjórn flags an end before the start, and an invalid email', async ({ 
   // An end alone is not a period either.
   await period.getByRole('button', { name: /^Frá / }).click()
   await period.getByRole('button', { name: 'Hreinsa', exact: true }).click()
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
+  await saveButton(page).click()
   await expect(period.getByText('Þennan reit þarf að fylla út.', { exact: true })).toBeVisible()
 
   await page.goto('/vefstjorn/settings')
   await page.getByLabel('Netfang').fill('berghald.is')
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
+  await saveButton(page).click()
   await expect(page.getByText(/^Sláðu inn gilt netfang/)).toBeVisible()
 })

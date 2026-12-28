@@ -1,7 +1,6 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 
-/** The local D1 persists between runs, so every name is one no other run uses. */
-const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
+import { expectSaved, saveButton, unique } from './admin'
 
 /** Uploads a small WebP master drawn in the browser, as Vefstjórn would. */
 async function uploadPhoto(page: Page, filename: string): Promise<string> {
@@ -41,7 +40,7 @@ test('a photo in an image() field cannot be deleted until it is replaced', async
   const filename = `${unique('krani')}.webp`
   const name = unique('Kranabíll')
   const id = await uploadPhoto(page, filename)
-  await createItem(page, 'equipment', { name, photo: { mediaId: id } })
+  const slug = await createItem(page, 'equipment', { name, photo: { mediaId: id } })
 
   await page.reload()
   const photo = card(page, filename)
@@ -51,7 +50,7 @@ test('a photo in an image() field cannot be deleted until it is replaced', async
   await expect(alert).toContainText('Ekki er hægt að eyða myndinni')
   await expect(alert.getByRole('link', { name: `Tæki: ${name}`, exact: true })).toHaveAttribute(
     'href',
-    '/vefstjorn/equipment',
+    `/vefstjorn/equipment/${slug}`,
   )
   await expect(photo.getByRole('button', { name: 'Já, eyða', exact: true })).toHaveCount(0)
 
@@ -109,7 +108,8 @@ test('alt text is saved once and the Án lýsingar filter follows it', async ({ 
   await expect(photo.getByText('19/125', { exact: true })).toBeVisible()
   // Screen readers get words rather than "19 slash 125".
   await expect(photo.getByLabel('Lýsing')).toHaveAccessibleDescription('Stafir notaðir: 19 af 125')
-  await photo.getByRole('button', { name: 'Vista lýsingu', exact: true }).click()
+  await expect(saveButton(photo)).toHaveAccessibleName('Vista lýsingu')
+  await saveButton(photo).click()
   // It has a description now, so it leaves this filter.
   await expect(card(page, filename)).toHaveCount(0)
 
@@ -121,12 +121,12 @@ test('alt text is saved once and the Án lýsingar filter follows it', async ({ 
   // Under a filter it stays in, the button says Vistað until the text is edited again.
   await filter.selectOption({ label: 'Ónotaðar' })
   const saved = card(page, filename)
-  const save = saved.locator('button.vs-save')
+  const save = saveButton(saved)
   const width = (await save.boundingBox())?.width
   await saved.getByLabel('Lýsing').fill('Hlaðinn veggur')
   await save.click()
   await expect(save).toHaveAccessibleName('Vistað')
-  await expect(saved.getByRole('status')).toHaveText('Vistað')
+  await expectSaved(saved)
   expect((await save.boundingBox())?.width).toBe(width)
   await saved.getByLabel('Lýsing').fill('Hlaðinn grjótveggur')
   await expect(save).toHaveAccessibleName('Vista lýsingu')
@@ -154,7 +154,7 @@ test('a description saved over the limit is shown whole and must be shortened to
 
   const photo = card(page, filename)
   const field = photo.getByLabel('Lýsing')
-  const save = photo.getByRole('button', { name: 'Vista lýsingu', exact: true })
+  const save = saveButton(photo)
   await expect(field).toHaveValue(long)
   await expect(photo.getByText('200/125', { exact: true })).toBeVisible()
   await expect(field).toHaveAttribute('aria-invalid', 'true')
@@ -175,7 +175,7 @@ test('a description saved over the limit is shown whole and must be shortened to
   await field.fill('Hlaðinn veggur')
   await expect(field).not.toHaveAttribute('aria-invalid')
   await save.click()
-  await expect(photo.getByRole('status')).toHaveText('Vistað')
+  await expectSaved(photo)
   expect(patches).toHaveLength(1)
 })
 
@@ -184,19 +184,20 @@ test('library photos open full size, can be stepped through and closed three way
 }) => {
   await page.goto('/vefstjorn/media')
   const prefix = unique('lightbox').replace(' ', '-')
-  const first = `${prefix}-a.webp`
-  const second = `${prefix}-b.webp`
-  await uploadPhoto(page, first)
-  await uploadPhoto(page, second)
+  await uploadPhoto(page, `${prefix}-a.webp`)
+  await uploadPhoto(page, `${prefix}-b.webp`)
   await page.reload()
   await page.getByLabel('Leita', { exact: true }).fill(prefix)
-  await expect(page.getByRole('listitem', { name: /lightbox/ })).toHaveCount(2)
+  const cards = page.getByRole('listitem', { name: /lightbox/ })
+  await expect(cards).toHaveCount(2)
+  // As listed, not as uploaded: newest is first, but upload times are whole seconds, so which
+  // of the two counts as newer depends on whether a second passed between them.
+  const open = (listed: Locator) =>
+    listed.getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true }).click()
 
   const viewer = page.getByRole('dialog', { name: 'Mynd í fullri stærð', exact: true })
   await expect(viewer).toHaveCount(0)
-  await card(page, first)
-    .getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true })
-    .click()
+  await open(cards.first())
   await expect(viewer).toBeVisible()
   await expect(viewer).toContainText('af 2')
   const shown = viewer.locator('img')
@@ -215,19 +216,15 @@ test('library photos open full size, can be stepped through and closed three way
   // Escape, the close button and a tap outside the photo each close it.
   await page.keyboard.press('Escape')
   await expect(viewer).toHaveCount(0)
-  await card(page, second)
-    .getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true })
-    .click()
+  await open(cards.last())
   await viewer.getByRole('button', { name: 'Loka mynd', exact: true }).click()
   await expect(viewer).toHaveCount(0)
-  await card(page, second)
-    .getByRole('button', { name: 'Skoða mynd í fullri stærð', exact: true })
-    .click()
+  await open(cards.last())
   await viewer.click({ position: { x: 5, y: 200 } })
   await expect(viewer).toHaveCount(0)
 
   // The card's own actions still work.
-  await expect(card(page, second).getByRole('button', { name: 'Eyða', exact: true })).toBeVisible()
+  await expect(cards.last().getByRole('button', { name: 'Eyða', exact: true })).toBeVisible()
 })
 
 test('editors open their photos full size and keep replace, remove and reorder', async ({

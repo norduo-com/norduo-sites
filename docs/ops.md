@@ -33,6 +33,10 @@ gh api --allow-escape-sequences repos/norduo-com/norduo-sites/actions/jobs/<id>/
 
 Then search the file for `##[error]` and `FAIL`.
 
+## Playwright browsers
+
+A local run that fails with `Executable doesn't exist` needs its browser: `pnpm --filter berghald exec playwright install chromium` (`webkit` for the `webkit` and `iphone` projects). All worktrees share one browser cache.
+
 ## Logs
 
 - **Why a request failed, after the fact:** Cloudflare dashboard → Workers & Pages → `berghald` → Logs. Observability is on, so every `console.warn` is kept, e.g. `media upload refused { route, error, status }`.
@@ -180,6 +184,23 @@ In step 4, see whether D1 write can be limited to one database. If it can't, eve
 `apps/billing/src/migrations.test.ts`, part of `pnpm check` and CI, fails when a billing migration says `DROP` or `DELETE`, in any case. Comments, strings, quoted names and a foreign key's `ON DELETE no action` or `restrict` don't count. drizzle-kit writes a `DROP TABLE` when it rebuilds a table to change a column, so read the SQL. It looks for those two words only: an `UPDATE`, `REPLACE INTO` or `INSERT OR REPLACE` that loses data passes. Other ways to lose data are not checked, and neither are `packages/cms` migrations.
 
 **To approve one** (owner only; an agent never does): read the migration, then add the approval line from the failed run to `apps/billing/approved-destructive-migrations.txt` on the PR's branch (GitHub's web editor will do). Or, from `apps/billing`: `shasum -a 256 migrations/<file>.sql >> approved-destructive-migrations.txt`. It covers that file's exact content, so any change needs a new line. Nothing stops a PR from adding the line itself until the ruleset requires code-owner review ([deploy guard](#deploy-guard), step 2).
+
+## Super admin
+
+`apps/super-admin` (admin.norduo.com) is local only, like billing.
+
+```sh
+pnpm --filter @norduo/super-admin dev        # or: dev many, dev empty
+pnpm --filter @norduo/super-admin test:e2e   # after pnpm build
+```
+
+Both run it in front of the built billing Worker with made-up clients in an in-memory database, signed in by a throwaway Access team (`scripts/local.ts`). The app reloads as you edit; after changing billing or the app's Worker, start the command again. The e2e server takes a port of its own for each checkout, or `E2E_PORT` plus 2.
+
+**Before it goes live** ([#226](https://github.com/norduo-com/norduo-sites/issues/226), owner, after billing's own steps above):
+
+1. Put an Access application over admin.norduo.com that allows only Norduo.
+2. Set `ACCESS_TEAM_DOMAIN` and that application's `ACCESS_AUD` as `vars` in `apps/billing/wrangler.jsonc`, and deploy billing. Without both, every admin route answers 503.
+3. Give `apps/super-admin` its route and a `deploy` script, and change the test in `worker/config.test.ts` that forbids them.
 
 ## Admin screenshots
 

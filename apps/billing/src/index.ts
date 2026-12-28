@@ -1,5 +1,6 @@
 import { WorkerEntrypoint } from 'cloudflare:workers'
 
+import { adminApp, type AdminEnv } from './admin/app'
 import { app } from './app'
 import type { Env } from './env'
 import { scheduledRun } from './job/daily'
@@ -16,7 +17,20 @@ export class Internal extends WorkerEntrypoint<Env> {
   }
 }
 
-/** The public entry: the card page, and nothing of Áskrift's. The Cron Trigger lands here too. */
+/**
+ * What a service binding with `entrypoint: "Admin"` reaches: the super admin's routes, behind
+ * Cloudflare Access. The default entry below has none of them.
+ */
+export class Admin extends WorkerEntrypoint<AdminEnv> {
+  override fetch(request: Request) {
+    return adminApp.fetch(request, this.env)
+  }
+}
+
+/**
+ * The public entry: the card page, and nothing of Áskrift's or the super admin's. The Cron
+ * Trigger lands here too.
+ */
 export default {
   fetch: payApp.fetch,
   async scheduled(controller, env) {

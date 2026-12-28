@@ -2,6 +2,7 @@ import { PDFDocument } from 'pdf-lib'
 import { describe, expect, it, vi } from 'vitest'
 
 import { testSeller } from '../test/job'
+import { Canvas } from './canvas'
 import type { InvoiceData } from './data'
 import { dkkExact, kronur, periodText, wholeMonth } from './format'
 import { invoicePdf } from './pdf'
@@ -30,7 +31,7 @@ const data: InvoiceData = {
     email: 'bokhald@example.com',
     domain: 'daemi.example',
   },
-  next: { date: '2027-05-01', total: 123_400 },
+  next: { date: '2027-05-01', total: 123_400, otherCard: null },
 }
 
 /** As little as an invoice can have: nothing paid, no card, no site and no next payment. */
@@ -122,6 +123,26 @@ describe('the invoice PDF', () => {
   it('is one A4 page, with or without the things it may lack', async () => {
     expect(await pages(data)).toBe(1)
     expect(await pages(bare)).toBe(1)
+  })
+
+  it('names the next payment’s card when it is not the one that paid', async () => {
+    const written = vi.spyOn(Canvas.prototype, 'text')
+    const words = async (invoice: InvoiceData) => {
+      written.mockClear()
+      await invoicePdf(invoice, testSeller)
+      return written.mock.calls.map(([text]) => text)
+    }
+    const next = { date: '2027-05-01', total: 123_400 }
+    const otherCard = { brand: 'Mastercard', last4: '1111' }
+
+    expect(await words(data)).toContain('1.234,00 DKK af sama korti')
+    // A backup paid, and so did nobody's on a free invoice: the primary is named.
+    for (const invoice of [data, { ...data, total: 0, card: null }]) {
+      expect(await words({ ...invoice, next: { ...next, otherCard } })).toContain(
+        '1.234,00 DKK af Mastercard •••• 1111',
+      )
+    }
+    written.mockRestore()
   })
 
   it('takes a second page rather than print over its footer', async () => {
