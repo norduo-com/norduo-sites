@@ -433,7 +433,7 @@ test.describe('adding a card', () => {
     // Another tab takes the debt after this page was drawn.
     const link = new URL(page.url()).searchParams.get('t')
     const taken = await page.request.post('/__dev/pay/card/start', {
-      data: { t: link, consent: true, primary: true },
+      data: { t: link, consent: true, primary: true, paying: true },
     })
     expect(((await taken.json()) as { charging: boolean }).charging).toBe(true)
 

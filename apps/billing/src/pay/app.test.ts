@@ -77,7 +77,7 @@ async function tryCard(
   number: string,
   { primary = true, consent = true }: { primary?: boolean; consent?: boolean } = {},
 ): Promise<Tried | { startStatus: number }> {
-  const start = await post('/card/start', { t, consent, primary })
+  const start = await post('/card/start', await startBody(t, primary, consent))
   if (start.status !== 200) return { startStatus: start.status }
   const { session } = await start.json<{ session: string }>()
   const answer = await confirm(session, number)
@@ -85,9 +85,18 @@ async function tryCard(
   return { complete: await complete.json(), completeStatus: complete.status }
 }
 
+/**
+ * What the page's script sends to start a try: the link, the consent and the primary box, and
+ * whether the page, as drawn now, says it will charge the card.
+ */
+async function startBody(t: string, primary = true, consent = true) {
+  const page = await (await pay(`/card?t=${t}`)).text()
+  return { t, consent, primary, paying: primary && page.includes('"chargeNow":true') }
+}
+
 /** What the page's script does first: asks to start a try, and gets the provider's session. */
 async function startTry(t: string, primary = true) {
-  const res = await post('/card/start', { t, consent: true, primary })
+  const res = await post('/card/start', await startBody(t, primary))
   expect(res.status).toBe(200)
   return await res.json<{ session: string; charging: boolean; hold: string | null }>()
 }
@@ -172,7 +181,7 @@ describe('the link', () => {
     expect(page).toContain('Hlekkurinn er útrunninn')
     expect(page).toContain(RETURN_TO)
     // The page that is open while it runs out can't start a try either.
-    expect((await post('/card/start', { t, consent: true, primary: true })).status).toBe(410)
+    expect((await post('/card/start', await startBody(t))).status).toBe(410)
   })
 
   it('has no page without a provider', async () => {
@@ -277,7 +286,7 @@ describe('saving a card', () => {
 
   it('asks for the bank, and a cancelled confirmation stores nothing', async () => {
     const t = await token()
-    const start = await post('/card/start', { t, consent: true, primary: true })
+    const start = await post('/card/start', await startBody(t))
     const { session } = await start.json<{ session: string }>()
     expect((await confirm(session, '4000 0000 0000 3220')).body.status).toBe('challenge')
     const cancelled = await confirm(session, '4000 0000 0000 3220', { bank: 'cancel' })
@@ -303,7 +312,7 @@ describe('saving a card', () => {
   it('tells the card field what is wrong with what was typed', async () => {
     const t = await token()
     const { session } = await (
-      await post('/card/start', { t, consent: true, primary: true })
+      await post('/card/start', await startBody(t))
     ).json<{ session: string }>()
     expect((await confirm(session, '4242 4242 42')).body).toEqual({
       status: 'invalid',
@@ -332,7 +341,7 @@ describe('saving a card', () => {
     // An answer to another link's try is not accepted either.
     const other = await token()
     const { session } = await (
-      await post('/card/start', { t: other, consent: true, primary: true })
+      await post('/card/start', await startBody(other))
     ).json<{ session: string }>()
     const { body } = await confirm(session, GOOD_CARD)
     const res = await post('/card/complete', {
@@ -348,7 +357,7 @@ describe('saving a card', () => {
   it('stores a repeated answer once', async () => {
     const t = await token()
     const { session } = await (
-      await post('/card/start', { t, consent: true, primary: true })
+      await post('/card/start', await startBody(t))
     ).json<{ session: string }>()
     const { body } = await confirm(session, GOOD_CARD)
     const again = () =>
@@ -460,7 +469,7 @@ describe('money owed', () => {
   it('takes the debt once: a second try meanwhile is refused', async () => {
     await seed('failed1')
     const t = await token()
-    const first = await post('/card/start', { t, consent: true, primary: true })
+    const first = await post('/card/start', await startBody(t))
     expect(first.status).toBe(200)
     expect((await first.json<{ charging: boolean }>()).charging).toBe(true)
     expect(await one("select status from charges where id = 'prufa_charge_failed'")).toEqual({
@@ -469,11 +478,96 @@ describe('money owed', () => {
 
     // Another tab on a fresh link: the debt is with the bank, so no second charge.
     const t2 = await token()
-    const second = await post('/card/start', { t: t2, consent: true, primary: true })
+    const second = await post('/card/start', await startBody(t2))
     expect(second.status).toBe(200)
     expect((await second.json<{ charging: boolean }>()).charging).toBe(false)
     const page = await (await pay(`/card?t=${t2}`)).text()
     expect(page).toContain('Greiðsla á 500 DKK er þegar í vinnslu')
+  })
+
+  it('takes no money on a page that said none would be taken, and the retry pays', async () => {
+    await seed('failed1')
+    // Tab A holds the debt, and tab B is drawn meanwhile: its page says the amount is with the bank.
+    const a = await token()
+    const startedA = await startTry(a)
+    expect(startedA.charging).toBe(true)
+    const b = await token()
+    const drawnB = await startBody(b)
+    expect(drawnB.paying).toBe(false)
+
+    // Tab A is declined, which gives the debt back.
+    const answer = await confirm(startedA.session, '4000 0000 0000 0002')
+    const declined = await post('/card/complete', {
+      t: a,
+      handle: answer.body.handle,
+      consent: true,
+      primary: true,
+    })
+    expect((await declined.json<{ status: string }>()).status).toBe('retry')
+    expect(await one("select status from charges where id = 'prufa_charge_failed'")).toEqual({
+      status: 'failed',
+    })
+
+    // Tab B submits what its page showed: a card check. It would charge, so it is refused before
+    // anything is held or asked of the provider.
+    const stale = await post('/card/start', drawnB)
+    expect(stale.status).toBe(409)
+    expect(await stale.json()).toEqual({ error: 'changed' })
+    expect(
+      await one("select status, try_id from charges where id = 'prufa_charge_failed'"),
+    ).toEqual({
+      status: 'failed',
+      try_id: null,
+    })
+
+    // The page loads again with the pay wording, and the try that follows takes the debt.
+    const page = await (await pay(`/card?t=${b}`)).text()
+    expect(page).toContain('Vista kort og greiða 500 DKK')
+    const tried = (await tryCard(b, GOOD_CARD)) as Tried
+    expect(tried.complete.status).toBe('done')
+    expect(await one("select status from charges where id = 'prufa_charge_failed'")).toEqual({
+      status: 'succeeded',
+    })
+  })
+
+  it('does not hold a debt on a page that said it would pay, once another try has it', async () => {
+    await seed('failed1')
+    // Tab B is drawn while the debt is free: its page says the card will be charged.
+    const b = await token()
+    const drawnB = await startBody(b)
+    expect(drawnB.paying).toBe(true)
+
+    // Tab A takes the debt meanwhile.
+    const startedA = await startTry(await token())
+    expect(startedA.charging).toBe(true)
+    const held = await one("select status, try_id from charges where id = 'prufa_charge_failed'")
+
+    // Tab B would take no money now, but its page said it would pay: refused, and A's hold stays.
+    const stale = await post('/card/start', drawnB)
+    expect(stale.status).toBe(409)
+    expect(await stale.json()).toEqual({ error: 'changed' })
+    expect(
+      await one("select status, try_id from charges where id = 'prufa_charge_failed'"),
+    ).toEqual(held)
+    const page = await (await pay(`/card?t=${b}`)).text()
+    expect(page).toContain('Greiðsla á 500 DKK er þegar í vinnslu')
+  })
+
+  it('refuses a try that does not say what the page showed', async () => {
+    await seed('failed1')
+    const t = await token()
+    const { paying: _shown, ...without } = await startBody(t)
+    for (const body of [without, { ...without, paying: 'yes' }, { ...without, paying: null }]) {
+      const refused = await post('/card/start', body)
+      expect(refused.status).toBe(409)
+      expect(await refused.json()).toEqual({ error: 'changed' })
+    }
+    expect(
+      await one("select status, try_id from charges where id = 'prufa_charge_failed'"),
+    ).toEqual({
+      status: 'failed',
+      try_id: null,
+    })
   })
 
   it('shows a payment the bank has not answered, without storing the card', async () => {
@@ -501,7 +595,7 @@ describe('money owed', () => {
   it('frees a charge a try took and walked away from, once no link can finish it', async () => {
     await seed('failed1')
     const t = await token()
-    expect((await post('/card/start', { t, consent: true, primary: true })).status).toBe(200)
+    expect((await post('/card/start', await startBody(t))).status).toBe(200)
 
     // The first link can still finish the try: a second link leaves the charge alone.
     await token()
@@ -520,7 +614,7 @@ describe('money owed', () => {
   it('is not held by a link made after the try began', async () => {
     await seed('failed1')
     const first = await token()
-    expect((await post('/card/start', { t: first, consent: true, primary: true })).status).toBe(200)
+    expect((await post('/card/start', await startBody(first))).status).toBe(200)
 
     // A newer link, while the first can still finish the try: the hold stays.
     await token()
@@ -626,7 +720,7 @@ describe('money owed', () => {
   it('keeps the card primary that was charged, whatever the page sends when it finishes', async () => {
     await seed('failed1')
     const t = await token()
-    const start = await post('/card/start', { t, consent: true, primary: true })
+    const start = await post('/card/start', await startBody(t))
     const { session } = await start.json<{ session: string }>()
     const answer = await confirm(session, GOOD_CARD)
     const complete = await post('/card/complete', {

@@ -96,6 +96,13 @@ export type StartResult =
   /** `hold` names the try's hold on the owed charge, and is null when the try took none. */
   | { status: 'started'; session: string; charging: boolean; hold: string | null }
   | { status: 'unavailable' }
+  /** The page showed one thing and this try would do the other: nothing was taken or held. */
+  | { status: 'changed' }
+
+/** What the page showed when it sent the try: whether the card would be charged. */
+export interface Shown {
+  paying: boolean
+}
 
 /** A charge that no try holds: what `tryStartedAt` and `tryId` say once a hold is over. */
 const NO_HOLD = { tryStartedAt: null, tryId: null } as const
@@ -111,9 +118,14 @@ export async function startTry(
   ctx: CardContext,
   link: LinkPayload,
   choice: Choice,
+  shown: Shown,
 ): Promise<StartResult> {
   const due = dueOf(ctx)
   const charging = chargesNow(ctx) && willBePrimary(ctx, choice) && due.kind === 'owed'
+  // The page was drawn before the debt changed hands: what it said would happen is not what this
+  // try would do, in either direction. Nothing is held or sent; the page loads again and says
+  // what is true now. A client is never charged by a page that did not say so.
+  if (charging !== shown.paying) return { status: 'changed' }
   let charge: Charge | undefined
   const hold = charging ? crypto.randomUUID() : null
   if (charging) {

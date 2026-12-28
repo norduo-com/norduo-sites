@@ -1,7 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-/** The local D1 persists between runs, so every item gets a name no other run uses. */
-const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
+import { unique } from './admin'
 
 // Other tests save at the same time; one project (desktop) keeps the latest edits readable.
 test.skip(({ isMobile }) => isMobile, 'reads site-wide edits and counts')
