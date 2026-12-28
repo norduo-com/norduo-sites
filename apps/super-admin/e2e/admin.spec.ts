@@ -66,7 +66,9 @@ test.describe('overview', () => {
     await expect(table.getByRole('row')).toHaveCount(2)
 
     await search(page).fill('ekkert slíkt')
-    await expect(page.getByRole('status')).toContainText('Ekkert fannst fyrir „ekkert slíkt“.')
+    await expect(
+      page.getByRole('status').filter({ hasText: /Ekkert fannst fyrir „ekkert slíkt“\./ }),
+    ).toBeVisible()
     await button(page, 'Hreinsa leit og síu').click()
 
     await page
