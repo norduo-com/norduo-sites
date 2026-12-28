@@ -1,5 +1,5 @@
 import type { AmountLine, Payment, SubscriptionView } from '@norduo/cms/subscription'
-import { and, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, type SQL, sql } from 'drizzle-orm'
 import type { BatchItem } from 'drizzle-orm/batch'
 import type { DrizzleD1Database } from 'drizzle-orm/d1'
 
@@ -187,8 +187,12 @@ export interface Consent {
 
 const cardText = (card: SavedCard) => `${card.brand} •••• ${card.last4}`
 
-/** The discount and credit lines of a payment, used up by paying it. */
-function consumeLines(db: DrizzleD1Database, lines: readonly AmountLine[]): BatchItem<'sqlite'>[] {
+/** The discount and credit lines of a payment, used up by paying it, only while `when` holds. */
+export function consumeLines(
+  db: DrizzleD1Database,
+  lines: readonly AmountLine[],
+  when?: SQL,
+): BatchItem<'sqlite'>[] {
   const statements: BatchItem<'sqlite'>[] = []
   for (const line of lines) {
     if (line.kind === 'discount') {
@@ -196,7 +200,7 @@ function consumeLines(db: DrizzleD1Database, lines: readonly AmountLine[]): Batc
         db
           .update(discounts)
           .set({ paymentsUsed: sql`${discounts.paymentsUsed} + 1` })
-          .where(eq(discounts.id, line.id)),
+          .where(and(eq(discounts.id, line.id), when)),
       )
     } else if (line.kind === 'credit') {
       // A credit's line is negative: what it took off this payment.
@@ -204,7 +208,7 @@ function consumeLines(db: DrizzleD1Database, lines: readonly AmountLine[]): Batc
         db
           .update(credits)
           .set({ usedOre: sql`${credits.usedOre} - ${line.amount}` })
-          .where(eq(credits.id, line.id)),
+          .where(and(eq(credits.id, line.id), when)),
       )
     }
   }
