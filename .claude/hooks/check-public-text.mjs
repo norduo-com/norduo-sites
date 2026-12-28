@@ -25,7 +25,7 @@ const textFlags = {
 const switches = 'defw'
 // Words that can stand before a command's name.
 const prefixes = new Set(
-  'if then else elif while until do ! { time command exec env nohup'.split(' '),
+  'if then else elif while until do ! { time command builtin exec env nohup'.split(' '),
 )
 
 function withoutPrefixes(words) {
@@ -88,9 +88,14 @@ function problems(command, startFolder) {
       ? null
       : resolve(folder ?? '/', word.text)
 
+  const standardInput = (flag) =>
+    `${flag}: standard input isn't checked. Write the text to a file first.`
+
   function checkFile(flag, word) {
     const path = pathOf(word)
     if (!path) return `${flag}: the file's path can't be read from the command. Write it out.`
+    // Here these are the hook's own streams, not what `gh` will read.
+    if (/^\/(dev\/(stdin$|fd\/)|proc\/)/.test(path)) return standardInput(flag)
     const later = 'Write it in an earlier step, then post it.'
     if (written.has(path)) return `${flag}: the same command writes ${path}. ${later}`
     if (!existsSync(path)) return `${flag}: there is no file ${path} yet. ${later}`
@@ -102,11 +107,7 @@ function problems(command, startFolder) {
     const kind = textFlags[flag]
     if (kind === 'body')
       return `${flag}: inline text isn't checked. Write it to a file and post with --body-file <file>.`
-    if (kind === 'file') {
-      if (value?.text === '-')
-        return `${flag} -: standard input isn't checked. Write the text to a file first.`
-      return checkFile(flag, value)
-    }
+    if (kind === 'file') return value?.text === '-' ? standardInput(flag) : checkFile(flag, value)
     if (value?.text === '$()' && value.catOf) return checkFile(flag, value.catOf)
     if (!value || value.dynamic)
       return `${flag}: a variable or command can't be checked. Write the title itself, or "$(cat <file>)".`
@@ -122,7 +123,12 @@ function problems(command, startFolder) {
     else {
       const [program, ...args] = withoutPrefixes(item.words)
       const name = basename(program?.text ?? '')
-      if (name === 'cd') folder = args[0] && args[0].text !== '-' ? pathOf(args[0]) : null
+      // A change of folder that isn't one plain path leaves it unknown.
+      if (name === 'cd' || name === 'pushd') {
+        const [to, ...more] = args
+        folder = to && !more.length && !/^[-+]/.test(to.text) ? pathOf(to) : null
+      }
+      if (name === 'popd') folder = null
       if (name === 'gh') for (const text of postedText(args)) found.add(problem(text))
       for (const target of item.writes) written.add(pathOf(target))
       // What else writes a file: the destination of cp and mv, and all that tee and sed -i name.
