@@ -105,8 +105,10 @@ async function releaseRefused(job: Job, charge: Charge, orderId: string, state: 
   if (charge.tryStartedAt || orderId !== charge.providerOrderId) return false
   if (state.inFlight || !(state.closed || state.refused > 0)) return false
   const at = job.now().toISOString()
+  // The charge was read before the provider was asked: by now it may wait on another order.
   const unheld = sql`exists (select 1 from charges where id = ${charge.id} and status = 'pending'
-    and try_started_at is null and (claimed_until is null or claimed_until < ${at}))`
+    and provider_order_id = ${orderId} and try_started_at is null
+    and (claimed_until is null or claimed_until < ${at}))`
   await job.db.batch([
     appendAuditIf(
       job.db,
@@ -121,11 +123,12 @@ async function releaseRefused(job: Job, charge: Charge, orderId: string, state: 
     ),
     job.db
       .update(charges)
-      .set({ status: 'failed' })
+      .set({ status: 'failed', retry: null })
       .where(
         and(
           eq(charges.id, charge.id),
           eq(charges.status, 'pending'),
+          eq(charges.providerOrderId, orderId),
           isNull(charges.tryStartedAt),
           or(isNull(charges.claimedUntil), lt(charges.claimedUntil, at)),
         ),
@@ -182,17 +185,21 @@ async function reconcile(job: LiveJob, charge: Charge) {
     return
   }
 
-  if (!orders.some((o) => o.state.inFlight)) {
+  const own = orders.find((o) => o.id === charge.providerOrderId)
+  const waitedOn = orders.find((o) => o.state.inFlight)
+  if (!waitedOn) {
     // A try walked away from, with nothing taken and nothing on its way.
     if (charge.tryStartedAt) {
       await releaseAbandoned(job.db, charge.clientId, job.now())
       return
     }
-    const own = orders.find((o) => o.id === charge.providerOrderId)
     if (own && (await releaseRefused(job, charge, own.id, own.state))) return
   }
   job.summary.waiting += 1
-  reportStuck(job, charge)
+  // A card page try may be on a charge that failed long ago. One handed over to the provider has
+  // no start of its own left, so the order made for it dates it.
+  const began = charge.tryStartedAt ?? (waitedOn ?? own)?.state.createdAt
+  reportStuck(job, charge, began ?? charge.createdAt)
 }
 
 /**

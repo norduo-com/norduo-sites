@@ -155,9 +155,7 @@ export function Cards({
       )}
       <button
         type="button"
-        className={
-          view.cards.length > 0 ? 'vs-btn vs-btn-sec vs-btn-lg w-full' : 'vs-btn vs-btn-lg w-full'
-        }
+        className={`vs-btn vs-btn-lg w-full ${view.cards.length > 0 ? 'vs-btn-sec' : ''}`}
         disabled={opening || retrying}
         onClick={add}
       >

@@ -2,7 +2,15 @@ import { drizzle } from 'drizzle-orm/d1'
 import { type Context, Hono } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
-import { chargesNow, type Done, dueOf, finishTry, loadContext, startTry } from '../card'
+import {
+  chargesNow,
+  type Done,
+  dueOf,
+  finishTry,
+  loadContext,
+  releaseHold,
+  startTry,
+} from '../card'
 import { checkLink, type LinkCheck, type LinkPayload, sign, unsign } from '../card-link'
 import type { Env } from '../env'
 import { fakeRoutes } from '../fake-gateway'
@@ -175,14 +183,38 @@ payApp.post('/card/start', async (c) => {
   if (link.status !== 'ok') return refuse(c, link)
   if (body.consent !== true) return c.json({ error: 'consent' }, 400)
 
+  // What the page showed is part of the try: without it the try is refused.
+  if (typeof body.paying !== 'boolean') return c.json({ error: 'changed' }, 409)
+
   const db = drizzle(c.env.DB)
   const ctx = await loadContext(db, link.payload.clientId)
   if (!ctx) return c.json({ error: 'unavailable' }, 409)
-  const started = await startTry(db, gateway, ctx, link.payload, {
-    primary: body.primary !== false,
-  })
+  const started = await startTry(
+    db,
+    gateway,
+    ctx,
+    link.payload,
+    { primary: body.primary !== false },
+    { paying: body.paying },
+  )
+  if (started.status === 'changed') return c.json({ error: 'changed' }, 409)
   if (started.status !== 'started') return c.json({ error: 'unavailable' }, 409)
-  return c.json({ session: started.session, charging: started.charging })
+  return c.json({ session: started.session, charging: started.charging, hold: started.hold })
+})
+
+/**
+ * The card field turned the card down before sending it: the try's hold on the debt goes back.
+ * Only the try that took the hold knows its `hold`; with another or none, nothing is freed.
+ */
+payApp.post('/card/release', async (c) => {
+  const body = await readBody(c)
+  const state = await ready(c, text(body.t))
+  if (!state) return c.json({ error: 'unavailable' }, 503)
+  const { link } = state
+  if (link.status !== 'ok') return refuse(c, link)
+  const hold = text(body.hold)
+  if (hold) await releaseHold(drizzle(c.env.DB), link.payload.clientId, hold)
+  return c.json({ status: 'released' })
 })
 
 interface ResultToken {

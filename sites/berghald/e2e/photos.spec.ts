@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
+import { expectSaved, saveButton, unique } from './admin'
 
 /** EXIF with a GPS position, as a phone writes it: an APP1 segment. */
 function gpsExif(): Buffer {
@@ -59,7 +59,7 @@ test('a large JPEG uploads, shows at all four widths, and its GPS data is gone',
   const jpeg = await largeJpegWithGps(page)
   expect(jpeg.includes('Exif')).toBe(true)
 
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
   await page.getByLabel('Mynd', { exact: true }).setInputFiles({
     name: 'IMG_0001.JPG',
@@ -70,8 +70,8 @@ test('a large JPEG uploads, shows at all four widths, and its GPS data is gone',
   await expect(preview).toBeVisible()
   await expect.poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(480)
   await page.getByRole('radio', { name: 'Birt', exact: true }).check()
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
 
   await page.goto('/')
   const card = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name }) })
@@ -99,7 +99,7 @@ test('a large JPEG uploads, shows at all four widths, and its GPS data is gone',
 
 test('a photo nobody can read gets an Icelandic message', async ({ page }) => {
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   // Chromium can't decode HEIC, so this goes the raw path, and the Worker can't read it either.
   await page.getByLabel('Mynd', { exact: true }).setInputFiles({
     name: 'IMG_0002.HEIC',

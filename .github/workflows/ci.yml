@@ -77,10 +77,10 @@ jobs:
       # from the turbo cache. The e2e job does the same.
       - run: pnpm turbo run lint typecheck test build ${{ github.event_name == 'pull_request' && '--affected' || '' }}
       # `--affected` picks packages by their own files, not by a task's `inputs`, and the config
-      # tests read files elsewhere in the repo (turbo.json). So every PR runs them; turbo replays
-      # them from cache when nothing they read changed.
+      # and mockup-kit tests read files elsewhere in the repo (turbo.json). So every PR runs
+      # them; turbo replays them from cache when nothing they read changed.
       - if: github.event_name == 'pull_request'
-        run: pnpm turbo run test --filter=@norduo/config
+        run: pnpm turbo run test --filter=@norduo/config --filter=@norduo/mockup-kit
 
   e2e:
     name: End-to-end (Playwright)

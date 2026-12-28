@@ -64,10 +64,17 @@ export async function claim(job: Job, id: string): Promise<Charge | null> {
   return charge ?? null
 }
 
-/** Says so when a charge has waited on the provider for too long. */
-export function reportStuck(job: Job, charge: Charge) {
-  // A retry has waited since it was made, not since the charge was.
-  if (job.now().getTime() - Date.parse(charge.retry?.at ?? charge.createdAt) > STUCK_MS) {
+/**
+ * Says so when a charge has waited on the provider for too long, counting from `since`: the
+ * charge's own age for the job's, but when the try began for one tried later (a retry's, by
+ * default).
+ */
+export function reportStuck(
+  job: Job,
+  charge: Charge,
+  since = charge.retry?.at ?? charge.createdAt,
+) {
+  if (job.now().getTime() - Date.parse(since) > STUCK_MS) {
     job.summary.errors += 1
     console.error('daily-charge stuck', JSON.stringify({ charge: charge.id }))
   }
@@ -122,6 +129,7 @@ export async function settle(job: Job, charge: Charge, cardId: number | null, or
         paymentMethodId: cardId,
         claimedUntil: null,
         tryStartedAt: null,
+        tryId: null,
         retry: null,
         ...(orderId ? { providerOrderId: orderId } : {}),
       })

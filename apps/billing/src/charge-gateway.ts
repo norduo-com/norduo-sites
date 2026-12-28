@@ -22,6 +22,8 @@ export interface OrderState {
   reference: string | null
   /** The order's total in øre; null when it isn't in DKK. */
   amountOre: number | null
+  /** When the order was made, if the provider says. */
+  createdAt?: string
 }
 
 /**

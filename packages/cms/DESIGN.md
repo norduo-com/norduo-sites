@@ -112,7 +112,7 @@ Under forced colours (Windows contrast themes) the real checkboxes and radios sh
 
 Format them with `dates.ts` ("13. desember kl. 08:30") and pick them with `DateInput`. Never `Intl` or `<input type="date">`: many browsers have no Icelandic date data, and the native input follows the browser's own language.
 
-A `monthYearRange()` field is two pickers, "Frá" and "Til" (`MonthYearRangeInput`): a button showing "maí 2025" that opens a panel that floats over the page, as wide as its picker, with a soft shadow (the card behind it keeps its height; opening it scrolls it into view). It has a year with `left`/`right` icon arrows centred in round buttons, the twelve months as pills, "Hreinsa"). Keys: arrows, Home/End, Page up/down for the year, Enter picks, Esc closes. An end before the start shows `errors.range` and can't be saved.
+A `monthYearRange()` field is two pickers, "Frá" and "Til" (`MonthYearRangeInput`): a button showing "maí 2025" that opens a panel that floats over the page, as wide as its picker, with a soft shadow (the card behind it keeps its height; opening it scrolls it into view). It has a year with `left`/`right` icon arrows centred in round buttons, the twelve months as pills, "Hreinsa". Keys: arrows, Home/End, Page up/down for the year, Enter picks, Esc closes. An end before the start shows `errors.range` and can't be saved.
 
 ## Screens
 
@@ -156,6 +156,7 @@ A `monthYearRange()` field is two pickers, "Frá" and "Til" (`MonthYearRangeInpu
 
 - Buttons are 44px tall (`-lg` 52, `-sm` 36) and lift 1px on hover.
 - Every button that saves a form is a `SaveButton`, and never adds a "saved" line of its own: a successful save must move nothing. It says "Vistað" for three seconds (`SAVED_MS`), or until an edit, and is then "Vista" again. Its form says "Vistað" in a `role="status"` element that is `sr-only` unless it holds an error.
+- A panel, menu or picker floats over the page: it never changes the height of the card behind it, and is scrolled fully into view when it opens. A site's e2e spec checks the height with `openKeepingHeight` (`e2e/admin.ts`).
 - Inputs are at least 46px tall.
 - Radios and checkboxes stay real inputs, restyled, so keyboards and screen readers work as before.
 - Icons are in `Icon.tsx` and are decoration: the control carries the name.

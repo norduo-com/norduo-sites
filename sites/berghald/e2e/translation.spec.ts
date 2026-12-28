@@ -1,7 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 
-/** The local D1 persists between runs, so every item gets a name no other run uses. */
-const unique = (name: string) => `${name} ${crypto.randomUUID().slice(0, 8)}`
+import { expectSaved, saveButton, saveStatus, unique } from './admin'
 
 /**
  * Waits until the machine translation that follows a first save has landed, so a later English
@@ -23,11 +22,11 @@ async function waitForTranslation(page: Page, name: string) {
 test('saving Icelandic fills the English, which can be typed over by hand', async ({ page }) => {
   const name = unique('Kranabíll')
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Enska', exact: true })).toBeDisabled()
   await page.getByLabel('Heiti').fill(name)
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
 
   const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
   // The translation runs after the save; reopening the tab loads the latest.
@@ -46,8 +45,8 @@ test('saving Icelandic fills the English, which can be typed over by hand', asyn
   await expect(english.getByRole('button', { name: /Samþykkja/ })).toHaveCount(0)
 
   await english.getByRole('textbox', { name: 'Heiti', exact: true }).fill('Crane truck')
-  await english.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(english.getByRole('status')).toHaveText('Vistað')
+  await saveButton(english).click()
+  await expectSaved(english)
   await expect(english.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(
     'Crane truck',
   )
@@ -67,22 +66,20 @@ test('the English form has the Icelandic columns, and unsaved work in either lan
   // Wide enough for the form's second column.
   await page.setViewportSize({ width: 1800, height: 1000 })
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
 
   const icelandic = page.getByRole('tabpanel', { name: 'Íslenska', exact: true })
   const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
   const tab = (label: string) => page.getByRole('tab', { name: label, exact: true })
   const heiti = (panel: typeof english) =>
     panel.getByRole('textbox', { name: 'Heiti', exact: true })
-  // The save button says Vistað from a save until the next edit.
-  const save = (panel: typeof english) => panel.getByRole('button', { name: /^Vistað?$/ })
   /** Whether saving sits beside the first field (two columns) rather than below it. */
   const besideField = async (panel: typeof english) => {
     const field = await heiti(panel).boundingBox()
-    const button = await save(panel).boundingBox()
+    const button = await saveButton(panel).boundingBox()
     if (!field || !button) throw new Error('not visible')
     return button.x >= field.x + field.width
   }
@@ -103,12 +100,11 @@ test('the English form has the Icelandic columns, and unsaved work in either lan
 
   // Saving the English leaves the unsaved Icelandic as it is, and the stored Icelandic alone.
   await tab('Enska').click()
-  await save(english).click()
-  await expect(english.getByRole('status')).toHaveText('Vistað')
+  await saveButton(english).click()
+  await expectSaved(english)
   await tab('Íslenska').click()
   await expect(heiti(icelandic)).toHaveValue(`${name} breytt`)
   await page.reload()
-  await page.getByRole('button', { name: name, exact: false }).first().click()
   await expect(heiti(icelandic)).toHaveValue(name)
   await tab('Enska').click()
   await expect(heiti(english)).toHaveValue('Belt excavator')
@@ -119,10 +115,10 @@ test('English edits kept across a switch are not lost when saving Icelandic move
 }) => {
   const name = unique('Valtari')
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+  await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
   await page.getByLabel('Heiti').fill(name)
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
 
   const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
   const heiti = english.getByRole('textbox', { name: 'Heiti', exact: true })
@@ -143,13 +139,12 @@ test('English edits kept across a switch are not lost when saving Icelandic move
   expect(res.ok()).toBe(true)
 
   // The save is refused once, keeps the typed text and says why; the next one goes through.
-  await english.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(english.getByRole('status')).toContainText('Enska útgáfan breyttist á meðan')
+  await saveButton(english).click()
+  await expect(saveStatus(english)).toContainText('Enska útgáfan breyttist á meðan')
   await expect(heiti).toHaveValue('Roller')
   await expect(async () => {
-    // "Vistað" once a try has gone through, should the check below have timed out first.
-    await english.getByRole('button', { name: /^Vistað?$/ }).click()
-    await expect(english.getByRole('status')).toHaveText('Vistað', { timeout: 1500 })
+    await saveButton(english).click()
+    await expectSaved(english, { timeout: 1500 })
   }).toPass()
   await expect(heiti).toHaveValue('Roller')
 })
@@ -161,16 +156,16 @@ test('the English form has the search engine texts, and they save', async ({ pag
   await page.getByLabel('Heiti').fill(name)
   // A text with no Icelandic has no English either, so the Icelandic title comes first.
   await page.getByLabel('Titill', { exact: true }).fill('Garðverkefni')
-  await page.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('Vistað')
+  await saveButton(page).click()
+  await expectSaved(page)
 
   const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
   await waitForTranslation(page, name)
   const seo = english.getByRole('group', { name: 'Leitarvélar og deiling', exact: true })
   await expect(seo).toBeVisible()
   await seo.getByLabel('Titill', { exact: true }).fill('Garden project')
-  await english.getByRole('button', { name: 'Vista', exact: true }).click()
-  await expect(english.getByRole('status')).toHaveText('Vistað')
+  await saveButton(english).click()
+  await expectSaved(english)
 
   await page.getByRole('tab', { name: 'Íslenska', exact: true }).click()
   await page.getByRole('tab', { name: 'Enska', exact: true }).click()
@@ -186,7 +181,7 @@ test('a text still waiting for its translation says so', async ({ page }) => {
   expect(res.ok()).toBe(true)
 
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name, exact: false }).first().click()
+  await page.getByRole('link', { name, exact: true }).click()
   await page.getByRole('tab', { name: 'Enska', exact: true }).click()
   const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
   await expect(english.getByText('Bíður þýðingar', { exact: true })).toHaveCount(1)
@@ -203,7 +198,7 @@ test('a text whose translation failed says so', async ({ page }) => {
   expect(res.ok()).toBe(true)
 
   await page.goto('/vefstjorn/equipment')
-  await page.getByRole('button', { name, exact: false }).first().click()
+  await page.getByRole('link', { name, exact: true }).click()
   const english = page.getByRole('tabpanel', { name: 'Enska', exact: true })
   // The translation runs after the save; reopening the tab loads the latest.
   await expect(async () => {

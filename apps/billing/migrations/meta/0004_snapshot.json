@@ -1,8 +1,8 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "fe27b3fd-74d4-4937-9595-8125f47fdb65",
-  "prevId": "1ca8c47e-bb46-47bc-b580-b41ea591452a",
+  "id": "219fc786-ab96-41da-8578-58cc211e74d5",
+  "prevId": "4a0501c1-3153-4943-916e-2170e4f6fd28",
   "tables": {
     "audit_log": {
       "name": "audit_log",
@@ -220,6 +220,13 @@
         },
         "try_started_at": {
           "name": "try_started_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "try_id": {
+          "name": "try_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false,

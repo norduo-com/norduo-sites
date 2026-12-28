@@ -109,6 +109,8 @@ describe('Revolut', () => {
     }
     const read = (over: object) => provider([200, { ...order, ...over }]).charges.order('order-1')
     expect(await read({})).toMatchObject({ reference: 'ch_1', amountOre: 12_300 })
+    const made = '2027-03-09T06:00:00.000000Z'
+    expect(await read({ created_at: made })).toMatchObject({ createdAt: made })
     expect(await read({ type: 'refund' })).toMatchObject({ reference: null })
     expect(await read({ currency: 'EUR' })).toMatchObject({ amountOre: null })
   })

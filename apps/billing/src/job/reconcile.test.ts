@@ -75,11 +75,53 @@ describe('the reconcile step', () => {
     expect(await charge()).toMatchObject({ status: 'failed' })
   })
 
+  // Nothing makes such a charge today. Left set, a later try on the card page would be taken for
+  // a retry of the job's, and paid twice.
+  it('leaves no retry behind on a charge it gives up as refused', async () => {
+    await left('refused')
+    await billing.d1
+      .prepare(`update charges set retry = '{"try":2,"at":"2027-03-10T06:00:00.000Z"}'`)
+      .run()
+    await billing.run()
+    expect(await billing.rows('select status, retry from charges')).toEqual([
+      { status: 'failed', retry: null },
+    ])
+  })
+
+  it('leaves a charge that got another order while the old one was looked up', async () => {
+    await left('refused')
+    const lookUp = billing.charges.order.bind(billing.charges)
+    vi.spyOn(billing.charges, 'order').mockImplementation(async (id) => {
+      const state = await lookUp(id)
+      await billing.d1.prepare(`update charges set provider_order_id = 'ord_newer'`).run()
+      return state
+    })
+    await billing.run()
+    expect(await charge()).toMatchObject({ status: 'pending', provider_order_id: 'ord_newer' })
+    expect(await billing.rows(`select 1 from audit_log where action = 'charge.failed'`)).toEqual([])
+  })
+
   it('waits for a payment still being decided, and says so after two days', async () => {
     await left('inFlight', { createdAt: '2027-03-09T06:00:00.000Z' })
     expect(await billing.run()).toMatchObject({ waiting: 1, errors: 0 })
     expect(await billing.run('2027-03-12')).toMatchObject({ waiting: 1, errors: 1 })
     expect(await charge()).toMatchObject({ status: 'pending' })
+  })
+
+  it('counts a card page try’s two days from when it began, not the charge’s age', async () => {
+    // The charge is three days old, the try on it one.
+    await left('inFlight', { told: false, tryStartedAt: '2027-03-09T06:00:00.000Z' })
+    expect(await billing.run()).toMatchObject({ waiting: 1, errors: 0 })
+    expect(await billing.run('2027-03-12')).toMatchObject({ waiting: 1, errors: 1 })
+  })
+
+  it('counts them from the order for a payment the card page handed over', async () => {
+    // Handing it over clears the try's start: the order made for the try dates it.
+    const order = await left('inFlight')
+    const made = billing.charges.orders.get(order)
+    if (made) made.createdAt = '2027-03-09T06:00:00.000Z'
+    expect(await billing.run()).toMatchObject({ waiting: 1, errors: 0 })
+    expect(await billing.run('2027-03-12')).toMatchObject({ waiting: 1, errors: 1 })
   })
 
   it('finds by our reference the payment of a try that never came back', async () => {

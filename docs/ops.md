@@ -33,6 +33,10 @@ gh api --allow-escape-sequences repos/norduo-com/norduo-sites/actions/jobs/<id>/
 
 Then search the file for `##[error]` and `FAIL`.
 
+## Playwright browsers
+
+A local run that fails with `Executable doesn't exist` needs its browser: `pnpm --filter berghald exec playwright install chromium` (`webkit` for the `webkit` and `iphone` projects). All worktrees share one browser cache.
+
 ## Logs
 
 - **Why a request failed, after the fact:** Cloudflare dashboard → Workers & Pages → `berghald` → Logs. Observability is on, so every `console.warn` is kept, e.g. `media upload refused { route, error, status }`.
@@ -109,7 +113,7 @@ A live run that lacks one of these fails before charging anything. Receipts say 
 
 **If something sticks:**
 
-- A charge left `pending` is waiting for the provider; the [webhook](#webhook-and-reconcile) or the next run looks it up again. After two days the run fails and logs `daily-charge stuck`: check the order in Revolut. No other card is tried while its payment may still go through.
+- A charge left `pending` is waiting for the provider; the [webhook](#webhook-and-reconcile) or the next run looks it up again. After two days the run fails and logs `daily-charge stuck` (counted from when a card page try began, not from when the charge was made): check the order in Revolut. No other card is tried while its payment may still go through.
 - `charge.paid_twice` (in the log and in `audit_log`) means two orders took money for one charge: refund one in Revolut. `charge.amount_differs` means a paid order's amount or currency isn't the charge's: it is left unsettled, so check both.
 - A charge every card refused is `failed`, and the subscription has `failed_since`. The job tries it again on day 3 and day 7 from then, and nothing is charged by itself after the third try. A retry reopens the same charge (`charges.retry` says which try it is); "Reyna greiðslu aftur" in Áskrift does the same at once and isn't one of the three; it is refused unless `DAILY_CHARGE` is on, and after 5 asks in 24 hours.
 - `email outcome unknown` means an email may or may not have gone (its `emails_sent` row has neither `sent_at` nor `error`). It is never resent by itself. To send it again: `update emails_sent set error = 'resend' where key = '<key>'`; the keys are `receipt:<number>`, `payment-failed:<charge id>:<try>` and `final-warning:<charge id>`.
@@ -180,6 +184,23 @@ In step 4, see whether D1 write can be limited to one database. If it can't, eve
 `apps/billing/src/migrations.test.ts`, part of `pnpm check` and CI, fails when a billing migration says `DROP` or `DELETE`, in any case. Comments, strings, quoted names and a foreign key's `ON DELETE no action` or `restrict` don't count. drizzle-kit writes a `DROP TABLE` when it rebuilds a table to change a column, so read the SQL. It looks for those two words only: an `UPDATE`, `REPLACE INTO` or `INSERT OR REPLACE` that loses data passes. Other ways to lose data are not checked, and neither are `packages/cms` migrations.
 
 **To approve one** (owner only; an agent never does): read the migration, then add the approval line from the failed run to `apps/billing/approved-destructive-migrations.txt` on the PR's branch (GitHub's web editor will do). Or, from `apps/billing`: `shasum -a 256 migrations/<file>.sql >> approved-destructive-migrations.txt`. It covers that file's exact content, so any change needs a new line. Nothing stops a PR from adding the line itself until the ruleset requires code-owner review ([deploy guard](#deploy-guard), step 2).
+
+## Super admin
+
+`apps/super-admin` (admin.norduo.com) is local only, like billing.
+
+```sh
+pnpm --filter @norduo/super-admin dev        # or: dev many, dev empty
+pnpm --filter @norduo/super-admin test:e2e   # after pnpm build
+```
+
+Both run it in front of the built billing Worker with made-up clients in an in-memory database, signed in by a throwaway Access team (`scripts/local.ts`). The app reloads as you edit; after changing billing or the app's Worker, start the command again. The e2e server takes a port of its own for each checkout, or `E2E_PORT` plus 2.
+
+**Before it goes live** ([#226](https://github.com/norduo-com/norduo-sites/issues/226), owner, after billing's own steps above):
+
+1. Put an Access application over admin.norduo.com that allows only Norduo.
+2. Set `ACCESS_TEAM_DOMAIN` and that application's `ACCESS_AUD` as `vars` in `apps/billing/wrangler.jsonc`, and deploy billing. Without both, every admin route answers 503.
+3. Give `apps/super-admin` its route and a `deploy` script, and change the test in `worker/config.test.ts` that forbids them.
 
 ## Admin screenshots
 
