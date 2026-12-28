@@ -176,8 +176,15 @@ export const payScript = String.raw`(function () {
         if (!reply) return
         if (reply.status === 'invalid') {
           stop()
-          setBusy(false)
-          return
+          // Nothing was sent: give the debt back, so the corrected try takes it again.
+          return post('card/release', { t: config.link }).then(
+            function () {
+              setBusy(false)
+            },
+            function () {
+              setBusy(false)
+            },
+          )
         }
         if (reply.status === 'lost') {
           stop()

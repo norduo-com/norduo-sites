@@ -1,16 +1,27 @@
 {
   "permissions": {
-    "allow": [
-      "Bash(gh pr view *)",
-      "Bash(gh pr diff *)",
-      "Bash(git ls-tree *)",
-      "Bash(ao review submit *)"
-    ]
+    "allow": ["Bash(gh pr view *)", "Bash(gh pr diff *)", "Bash(git ls-tree *)"]
   },
   "enabledPlugins": {
     "model-advisor@claude-model-advisor": false
   },
+  "env": {
+    "PLAYWRIGHT_SKIP_BROWSER_GC": "1",
+    "WRANGLER_HIDE_BANNER": "true"
+  },
   "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/allow-review-post.mjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
         "matcher": "startup",

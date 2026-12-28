@@ -510,6 +510,56 @@ describe('money owed', () => {
     expect(((await tryCard(fresh, GOOD_CARD)) as Tried).complete.status).toBe('done')
   })
 
+  it('is not held by a link made after the try began', async () => {
+    await seed('failed1')
+    const first = await token()
+    expect((await post('/card/start', { t: first, consent: true, primary: true })).status).toBe(200)
+
+    // A newer link, while the first can still finish the try: the hold stays.
+    await token()
+    expect(await one("select status from charges where id = 'prufa_charge_failed'")).toEqual({
+      status: 'pending',
+    })
+
+    // The first link runs out. The newer one never started the try, so it holds nothing.
+    await db.run([
+      "update card_links set expires_at = '2000-01-01T00:00:00.000Z' where id = (select id from card_links order by created_at limit 1)",
+    ])
+    await token()
+    expect(await one("select status from charges where id = 'prufa_charge_failed'")).toEqual({
+      status: 'failed',
+    })
+  })
+
+  it('takes the debt again after the card field turned the card down', async () => {
+    await seed('failed1')
+    const t = await token()
+    const first = await post('/card/start', { t, consent: true, primary: true })
+    expect((await first.json<{ charging: boolean }>()).charging).toBe(true)
+
+    // The field said invalid (a short CVC): the page gives the hold back and starts again.
+    expect((await post('/card/release', { t })).status).toBe(200)
+    expect(await one("select status from charges where id = 'prufa_charge_failed'")).toEqual({
+      status: 'failed',
+    })
+    const tried = (await tryCard(t, GOOD_CARD)) as Tried
+    expect(tried.complete.status).toBe('done')
+    expect(await one("select status from charges where id = 'prufa_charge_failed'")).toMatchObject({
+      status: 'succeeded',
+    })
+  })
+
+  it('gives back no hold the provider has taken over, and none for a link that is not ok', async () => {
+    await seed('failed1')
+    const t = await token()
+    expect(((await tryCard(t, '4000 0000 0000 1000')) as Tried).complete.status).toBe('done')
+    expect((await post('/card/release', { t })).status).toBe(200)
+    expect(await one("select status from charges where id = 'prufa_charge_failed'")).toEqual({
+      status: 'pending',
+    })
+    expect((await post('/card/release', { t: 'nonsense' })).status).toBe(400)
+  })
+
   it('keeps the card primary that was charged, whatever the page sends when it finishes', async () => {
     await seed('failed1')
     const t = await token()
