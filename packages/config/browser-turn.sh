@@ -11,7 +11,8 @@ here=$(dirname "$0")
 if [ -n "${CI:-}" ] || [ "${E2E_WAIT:-}" = 0 ]; then
   exec sh "$here/awake.sh" "$@"
 fi
-# Set here, not by the caller: turbo passes a task neither variable (turbo.json).
+# Set here, not by the caller: turbo passes a task neither variable (turbo.json). So
+# NORDUO_E2E_LOCK, which is for the tests, doesn't reach the scripts turbo runs.
 NORDUO_CHECK_LOCK=${NORDUO_E2E_LOCK:-/tmp/norduo-pnpm-e2e.lock}
 NORDUO_CHECK_WHAT='browser run'
 export NORDUO_CHECK_LOCK NORDUO_CHECK_WHAT

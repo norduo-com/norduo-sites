@@ -29,6 +29,13 @@ Infer the repo from `git remote -v`; `gh` does this automatically when run insid
 6. Wait with `gh pr checks <n> --watch > /dev/null; gh pr checks <n>` (a bare `--watch` reprints the whole table every few seconds). If `gh pr checks` reports no checks right after a push, it is not a failure: wait for the run to appear in `gh run list --commit <sha>` (the full hash, from `git rev-parse HEAD`), then check again (if none appears, see step 2). The preview link is the bot's comment on the PR (`gh pr view <n> --comments`).
 7. After the merge, watch the main run quietly: `gh run list --branch main --limit 1`, then `gh run watch <id> --exit-status > /dev/null; gh run view <id> --json conclusion,jobs --jq '.conclusion, (.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .name)'` (a bare `gh run watch` reprints every job each refresh). The change is live only once "Deploy sites" is green; a red main run deploys nothing.
 
+A stacked PR, built on a branch that is not merged yet:
+
+- Open it as a draft against that branch: `gh pr create --draft --base <parent-branch>`.
+- Keep it up to date by merging its base in (`git fetch && git merge origin/<parent-branch>`), not by rebasing.
+- Review it by number (`code-review medium <n>`), which reads `gh pr diff` and so uses the PR's own base. A branch name is compared with `main`, which reviews the parent PR too.
+- Once the parent is merged, point it at `main` (`gh pr edit <n> --base main`) and merge `origin/main` in.
+
 A PR that changes UI, before you call it done:
 
 - Styling left for later gets a follow-up issue now, while the PR is unmerged; link it in the PR body.

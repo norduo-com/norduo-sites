@@ -43,7 +43,7 @@ Run `pnpm check` before calling work done. On macOS it waits by itself while ano
 
 Browser runs (`e2e`, `test:e2e`, `screenshots:admin`) take turns across worktrees, apart from `pnpm check` (`packages/config/browser-turn.sh`). Specs use Node only, no system programs: CI runs them in the Playwright image, where a spec that called `unzip` failed.
 
-Before opening a PR, commit, then run `code-review medium <your-branch>` with the built-in `code-review` skill (not `mattpocock-skills:code-review`): a lower effort does not check the rules in this file. The target is what gets reviewed, compared with `origin`'s default branch: `origin/main` as the target is compared with itself and returns no findings, and a branch's diff leaves out uncommitted work. Every review of a diff also applies `CODING_STANDARDS.md`.
+Before opening a PR, commit, then run `code-review medium <your-branch>` with the built-in `code-review` skill (not `mattpocock-skills:code-review`): a lower effort does not check the rules in this file. The target is what gets reviewed, compared with `origin`'s default branch: `origin/main` as the target is compared with itself and returns no findings, and a branch's diff leaves out uncommitted work. A stacked PR is reviewed by number instead (`docs/agents/issue-tracker.md`). Every review of a diff also applies `CODING_STANDARDS.md`.
 
 Logs, R2, D1, the PR preview URL, getting past Access, reviewer permissions and the Cloudflare MCP: `docs/ops.md`. CI runs lint, typecheck, test, build and e2e only for affected packages (Turborepo `--affected`) on PRs, and for every package on `main`.
 
