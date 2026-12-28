@@ -217,7 +217,7 @@ test.describe('the site lock', () => {
     await expect(page.getByRole('status')).toContainText('Vefnum hefur verið lokað')
 
     await page.goto('/vefstjorn/equipment')
-    await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
+    await page.getByRole('link', { name: 'Nýtt', exact: true }).click()
     await page.getByLabel('Heiti').fill('Prófun í lokun')
     await page.getByRole('button', { name: 'Vista', exact: true }).click()
     await expect(page.getByRole('status')).toHaveText('Vistað')
