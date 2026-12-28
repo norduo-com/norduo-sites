@@ -21,7 +21,7 @@ export const pageWideStatus = {
     type: 'problem',
     schema: [],
     messages: {
-      wide: "A page-wide getByRole('status') also matches spinners. Use expectSaved or saveStatus from e2e/admin.ts, scope it to a card, or add .filter({ hasText }).",
+      wide: "A page-wide getByRole('status') also matches spinners. Scope it to a card or add .filter({ hasText }); for a save, use expectSaved or saveStatus from e2e/admin.ts.",
     },
   },
   create(context) {
