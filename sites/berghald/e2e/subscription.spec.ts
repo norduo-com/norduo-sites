@@ -51,6 +51,10 @@ test('an active subscription: the next payment line by line, cards and invoices'
     '',
     'Bæta við korti',
   ])
+  // With a card on file, adding another is the quieter button.
+  await expect(page.getByRole('button', { name: 'Bæta við korti', exact: true })).toHaveClass(
+    /\bvs-btn-sec\b/,
+  )
 
   await page.setViewportSize({ width: 360, height: 800 })
   const overflow = await page.evaluate(
