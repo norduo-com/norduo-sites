@@ -164,6 +164,23 @@ In step 4, see whether D1 write can be limited to one database. If it can't, eve
 
 **To approve one** (owner only; an agent never does): read the migration, then add the approval line from the failed run to `apps/billing/approved-destructive-migrations.txt` on the PR's branch (GitHub's web editor will do). Or, from `apps/billing`: `shasum -a 256 migrations/<file>.sql >> approved-destructive-migrations.txt`. It covers that file's exact content, so any change needs a new line. Nothing stops a PR from adding the line itself until the ruleset requires code-owner review ([deploy guard](#deploy-guard), step 2).
 
+## Super admin
+
+`apps/super-admin` (admin.norduo.com) is local only, like billing.
+
+```sh
+pnpm --filter @norduo/super-admin dev        # or: dev many, dev empty
+pnpm --filter @norduo/super-admin test:e2e   # after pnpm build
+```
+
+Both run it in front of the built billing Worker with made-up clients in an in-memory database, signed in by a throwaway Access team (`scripts/local.ts`). The app reloads as you edit; after changing billing or the app's Worker, start the command again. The e2e server takes a port of its own for each checkout, or `E2E_PORT` plus 2.
+
+**Before it goes live** ([#226](https://github.com/norduo-com/norduo-sites/issues/226), owner, after billing's own steps above):
+
+1. Put an Access application over admin.norduo.com that allows only Norduo.
+2. Set `ACCESS_TEAM_DOMAIN` and that application's `ACCESS_AUD` as `vars` in `apps/billing/wrangler.jsonc`, and deploy billing. Without both, every admin route answers 503.
+3. Give `apps/super-admin` its route and a `deploy` script, and change the test in `worker/config.test.ts` that forbids them.
+
 ## Admin screenshots
 
 `pnpm --filter berghald screenshots:admin` pictures Vefstjórn's screens and every Áskrift state, at desktop and phone width, to compare side by side with the prototype. It builds the site and serves it as the e2e tests do (fresh local data from the fixtures, needs `.dev.vars`), writes PNGs to a new folder outside the repo and prints its path. They never go into the repo or a PR. It shares the e2e run's port and local data, so don't run both at once in one checkout. A screen or state it misses is one more test in `sites/berghald/e2e-screenshots/admin.spec.ts`.

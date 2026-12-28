@@ -181,6 +181,8 @@ export const charges = sqliteTable(
      * from can be told from a payment the provider has not answered: that one clears it.
      */
     tryStartedAt: text('try_started_at'),
+    /** The id of the try that holds this charge: only that try can give the hold back. */
+    tryId: text('try_id'),
     paymentMethodId: integer('payment_method_id').references(() => paymentMethods.id),
     /**
      * ISK per DKK on the day of `createdAt`, so the invoice never changes and Áskrift can date

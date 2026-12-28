@@ -2,7 +2,15 @@ import { drizzle } from 'drizzle-orm/d1'
 import { type Context, Hono } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 
-import { chargesNow, type Done, dueOf, finishTry, loadContext, startTry } from '../card'
+import {
+  chargesNow,
+  type Done,
+  dueOf,
+  finishTry,
+  loadContext,
+  releaseHold,
+  startTry,
+} from '../card'
 import { checkLink, type LinkCheck, type LinkPayload, sign, unsign } from '../card-link'
 import type { Env } from '../env'
 import { fakeRoutes } from '../fake-gateway'
@@ -181,7 +189,22 @@ payApp.post('/card/start', async (c) => {
     primary: body.primary !== false,
   })
   if (started.status !== 'started') return c.json({ error: 'unavailable' }, 409)
-  return c.json({ session: started.session, charging: started.charging })
+  return c.json({ session: started.session, charging: started.charging, hold: started.hold })
+})
+
+/**
+ * The card field turned the card down before sending it: the try's hold on the debt goes back.
+ * Only the try that took the hold knows its `hold`; with another or none, nothing is freed.
+ */
+payApp.post('/card/release', async (c) => {
+  const body = await readBody(c)
+  const state = await ready(c, text(body.t))
+  if (!state) return c.json({ error: 'unavailable' }, 503)
+  const { link } = state
+  if (link.status !== 'ok') return refuse(c, link)
+  const hold = text(body.hold)
+  if (hold) await releaseHold(drizzle(c.env.DB), link.payload.clientId, hold)
+  return c.json({ status: 'released' })
 })
 
 interface ResultToken {

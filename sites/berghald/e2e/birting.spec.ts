@@ -234,32 +234,49 @@ test('a delete that fails says why and leaves the item', async ({ page }) => {
   await expect(page.locator('form.vs-editor')).toHaveJSProperty('inert', false)
 })
 
-test('opening another item while Eytt shows still takes the deleted one off the list', async ({
+test('Eyða deletes the item on screen, not one left while it was still saving', async ({
   page,
 }) => {
-  // Equipment lists its items beside the editor, so the list lives on after the editor goes.
   await page.setViewportSize(LAPTOP)
   const [first, second] = [unique('Hjólaskófla'), unique('Smágrafa')]
-  await page.goto('/vefstjorn/equipment')
   for (const name of [first, second]) {
-    await page.getByRole('button', { name: 'Nýtt', exact: true }).click()
-    await page.getByRole('textbox', { name: 'Heiti', exact: true }).fill(name)
-    await saveButton(birting(page)).click()
-    await expect(page.getByRole('status')).toHaveText('Vistað')
+    const res = await page.request.post('/api/cms/admin/content/equipment', {
+      data: { data: { name } },
+    })
+    expect(res.status()).toBe(201)
   }
-  const item = (name: string) => page.getByRole('button', { name: new RegExp(name) })
-  await item(first).click()
+  await page.goto('/vefstjorn/equipment')
+  await page.getByRole('link', { name: first, exact: true }).click()
+
+  // Hold the first item's save until the second one is open.
+  let release: (() => void) | undefined
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route('**/api/cms/admin/content/**', async (route) => {
+    if (route.request().method() !== 'PUT') return route.continue()
+    const response = await route.fetch()
+    await held
+    // The page that asked may be gone by now.
+    await route.fulfill({ response }).catch(() => undefined)
+  })
+  await heiti(page).fill(`${first} breytt`)
+  await saveButton(birting(page)).click()
+  await expect(saveButton(birting(page))).toHaveAttribute('data-state', 'saving')
+  await page.getByRole('main').getByRole('link', { name: 'Tæki', exact: true }).click()
+  await page.getByRole('link', { name: second, exact: true }).click()
+  await expect(heiti(page)).toHaveValue(second)
+  release?.()
+
   await deleteButton(birting(page)).click()
   const dialog = page.getByRole('alertdialog')
   // Each kind of item is asked about in its own words.
   await expect(dialog.getByRole('heading', { name: 'Eyða þessu tæki?', exact: true })).toBeVisible()
+  await expect(dialog).toContainText(second)
   await dialog.getByRole('button', { name: 'Já, eyða tæki', exact: true }).click()
-  await expect(deleteButton(birting(page))).toHaveAttribute('data-state', 'saved')
-  await item(second).click()
-  await expect(item(first)).toHaveCount(0)
-  await expect(item(second)).toBeVisible()
-  // The second item stays open: its editor is not replaced by the "pick an item" text.
-  await expect(page.getByRole('textbox', { name: 'Heiti', exact: true })).toHaveValue(second)
+  await expect(page).toHaveURL(/\/vefstjorn\/equipment$/)
+  await expect(page.getByRole('link', { name: `${first} breytt`, exact: true })).toBeVisible()
+  await expect(page.getByRole('link', { name: second, exact: true })).toHaveCount(0)
 })
 
 test('a link clicked while Eytt shows is not overridden by a jump to the list', async ({
