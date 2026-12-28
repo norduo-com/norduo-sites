@@ -1,7 +1,12 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { type CardReturn, isCardReturn, type SubscriptionView } from '../../subscription'
+import {
+  type CardReturn,
+  isCardReturn,
+  type RetryResult,
+  type SubscriptionView,
+} from '../../subscription'
 import { type AdminApi, ApiError } from '../api'
 import { Icon } from '../Icon'
 import { Loading } from '../Loading'
@@ -16,23 +21,21 @@ import { Plans } from './Plans'
 import { Steps } from './Steps'
 
 /**
- * Whether the menu shows Áskrift: the site has it, billing is connected and the signed-in user
- * is an administrator. Asking also tells billing the user was seen, so it runs once.
+ * Whether the menu shows Áskrift (the site has it, billing is connected and the signed-in user
+ * is an administrator) and whether it needs them. Asking also tells billing the user was seen,
+ * so it runs once; after that the screen says what it saw last, with `setAttention`.
  */
-export function useSubscriptionAccess(api: AdminApi): boolean {
-  const [allowed, setAllowed] = useState(false)
+export function useSubscriptionAccess(api: AdminApi) {
+  const [session, setSession] = useState({ subscription: false, attention: false })
+  const [screen, setAttention] = useState<boolean | null>(null)
   useEffect(() => {
-    api.session().then(
-      (session) => {
-        setAllowed(session.subscription)
-      },
-      () => {
-        // Expected when the session can't be read: the menu just has no Áskrift, and the
-        // screen the user opens says what is wrong.
-      },
-    )
+    api.session().then(setSession, () => {
+      // Expected when the session can't be read: the menu just has no Áskrift, and the
+      // screen the user opens says what is wrong.
+    })
   }, [api])
-  return allowed
+  const allowed = session.subscription
+  return { allowed, attention: allowed && (screen ?? session.attention), setAttention }
 }
 
 const NOTICE_TONES: Record<CardReturn, 'ok' | 'info' | 'warn'> = {
@@ -73,12 +76,21 @@ function useCardReturn(): CardReturn | null {
 }
 
 /** Áskrift: the plan, the next payment, cards and invoices, as billing has them. */
-export function SubscriptionScreen({ api }: { api: AdminApi }) {
+export function SubscriptionScreen({
+  api,
+  onAttention,
+}: {
+  api: AdminApi
+  /** Whether what is on screen needs the client, for the menu's dot. */
+  onAttention: (attention: boolean) => void
+}) {
   const { t } = useTranslation('vefstjorn')
   const [view, setView] = useState<SubscriptionView | null>(null)
   const [error, setError] = useState<'forbidden' | 'none' | 'failed' | null>(null)
   // Bumped to load the screen again: the local state picker has changed the data under it.
   const [version, setVersion] = useState(0)
+  // What the last "Reyna greiðslu aftur" did; it takes over from what the card page said.
+  const [retried, setRetried] = useState<RetryResult | null>(null)
   const cardReturn = useCardReturn()
 
   useEffect(() => {
@@ -98,6 +110,21 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
       live = false
     }
   }, [api, version])
+
+  const attention = view?.attention
+  useEffect(() => {
+    if (attention !== undefined) onAttention(attention)
+  }, [attention, onAttention])
+
+  const reload = async (result: RetryResult) => {
+    try {
+      setView(await api.subscription())
+      setError(null)
+    } catch {
+      setError('failed')
+    }
+    setRetried(result)
+  }
 
   return (
     <div className="max-w-6xl @container flex flex-col gap-grid">
@@ -121,7 +148,13 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
 
       {view && (
         <>
-          {cardReturn && (
+          {retried === 'paid' && (
+            <p role="status" className="vs-banner vs-banner-ok">
+              <Icon name="check" />
+              <span>{t('subscription.retryPaid')}</span>
+            </p>
+          )}
+          {cardReturn && !retried && (
             <p role="status" className={`vs-banner vs-banner-${NOTICE_TONES[cardReturn]}`}>
               <Icon name={NOTICE_TONES[cardReturn] === 'ok' ? 'check' : 'info'} />
               <span>
@@ -132,14 +165,14 @@ export function SubscriptionScreen({ api }: { api: AdminApi }) {
             </p>
           )}
           <NextPayment view={view} />
-          {view.dunning && <Steps view={view} steps={view.dunning} />}
+          {view.dunning && !view.pending && <Steps view={view} steps={view.dunning} />}
           <div className="@4xl:grid-cols-[minmax(0,1fr)_340px] grid items-start gap-grid">
             <div className="min-w-0 flex flex-col gap-grid">
               <Plans view={view} />
               <Perks view={view} />
               <History view={view} />
             </div>
-            <Cards view={view} api={api} />
+            <Cards view={view} api={api} onRetried={reload} />
           </div>
         </>
       )}

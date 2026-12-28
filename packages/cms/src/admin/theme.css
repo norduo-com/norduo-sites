@@ -26,6 +26,8 @@
   --color-vs-info: var(--color-blue-900);
   --color-vs-danger: var(--color-red-700);
   --color-vs-danger-bg: var(--color-red-100);
+  /* The dot on a menu item that needs the user; brighter than danger, to read on the sidebar. */
+  --color-vs-alert: var(--color-red-600);
 }
 
 /* Shell: a dark sidebar beside the screen; below 900px a top bar and a drawer. */
@@ -135,6 +137,29 @@
     color: var(--color-vs-accent-ink);
     font-weight: 500;
   }
+  /* A screen that needs the user: on its menu item, and on the button that opens the menu. */
+  .vs-navdot {
+    display: inline-flex;
+    min-width: 20px;
+    height: 20px;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    border-radius: 999px;
+    background: var(--color-vs-alert);
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .vs-topdot {
+    position: absolute;
+    top: 8px;
+    right: 6px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--color-vs-alert);
+  }
   .vs-main {
     display: flex;
     min-width: 0;
@@ -148,6 +173,7 @@
     display: none;
   }
   .vs-menu-btn {
+    position: relative;
     width: 44px;
     height: 44px;
     flex: none;
@@ -1561,6 +1587,11 @@
   }
   .vs-pay-plain {
     background: var(--color-vs-surface);
+  }
+  /* A payment the bank has not answered yet. */
+  .vs-pay-info {
+    background: var(--color-vs-info-bg);
+    color: var(--color-vs-info);
   }
   .vs-pay-text {
     display: flex;

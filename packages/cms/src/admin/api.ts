@@ -1,6 +1,6 @@
 import type { MediaInfo } from '../media'
 import type { AdminDocument, AdminMedia, MediaUses, Overview, VideoTicket } from '../server'
-import type { SubscriptionView } from '../subscription'
+import type { RetryResult, SubscriptionView } from '../subscription'
 
 export type Status = AdminDocument['status']
 
@@ -41,9 +41,11 @@ export function adminApi(base: string) {
 
   return {
     /** What the signed-in user may open. Also tells billing they were seen. */
-    session: () => request<{ subscription: boolean }>('GET', '/session'),
+    session: () => request<{ subscription: boolean; attention: boolean }>('GET', '/session'),
     /** Áskrift, for administrators. */
     subscription: () => request<SubscriptionView>('GET', '/subscription'),
+    /** Charges what is owed now. */
+    retryPayment: () => request<{ result: RetryResult }>('POST', '/subscription/retry', {}),
     /** The address of the card page, for the signed-in administrator; it comes back to `returnTo`. */
     cardLink: (returnTo: string) =>
       request<{ url: string }>('POST', '/subscription/card-link', { returnTo }),

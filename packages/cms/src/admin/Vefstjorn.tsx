@@ -59,7 +59,8 @@ export function Vefstjorn({
   )
   const hasPagesScreen = Object.keys(pages).length > 0 || underPages.length > 0
 
-  const billed = useSubscriptionAccess(api)
+  const subscription = useSubscriptionAccess(api)
+  const billed = subscription.allowed
 
   const known = [
     ...Object.keys(config.collections),
@@ -150,6 +151,8 @@ export function Vefstjorn({
             label: labelOf(id),
             icon: screenIcon(config, id),
             current: screen === id,
+            alert:
+              id === SUBSCRIPTION_SCREEN && subscription.attention ? t('nav.attention') : undefined,
           })),
         ]}
       >
@@ -179,7 +182,7 @@ export function Vefstjorn({
         ) : screen === MEDIA_SCREEN ? (
           <MediaScreen api={api} config={config} base={base} />
         ) : screen === SUBSCRIPTION_SCREEN && config.subscription ? (
-          <SubscriptionScreen api={api} />
+          <SubscriptionScreen api={api} onAttention={subscription.setAttention} />
         ) : screen ? (
           <PageHead heading={labelOf(screen)} sub={t('screens.comingSoon')} />
         ) : (

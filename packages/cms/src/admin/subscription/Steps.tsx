@@ -35,7 +35,7 @@ export function Steps({ view, steps }: { view: SubscriptionView; steps: DunningS
       mark: s.state === 'planned' ? 'waiting' : s.state,
       symbol: s.state === 'failed' ? <Icon name="close" size={14} /> : i + 1,
       title: text('try', { n: i + 1 }),
-      note: `${day(t, s.date)} · ${text(s.state)}`,
+      note: [day(t, s.date), text(s.state), ...(s.emailed ? [text('emailed')] : [])].join(' · '),
     })),
     {
       mark: locked ? 'failed' : 'waiting',

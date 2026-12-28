@@ -4,10 +4,11 @@ import type { AmountLine, SubscriptionCard, SubscriptionView } from '../../subsc
 import { Icon } from '../Icon'
 import { day, daysUntil, dkk, isk, isSingular } from './format'
 
-type Tone = 'plain' | 'feature' | 'danger'
+type Tone = 'plain' | 'feature' | 'danger' | 'info'
 
 const tones: Record<Tone, string> = {
   plain: 'vs-pay-plain vs-dashed',
+  info: 'vs-pay-info',
   feature: 'vs-feature',
   danger: 'vs-feature-danger',
 }
@@ -44,6 +45,15 @@ export function NextPayment({ view }: { view: SubscriptionView }) {
         note: next
           ? text('nextTry', { n: view.failedTries, date: day(t, next.date, true) })
           : text('lastTry', { date: day(t, dunning.lockOn, true) }),
+      }
+    }
+    // With the bank: the amount takes the date's place, and nothing else is said about it.
+    if (view.pending && payment) {
+      return {
+        tone: 'info',
+        kicker: text('pendingKicker'),
+        heading: dkk(payment.total),
+        note: text('pendingNote'),
       }
     }
     switch (state) {
@@ -110,7 +120,7 @@ export function NextPayment({ view }: { view: SubscriptionView }) {
         <p className="vs-pay-date">{words.heading}</p>
         {words.note && <p className="vs-pay-note">{words.note}</p>}
       </div>
-      {payment && <Amount view={view} />}
+      {payment && words.tone !== 'info' && <Amount view={view} />}
     </section>
   )
 }
