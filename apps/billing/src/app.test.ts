@@ -235,7 +235,7 @@ describe('POST /sites/:site/seen', () => {
   it('records when a user was last seen and answers with the role', async () => {
     await seed('active')
     const res = await request(`/sites/${SITE}/seen`, SEED_EDITOR, 'POST')
-    expect(await res.json()).toEqual({ role: 'editor' })
+    expect(await res.json()).toEqual({ role: 'editor', attention: false })
     const [admin, editor] = await lastSeen()
     expect(admin?.last_seen_at).toBeNull()
     expect(Date.parse(editor?.last_seen_at ?? '')).not.toBeNaN()
@@ -246,5 +246,70 @@ describe('POST /sites/:site/seen', () => {
     const res = await request(`/sites/${SITE}/seen`, 'stranger@example.com', 'POST')
     expect(await res.json()).toEqual({ role: null })
     expect((await lastSeen()).map((u) => u.last_seen_at)).toEqual([null, null])
+  })
+
+  // The dot in the menu comes with the role, so it has to agree with the Áskrift screen.
+  it('says when the subscription needs an administrator, as the screen does', async () => {
+    const dots: Record<string, boolean> = {}
+    for (const state of SEED_STATES) {
+      const screen = await view(state)
+      const res = await request(`/sites/${SITE}/seen`, SEED_ADMIN, 'POST')
+      const { attention } = await res.json<{ attention: boolean }>()
+      expect(attention, state).toBe(screen.attention)
+      dots[state] = attention
+    }
+    expect(dots).toEqual({
+      active: false,
+      noCard: true,
+      failed1: true,
+      failed3: true,
+      locked: true,
+      ended: true,
+    })
+  })
+
+  it('shows no dot while the bank has the payment', async () => {
+    await seed('failed1')
+    await db.run(["update charges set status = 'pending', retry = null where status = 'failed'"])
+    const res = await request(`/sites/${SITE}/seen`, SEED_ADMIN, 'POST')
+    expect(await res.json()).toEqual({ role: 'admin', attention: false })
+    const screen = await request(`/sites/${SITE}/billing`, SEED_ADMIN)
+    expect(await screen.json()).toMatchObject({ pending: true, attention: false })
+  })
+})
+
+describe('POST /sites/:site/retry', () => {
+  const retry = (user?: string, env: Record<string, unknown> = { DAILY_CHARGE: 'fake' }) =>
+    app.request(
+      `/sites/${SITE}/retry`,
+      { method: 'POST', headers: user ? { [USER_HEADER]: user } : {} },
+      { DB: db.d1, ...env },
+    )
+
+  it('charges what is owed for an administrator', async () => {
+    await seed('failed1')
+    const res = await retry(SEED_ADMIN)
+    expect(await res.json()).toEqual({ result: 'paid' })
+    const after = await request(`/sites/${SITE}/billing`, SEED_ADMIN)
+    expect(await after.json()).toMatchObject({ state: 'active', attention: false, dunning: null })
+  })
+
+  it('answers administrators only, and charges nothing for anyone else', async () => {
+    await seed('failed1')
+    for (const user of [undefined, SEED_EDITOR, 'stranger@example.com']) {
+      expect((await retry(user)).status, String(user)).toBe(403)
+    }
+    const screen = await request(`/sites/${SITE}/billing`, SEED_ADMIN)
+    expect(await screen.json()).toMatchObject({ state: 'failed' })
+  })
+
+  it('is unavailable without a payment provider', async () => {
+    await seed('failed1')
+    expect((await retry(SEED_ADMIN, {})).status).toBe(503)
+  })
+
+  it('tries nothing when nothing has failed', async () => {
+    await seed('active')
+    expect(await (await retry(SEED_ADMIN)).json()).toEqual({ result: 'unavailable' })
   })
 })

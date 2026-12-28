@@ -37,7 +37,8 @@ export interface Payment {
 }
 
 export interface DunningSteps {
-  tries: { date: string; state: 'failed' | 'next' | 'planned' }[]
+  /** `emailed`: the client was told that this try failed. */
+  tries: { date: string; state: 'failed' | 'next' | 'planned'; emailed?: boolean }[]
   warningOn: string
   lockOn: string
 }
@@ -102,6 +103,10 @@ export interface SubscriptionView {
   /** null when nothing is scheduled or owed. */
   payment: Payment | null
   failedTries: number
+  /** A payment of what is owed is with the bank: nothing more is charged meanwhile. */
+  pending: boolean
+  /** Something here needs the client: the menu shows its red dot. */
+  attention: boolean
   dunning: DunningSteps | null
   lockedOn: string | null
   cancelOn: string | null
@@ -114,6 +119,12 @@ export interface SubscriptionView {
 }
 
 export type UserRole = 'admin' | 'editor'
+
+/**
+ * What became of "Reyna greiðslu aftur": paid, refused (nothing taken), still with the bank, or
+ * not tried at all.
+ */
+export type RetryResult = 'paid' | 'declined' | 'pending' | 'unavailable'
 
 /**
  * What the card page tells Áskrift, as `?card=` on the way back: the card is saved (as primary

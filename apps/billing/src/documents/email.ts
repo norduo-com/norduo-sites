@@ -33,7 +33,7 @@ export const paragraph = (html: string, style: string) =>
 /** The one button: a row holding a pill with a small picture, and what stands beside it. */
 export const button = (url: string, icon: keyof typeof images, label: string, beside: string) =>
   `<tr><td style="padding-top:24px">${table(
-    `<tr><td bgcolor="${ACC}" style="border-radius:999px;background:${ACC}"><a href="${escape(url)}" style="display:inline-block;padding:0 26px;font-family:${FONT};font-size:16px;font-weight:600;line-height:50px;color:#FFFFFF;text-decoration:none"><img src="cid:${icon}" width="18" height="18" alt="" style="border:0;vertical-align:-3px;margin-right:8px">${escape(label)}</a></td><td style="padding-left:20px">${beside}</td></tr>`,
+    `<tr><td bgcolor="${ACC}" style="border-radius:999px;background:${ACC}"><a href="${escape(url)}" style="display:inline-block;padding:0 26px;font-family:${FONT};font-size:16px;font-weight:600;line-height:50px;color:#FFFFFF;text-decoration:none;white-space:nowrap"><img src="cid:${icon}" width="18" height="18" alt="" style="border:0;vertical-align:-3px;margin-right:8px">${escape(label)}</a></td><td style="padding-left:20px">${beside}</td></tr>`,
     '',
     'auto',
   )}</td></tr>`

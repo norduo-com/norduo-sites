@@ -82,7 +82,10 @@ export const willBePrimary = (ctx: CardContext, choice: Choice) =>
   ctx.view.cards.length === 0 || choice.primary
 
 /** The failed payment that is owed, newest period first. */
-async function owedCharge(db: DrizzleD1Database, clientId: number): Promise<Charge | undefined> {
+export async function owedCharge(
+  db: DrizzleD1Database,
+  clientId: number,
+): Promise<Charge | undefined> {
   const [row] = await db
     .select()
     .from(charges)

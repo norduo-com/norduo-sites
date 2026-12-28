@@ -3,7 +3,7 @@ import type { ChargeGateway, PaymentResult } from './charge-gateway'
 /*
  * The fake provider's side of the daily job. It remembers its orders only as long as the Worker
  * isolate or the test holds it, and takes no money. Every card pays unless `outcomes` says
- * otherwise.
+ * otherwise, or its id ends in `_refused`: how a local database asks for a refusal.
  */
 
 interface FakeOrder {
@@ -48,7 +48,7 @@ export function fakeCharges(outcomes: Record<string, PaymentResult> = {}): FakeC
       })
     },
     pay(id, card) {
-      const result = outcomes[card] ?? 'paid'
+      const result = outcomes[card] ?? (card.endsWith('_refused') ? 'refused' : 'paid')
       if (result !== 'rejected') known(id).payments.push({ card, result })
       return Promise.resolve(result)
     },
