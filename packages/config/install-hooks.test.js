@@ -22,7 +22,9 @@ let repo
 let env
 
 const write = (name, text) => writeFileSync(join(repo, name), text)
-const git = (...args) => execFileSync('git', args, { cwd: repo, env, stdio: 'pipe' })
+// A spawn blocks the event loop, so only its own timeout can end a hung one.
+const timeout = 10_000
+const git = (...args) => execFileSync('git', args, { cwd: repo, env, stdio: 'pipe', timeout })
 
 function commit(name, text) {
   write(name, text)
@@ -120,7 +122,7 @@ describe('after a rebase', () => {
 })
 
 describe('post-merge', () => {
-  const run = () => spawnSync('sh', ['-e', join(husky, 'post-merge')], { cwd: repo, env })
+  const run = () => spawnSync('sh', ['-e', join(husky, 'post-merge')], { cwd: repo, env, timeout })
 
   it('succeeds in a checkout without .dev.vars', () => {
     git('update-ref', 'ORIG_HEAD', 'HEAD')

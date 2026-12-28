@@ -25,7 +25,10 @@ let main
 let worktree
 let env
 
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, env, stdio: 'pipe' })
+// A spawn blocks the event loop, so only its own timeout can end a hung one.
+const timeout = 10_000
+
+const git = (cwd, ...args) => execFileSync('git', args, { cwd, env, stdio: 'pipe', timeout })
 
 /** Runs the hook in a checkout, as Claude Code does, and returns what it prints. */
 const start = (cwd) =>
@@ -33,6 +36,7 @@ const start = (cwd) =>
     cwd,
     env: { ...env, CLAUDE_PROJECT_DIR: cwd },
     encoding: 'utf8',
+    timeout,
   })
 
 beforeEach(() => {

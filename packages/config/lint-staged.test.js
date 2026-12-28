@@ -26,6 +26,8 @@ it('lints a tracked file with the command from package.json', { timeout: 60_000 
     cwd: repo,
     encoding: 'utf8',
     env: { ...process.env, PATH: path },
+    // Under the test's own: a spawn blocks the event loop, so only this can end a hung ESLint.
+    timeout: 50_000,
   })
-  expect(result.status, `${result.stdout}${result.stderr}`).toBe(0)
+  expect(result.status, `${result.error ?? ''}${result.stdout}${result.stderr}`).toBe(0)
 })

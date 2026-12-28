@@ -151,7 +151,7 @@ describe('exclusive.sh', { timeout: 60_000 }, () => {
         name: 'nested',
         scripts: { nested: `sh '${exclusive}' echo ran-inside` },
       })
-      execFileSync('git', ['init', '-q'], { cwd: workspace })
+      execFileSync('git', ['init', '-q'], { cwd: workspace, timeout: 10_000 })
       const turbo = join(repo, 'node_modules/.bin/turbo')
       const result = await run('sh', [exclusive, turbo, 'run', 'nested'], { cwd: workspace })
       expect(result.stdout).toContain('ran-inside')
