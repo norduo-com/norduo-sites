@@ -21,6 +21,7 @@ const ISK_RATE = 20
 
 /** Children first, so foreign keys don't block the delete. */
 const TABLES = [
+  'card_links',
   'audit_log',
   'emails_sent',
   'other_income',

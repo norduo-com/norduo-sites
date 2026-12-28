@@ -76,7 +76,10 @@ export async function subscriptionView(
   const active = discountRows.map((d) => ({ ...d }))
   const owned = creditRows.map((c) => ({ ...c, label: c.reason }))
   /** The unpaid charge, while one is owed. */
-  const owed = sub.failedSince ? chargeRows.find((c) => c.status === 'failed') : undefined
+  // A payment being tried on the card page is still owed until the bank answers.
+  const owed = sub.failedSince
+    ? chargeRows.find((c) => c.status === 'failed' || c.status === 'pending')
+    : undefined
 
   /*
    * The exchange rate for amounts with no invoice of their own, and the day it is from. A
@@ -169,7 +172,7 @@ export async function subscriptionView(
           periodEnd: owed.periodEnd,
           amount: owed.amountOre,
           reference: owed.providerOrderId,
-          status: 'failed',
+          status: owed.status === 'pending' ? 'pending' : 'failed',
           iskRate: owed.iskRate,
         },
       ]

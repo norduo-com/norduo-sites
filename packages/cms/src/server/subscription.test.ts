@@ -2,6 +2,7 @@ import { sign } from 'hono/jwt'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { type CmsConfig, defineCms } from '../define'
+import { createDevPayRoute } from './dev-pay'
 import { createCmsApi } from './index'
 
 const site = {
@@ -135,6 +136,119 @@ describe('GET /admin/subscription', () => {
       status: 502,
       body: { error: 'billingUnavailable' },
     })
+  })
+})
+
+describe('POST /admin/subscription/card-link', () => {
+  const HERE = 'http://localhost/vefstjorn/subscription'
+
+  /** Billing answers a link request as it does: the address in two parts. */
+  function linking(answer: { base: string | null; path: string } | number) {
+    const calls: { path: string; body: unknown; email: string | null }[] = []
+    const binding = {
+      fetch: (input: string, init: RequestInit) => {
+        const headers = new Headers(init.headers)
+        calls.push({
+          path: new URL(input).pathname,
+          body: JSON.parse(typeof init.body === 'string' ? init.body : 'null'),
+          email: headers.get('x-user-email'),
+        })
+        return Promise.resolve(
+          typeof answer === 'number'
+            ? new Response('{}', { status: answer })
+            : Response.json(answer),
+        )
+      },
+    }
+    return { calls, BILLING: binding as unknown as Fetcher }
+  }
+
+  const post = async (env: object, body: unknown, config: CmsConfig = billed) => {
+    const res = await createCmsApi(config).request(
+      '/admin/subscription/card-link',
+      {
+        method: 'POST',
+        headers: { 'x-dev-user': 'admin@example.com', 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      },
+      env,
+    )
+    return { status: res.status, body: await res.json<Record<string, string>>() }
+  }
+
+  it('asks billing for the signed-in user and gives back the address in one piece', async () => {
+    const billing = linking({ base: 'https://pay.example', path: '/card?t=abc' })
+    const res = await post({ ...dev, ...billing }, { returnTo: `${HERE}?card=old#x` })
+    expect(res).toEqual({ status: 200, body: { url: 'https://pay.example/card?t=abc' } })
+    // Billing is told where to come back to: this screen, without what the last visit left.
+    expect(billing.calls).toEqual([
+      { path: '/sites/demo/card-link', body: { returnTo: HERE }, email: 'admin@example.com' },
+    ])
+  })
+
+  it('serves the card page itself, under /__dev/pay, where billing has no address', async () => {
+    const billing = linking({ base: null, path: '/card?t=abc' })
+    const BILLING_PAY = { fetch: () => Promise.resolve(new Response('page')) } as unknown as Fetcher
+    const res = await post({ ...dev, ...billing, BILLING_PAY }, { returnTo: HERE })
+    expect(res.body.url).toBe('http://localhost/__dev/pay/card?t=abc')
+    // Without that binding, or outside development, there is nowhere to send them.
+    expect((await post({ ...dev, ...billing }, { returnTo: HERE })).status).toBe(502)
+    expect(
+      (await post({ ENVIRONMENT: 'production', ...billing, BILLING_PAY }, { returnTo: HERE }))
+        .status,
+    ).toBe(401)
+  })
+
+  it('sends the person back only to this site', async () => {
+    const billing = linking({ base: 'https://pay.example', path: '/card?t=abc' })
+    for (const returnTo of ['https://evil.example/vefstjorn/subscription', 'nonsense', 3, null]) {
+      expect((await post({ ...dev, ...billing }, { returnTo })).status).toBe(400)
+    }
+    expect(billing.calls).toEqual([])
+  })
+
+  it("passes on billing's refusal and its failures", async () => {
+    expect((await post({ ...dev, ...linking(403) }, { returnTo: HERE })).status).toBe(403)
+    expect((await post({ ...dev, ...linking(503) }, { returnTo: HERE })).status).toBe(502)
+  })
+
+  it('is not there without the binding or on a site without the screen', async () => {
+    expect((await post(dev, { returnTo: HERE })).status).toBe(404)
+    const billing = linking({ base: 'https://pay.example', path: '/card?t=abc' })
+    expect((await post({ ...dev, ...billing }, { returnTo: HERE }, unbilled)).status).toBe(404)
+  })
+})
+
+describe('the local card page route', () => {
+  const route = createDevPayRoute()
+  const forwarded: string[] = []
+  const BILLING_PAY = {
+    fetch: (request: Request) => {
+      forwarded.push(`${request.method} ${request.url}`)
+      return Promise.resolve(new Response('card page'))
+    },
+  } as unknown as Fetcher
+
+  it('hands what is under /__dev/pay to billing, without the prefix', async () => {
+    const res = await route.request(
+      'http://localhost/__dev/pay/card?t=abc',
+      { method: 'POST' },
+      { ENVIRONMENT: 'development', BILLING_PAY },
+    )
+    expect(await res.text()).toBe('card page')
+    expect(forwarded.at(-1)).toBe('POST https://pay/card?t=abc')
+  })
+
+  it('does not exist in production, on a real host or without the binding', async () => {
+    const asked = forwarded.length
+    for (const [url, env] of [
+      ['http://localhost/__dev/pay/card', { ENVIRONMENT: 'production', BILLING_PAY }],
+      ['https://berghald.is/__dev/pay/card', { ENVIRONMENT: 'development', BILLING_PAY }],
+      ['http://localhost/__dev/pay/card', { ENVIRONMENT: 'development' }],
+    ] as const) {
+      expect((await route.request(url, {}, env)).status, url).toBe(404)
+    }
+    expect(forwarded).toHaveLength(asked)
   })
 })
 
