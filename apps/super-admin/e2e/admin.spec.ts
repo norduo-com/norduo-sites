@@ -153,9 +153,12 @@ test.describe('client page', () => {
   test('shows users, invoices and the log in their own tabs', async ({ page }) => {
     await open(page, 'Tómatur ehf.')
 
-    await tab(page, 'Notendur (2)').click()
-    await expect(page.getByRole('cell', { name: /ritstjori\.tomatur/ })).toBeVisible()
+    await tab(page, 'Notendur (3)').click()
+    await expect(
+      page.getByRole('cell', { name: 'ritstjori.tomatur@example.com', exact: true }),
+    ).toBeVisible()
     await expect(text(page, 'Boð úti')).toBeVisible()
+    await expect(text(page, 'Boð útrunnið')).toBeVisible()
 
     await tab(page, 'Reikningar (5)').click()
     await expect(page.getByText(/^Kreditreikningur á /)).toBeVisible()
@@ -188,7 +191,12 @@ test.describe('client page', () => {
   })
 
   test('fits the screen', async ({ page }) => {
-    for (const path of ['/', '/vidskiptavinir/1', '/vidskiptavinir/1/reikningar']) {
+    for (const path of [
+      '/',
+      '/vidskiptavinir/1',
+      '/vidskiptavinir/1/notendur',
+      '/vidskiptavinir/1/reikningar',
+    ]) {
       await page.goto(path)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       expect(
@@ -198,6 +206,62 @@ test.describe('client page', () => {
         path,
       ).toBe(0)
     }
+  })
+})
+
+test.describe('the client’s users', () => {
+  test('invites, resends, changes a role and withdraws, saying so only once done', async ({
+    page,
+  }, { project, retry }) => {
+    // The projects share one server, so each changes a client of its own.
+    const n = project.name === 'mobile' ? '02' : '01'
+    const email = `nyr.${project.name}.${String(retry)}@example.com`
+    const admin = `stjornandi.baun-${n}@example.com`
+    await open(page, `Baun ${n} ehf.`)
+    await tab(page, `Notendur (${String(1 + retry)})`).click()
+
+    const dialog = page.getByRole('dialog')
+    const toast = page.getByRole('status').filter({ hasText: /\S/ })
+    const row = (address: string) => page.getByRole('row').filter({ hasText: address })
+    const action = (name: string, address: string) => button(page, `${name}: ${address}`)
+
+    // The only administrator stays.
+    await action('Fjarlægja', admin).click()
+    await button(dialog.page(), 'Fjarlægja').click()
+    await expect(dialog.getByRole('alert')).toContainText('Þetta er eini stjórnandinn.')
+    await button(page, 'Hætta við').click()
+    await expect(dialog).toBeHidden()
+
+    const invite = async () => {
+      await button(page, '+ Bjóða notanda').click()
+      await dialog.getByRole('textbox', { name: 'Netfang', exact: true }).fill(email)
+      await dialog.getByRole('textbox', { name: 'Nafn (valfrjálst)', exact: true }).fill('Nýliði')
+      await button(page, 'Senda boð').click()
+    }
+    await invite()
+    await expect(toast).toHaveText(`Boð sent á ${email}`)
+    await expect(row(email)).toContainText('Boð úti')
+    await expect(row(email)).toContainText('Ritstjóri')
+
+    await invite()
+    await expect(dialog.getByRole('alert')).toHaveText('Netfangið er þegar á listanum.')
+    await button(page, 'Hætta við').click()
+
+    await action('Senda aftur', email).click()
+    await expect(toast).toHaveText(`Nýtt boð sent á ${email}`)
+
+    await action('Breyta hlutverki', email).click()
+    await dialog
+      .getByRole('combobox', { name: 'Hlutverk', exact: true })
+      .selectOption({ label: 'Stjórnandi' })
+    await button(page, 'Vista').click()
+    await expect(toast).toHaveText('Hlutverkinu var breytt')
+    await expect(row(email)).toContainText('Stjórnandi')
+
+    await action('Afturkalla', email).click()
+    await button(page, 'Afturkalla boðið').click()
+    await expect(toast).toHaveText(`${email} hefur ekki lengur aðgang`)
+    await expect(row(email)).toHaveCount(0)
   })
 })
 
@@ -225,5 +289,22 @@ test.describe('without a sign-in', () => {
       expect(forged.status(), path).toBe(401)
       expect((await request.get(path)).status(), path).toBe(401)
     }
+  })
+
+  test('refuses a change without a sign-in, or sent from another website', async ({
+    request,
+    baseURL,
+  }) => {
+    const path = '/api/clients/1/users'
+    const data = { email: 'nyr@example.com', name: null, role: 'admin' }
+    const origin = String(baseURL)
+    const forged = { [ACCESS_HEADER]: 'not.a.token', origin }
+
+    expect((await request.post(path, { data, headers: forged })).status()).toBe(401)
+    expect((await request.post(path, { data, headers: { origin } })).status()).toBe(401)
+    const elsewhere = { ...forged, origin: 'https://elsewhere.example.com' }
+    expect((await request.post(path, { data, headers: elsewhere })).status()).toBe(403)
+    // No Origin at all says nothing about where it came from.
+    expect((await request.post(path, { data })).status()).toBe(403)
   })
 })

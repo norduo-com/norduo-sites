@@ -378,6 +378,8 @@
   }
 
   .scroll {
+    /* So a screen reader's text inside a wide table is clipped with it, not left widening the page. */
+    position: relative;
     overflow-x: auto;
   }
 
