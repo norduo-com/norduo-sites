@@ -49,7 +49,7 @@ export function fakeCharges(outcomes: Record<string, PaymentResult> = {}): FakeC
     },
     pay(id, card) {
       const result = outcomes[card] ?? 'paid'
-      known(id).payments.push({ card, result })
+      if (result !== 'rejected') known(id).payments.push({ card, result })
       return Promise.resolve(result)
     },
     captured: () =>

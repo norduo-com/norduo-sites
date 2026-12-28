@@ -321,8 +321,10 @@ describe('invoice numbers', () => {
       )
       .bind(client)
       .run()
-    await billing.run()
+    // Two runs at once both find it, and only the one that writes the invoice counts it.
+    const [first, second] = await Promise.all([billing.run(), billing.run()])
 
+    expect(first.invoiced + second.invoiced).toBe(1)
     expect(await invoices()).toMatchObject([{ number: 1, charge_id: 'ch_from_card_page' }])
     expect(billing.charges.captured()).toEqual([])
     expect(billing.mailer.sent).toHaveLength(1)
@@ -407,6 +409,19 @@ describe('the cards', () => {
     expect([...billing.charges.orders.values()][0]?.payments).toHaveLength(2)
     expect(await invoices()).toEqual([])
     expect(billing.mailer.sent).toEqual([])
+  })
+
+  it('are each asked once when one before them was rejected outright', async () => {
+    await billing.client({ cards: ['card_a', 'card_b'] })
+    billing.charges.outcomes.card_a = 'rejected'
+    billing.charges.outcomes.card_b = 'inFlight'
+    await billing.run()
+
+    // The pending payment is declined later.
+    const [order] = [...billing.charges.orders.values()]
+    if (order?.payments[0]) order.payments[0].result = 'refused'
+    expect(await billing.run('2027-03-10', { minutes: 60 })).toMatchObject({ refused: 1 })
+    expect(order?.payments).toHaveLength(1)
   })
 
   it('wait for a payment the provider has not settled', async () => {

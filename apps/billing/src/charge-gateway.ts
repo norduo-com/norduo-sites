@@ -20,8 +20,11 @@ export interface OrderState {
   refused: number
 }
 
-/** What became of one payment just asked for. */
-export type PaymentResult = 'paid' | 'inFlight' | 'refused'
+/**
+ * What became of one payment just asked for. A `refused` one is on the order, and counted in its
+ * `refused`; a `rejected` one was not taken at all and leaves nothing there.
+ */
+export type PaymentResult = 'paid' | 'inFlight' | 'refused' | 'rejected'
 
 export interface ChargeGateway {
   /** False for the fake and for Revolut's sandbox: nothing they take is real. */

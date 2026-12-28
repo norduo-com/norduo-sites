@@ -135,10 +135,13 @@ async function refuse(job: Job, charge: Charge, cardId: number | null) {
   job.summary.refused += 1
 }
 
-/** Forgets the payments on `order` that the provider never saw: their cards are asked again. */
+/**
+ * Forgets the payments on `order` that the provider never saw: their cards are asked again. A
+ * rejected one has had its answer and is not among the order's `refused`.
+ */
 function seenBy(attempts: ChargeAttempt[], order: string, refused: number): ChargeAttempt[] {
   let seen = 0
-  return attempts.filter((a) => a.order !== order || seen++ < refused)
+  return attempts.filter((a) => a.rejected === true || a.order !== order || seen++ < refused)
 }
 
 async function collect(job: LiveJob, charge: Charge) {
@@ -207,10 +210,15 @@ async function collect(job: LiveJob, charge: Charge) {
       })
       await job.db.update(charges).set({ providerOrderId: order }).where(eq(charges.id, charge.id))
     }
-    attempts = [...attempts, { card: card.id, order }]
+    const attempt: ChargeAttempt = { card: card.id, order }
+    attempts = [...attempts, attempt]
     await job.db.update(charges).set({ attempts }).where(eq(charges.id, charge.id))
 
     const result = await job.charges.pay(order, card.providerId)
+    if (result === 'rejected') {
+      attempts = [...attempts.slice(0, -1), { ...attempt, rejected: true }]
+      await job.db.update(charges).set({ attempts }).where(eq(charges.id, charge.id))
+    }
     if (result === 'paid') {
       await settle(job, charge, card.id)
       return

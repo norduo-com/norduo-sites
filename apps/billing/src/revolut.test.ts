@@ -69,7 +69,7 @@ describe('Revolut', () => {
   })
 
   it('takes a 422 as a refusal and anything else it can’t read as unknown', async () => {
-    expect(await provider([422, {}]).charges.pay('order-1', 'card-1')).toBe('refused')
+    expect(await provider([422, {}]).charges.pay('order-1', 'card-1')).toBe('rejected')
     await expect(provider([500, {}]).charges.pay('order-1', 'card-1')).rejects.toThrow('500')
     await expect(provider([409, {}]).charges.order('order-1')).rejects.toThrow('409')
     await expect(

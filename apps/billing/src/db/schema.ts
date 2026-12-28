@@ -159,6 +159,8 @@ export const credits = sqliteTable(
 export interface ChargeAttempt {
   card: number
   order: string
+  /** The provider would not take it, so the order shows nothing of it. */
+  rejected?: true
 }
 
 export const charges = sqliteTable(

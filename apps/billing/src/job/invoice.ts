@@ -18,9 +18,10 @@ const uninvoiced = (job: Job) =>
     .where(and(eq(charges.status, 'succeeded'), isNull(invoices.id)))
     .orderBy(asc(charges.paidAt), asc(charges.id))
 
-async function issue(job: Job, charge: typeof charges.$inferSelect) {
+/** False when another run had written the invoice already. */
+async function issue(job: Job, charge: typeof charges.$inferSelect): Promise<boolean> {
   const at = job.now().toISOString()
-  await job.db.batch([
+  const [, , , written] = await job.db.batch([
     job.db.insert(invoiceCounter).values({ id: 1, lastNumber: 0 }).onConflictDoNothing(),
     job.db
       .update(invoiceCounter)
@@ -52,6 +53,7 @@ async function issue(job: Job, charge: typeof charges.$inferSelect) {
       createdAt: at,
     }),
   ])
+  return written.meta.changes === 1
 }
 
 export async function issueInvoices(job: Job, dryRun: boolean) {
@@ -61,8 +63,7 @@ export async function issueInvoices(job: Job, dryRun: boolean) {
       continue
     }
     await step(job, { phase: 'invoice', charge: charge.id }, async () => {
-      await issue(job, charge)
-      job.summary.invoiced += 1
+      if (await issue(job, charge)) job.summary.invoiced += 1
     })
   }
 }

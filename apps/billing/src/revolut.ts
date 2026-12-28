@@ -98,7 +98,7 @@ export function revolutCharges({
         saved_payment_method: { type: 'card', id: cardId, initiator: 'merchant' },
       })
       // 422: the provider won't take this payment at all (a card it can't charge).
-      if (response.status === 422) return 'refused'
+      if (response.status === 422) return 'rejected'
       if (!response.ok) throw new RevolutError(response.status, 'pay order')
       return resultOf(paymentSchema.parse(await response.json()).state)
     },
