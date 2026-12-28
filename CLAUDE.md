@@ -22,7 +22,8 @@ Read `docs/architecture.md` before making structural decisions. It records what 
 pnpm check                              # lint + typecheck + unit tests + Prettier, all packages
 pnpm --filter <package> lint            # run on the package you touch as you go
 pnpm --filter berghald dev              # site at :5173, admin at /vefstjorn
-pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then the production-mode smoke (e2e-production/)
+pnpm build --filter berghald --output-logs=errors-only # the site build, printing its log only if it fails
+pnpm test:e2e --filter berghald         # Playwright (turbo builds first), then the production-mode smoke (e2e-production/), also when the first fails
 pnpm --filter berghald e2e media.spec   # builds, then runs the named specs (bare `playwright test` runs the last build)
 pnpm --filter berghald e2e subscription --no-deps # the Áskrift spec; without --no-deps the whole suite runs first
 E2E_WORKERS=2 pnpm --filter berghald e2e media.spec # fewer Playwright workers on a busy machine (test:e2e reads it too)

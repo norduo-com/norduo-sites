@@ -10,6 +10,8 @@ const state = '.wrangler/e2e-production'
 
 export default defineConfig({
   testDir: './e2e-production',
+  // Playwright empties its output folder first, which would delete the main run's failures.
+  outputDir: 'test-results/production',
   fullyParallel: false,
   workers: 1,
   timeout: process.env.CI ? 30_000 : 120_000,
