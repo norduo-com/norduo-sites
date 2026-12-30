@@ -54,7 +54,7 @@
     "wrangler": "^4.177.0"
   },
   "dependencies": {
-    "@fontsource/outfit": "5.3.1",
+    "@fontsource/outfit": "6.0.0",
     "@hookform/resolvers": "^7.0.26",
     "@norduo/cms": "workspace:*",
     "@norduo/ui": "workspace:*",
